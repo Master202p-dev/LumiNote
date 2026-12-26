@@ -1,0 +1,25 @@
+# Build outputs & binaries (live in GitHub Releases, never in git)
+*.exe
+*.dll
+*.pdb
+*.zip
+*.part
+*.tmp
+*.bak
+dist/
+out/
+obj/
+bin/
+temp/
+
+# Private & local workspace files
+AI_MASTER_PROFILE.md
+*_HANDOFF.md
+IDEAS.txt
+backup/
+scratch/
+*.log
+*.user
+settings.json
+notes.json
+media/

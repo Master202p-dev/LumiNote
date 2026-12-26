@@ -1,0 +1,46 @@
+{
+    "app":  "LumiNote",
+    "version":  "1.0.0",
+    "released":  "2026-12-26",
+    "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
+    "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
+    "installerSize":  680448,
+    "installerSha256":  "6e50bbbd1ef368299e9c16f3b128b7b888dc2d7c503ffd7617a86b19e5530057",
+    "notes":  [
+                  "Первый публичный релиз LumiNote в стиле тёмного стекла Apple (macOS Sequoia / iOS 18)",
+                  "Полный набор функций по мотивам «Заметок» Xiaomi: папки, сетка/список, темы, чек-листы, фото, напоминания",
+                  "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC и PBKDF2",
+                  "Перенос и бэкап .zip (аналог Mi Mover), экспорт в .txt/.md/.html и папка облачной синхронизации",
+                  "Полная двуязычность RU (по умолчанию) + EN на всех уровнях и умный установщик с проверкой SHA-256"
+              ],
+    "notes_en":  [
+                     "First public release of LumiNote in Apple dark glass aesthetic (macOS Sequoia / iOS 18)",
+                     "Complete Xiaomi Notes-inspired workflow: folders, grid/list toggle, themes, checklists, photos, reminders",
+                     "Private Hidden Vault with AES-256-CBC + HMAC and PBKDF2 password derivation",
+                     "Full .zip transfer \u0026 backup (Mi Mover analog), .txt/.md/.html export, and cloud sync folder mirror",
+                     "Full bilingual RU (default) + EN experience and smart SHA-256 verified installer/updater"
+                 ],
+    "files":  [
+                  {
+                      "name":  "LumiNote.exe",
+                      "sha256":  "f6b6f43fee64ead1afb1baea6e9c2dbae4caa1c6923bbc9cdd732e53e5ec2fa9",
+                      "size":  417792,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNote.exe",
+                      "required":  true
+                  }
+              ],
+    "obsoleteFiles":  [
+                          "LumiNote.exe.old",
+                          "LumiNote.pdb",
+                          "LumiNote_old.exe",
+                          "update.tmp",
+                          "LumiNote.tmp"
+                      ],
+    "obsoletePatterns":  [
+                             "LumiNote_*.exe",
+                             "*.luminote.tmp",
+                             "*.luminote.part",
+                             "*.luminote.bak"
+                         ]
+}
