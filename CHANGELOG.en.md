@@ -2,6 +2,18 @@
 
 # LumiNote Changelog
 
+## [1.1.0] — 2026-12-27
+
+### Fixed & Improved
+- Fixed toggle clipping in `LumiNoteSetup.exe` (spacious `680×668` layout with a fixed non-overlapping footer bar and slim dark scrollbar). Enlarged all modal dialogs.
+- Scaled up the entire UI for much better legibility and click comfort: header, buttons, typography, note cards, folder pills, checklists (`24 px`), bottom dock, and `+` FAB (`56×56 px`).
+- Replaced bright default white system `ToolTip` and `ContextMenu` styling with Apple dark glass.
+- Added visible inline placeholders for empty note titles, body text, and checklist items.
+
+### Added
+- Labeled superpowers toolbar inside every note: **Checklist**, **Photo**, **🎨 Sketch Pad** (pen, highlighter, eraser, colors, widths, Undo), **🎙 Voice Memos** (built-in Windows MCI recorder with `.wav.enc` vault encryption), **🧠 Mind Map Outline**, **📑 Templates (6 presets)**, and **#Tags**.
+- Expanded formatting toolbar: `Undo / Redo`, `A− / A+`, quote snippet, code snippet, horizontal divider, and note duplication (`⧉`).
+
 ## [1.0.0] — 2026-12-26
 
 ### Added

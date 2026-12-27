@@ -322,7 +322,7 @@
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill" id="navVer">v1.0.0</span>
+        <span class="ver-pill" id="navVer">v1.1.0</span>
       </a>
       <div class="nav-links">
         <a href="#preview" data-i18n="nav_preview">Интерфейс</a>
@@ -335,7 +335,7 @@
           <button id="btnRu" class="active">RU</button>
           <button id="btnEn">EN</button>
         </div>
-        <a id="navDownload" class="btn btn-amber btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="btn btn-amber btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
@@ -347,18 +347,18 @@
       <h1 data-i18n="hero_title">Знакомые «Заметки» в стиле тёмного стекла Apple</h1>
       <p class="lead" data-i18n="hero_sub">LumiNote объединяет удобство «Заметок» Xiaomi (папки, сетка/список, чек-листы, темы, скрытый сейф, напоминания и перенос) с эстетикой macOS Sequoia / iOS 18. Мгновенный запуск без Electron.</p>
       <div class="hero-cta">
-        <a id="heroDownload" class="btn btn-amber" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe">
-          <span id="heroDlText">↓ Скачать LumiNoteSetup.exe (v1.0.0)</span>
+        <a id="heroDownload" class="btn btn-amber" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe">
+          <span id="heroDlText">↓ Скачать LumiNoteSetup.exe (v1.1.0)</span>
         </a>
         <a class="btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
       <div class="meta-strip">
-        <span id="heroSize">665 КБ</span>
+        <span id="heroSize">714 КБ</span>
         <span>·</span>
         <span data-i18n="meta_uac">Без прав администратора (UAC)</span>
         <span>·</span>
         <button class="sha-chip" id="shaChip" title="Copy SHA-256">
-          <span>SHA-256:</span><span id="shaShort">6e50bbbd…30057</span><span>⧉</span>
+          <span>SHA-256:</span><span id="shaShort">32acaa82…d24ad</span><span>⧉</span>
         </button>
       </div>
     </header>
@@ -433,31 +433,44 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "1.0.0",
-      released: "2026-12-26",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-      installerSize: 680448,
-      installerSha256: "6e50bbbd1ef368299e9c16f3b128b7b888dc2d7c503ffd7617a86b19e5530057"
+      version: "1.1.0",
+      released: "2026-12-27",
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
+      installerSize: 730624,
+      installerSha256: "32acaa82caf9ca56374f9e0fbabab8b0d85e311a06d9aa9a12b2830d99ed24ad"
     };
 
     const FALLBACK_VLOG = [
       {
+        version: "1.1.0",
+        date: "2026-12-27",
+        latest: true,
+        title: "Крупный интерфейс, исправление установщика и новые функции",
+        title_en: "Larger UI, Setup Clipping Fix & Rich Tools",
+        categories: ["design", "perf", "fix"],
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.1.0",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
+        story: "Исправили обрезание переключателей в установщике (680×668 с фиксированным футером), увеличили все кнопки, шрифты и панели, добавили placeholder-подсказки, тёмные ToolTip и фирменные инструменты: Рисунок, Голос, Схему, Шаблоны и #Теги.",
+        story_en: "Fixed installer toggle clipping (680×668 with fixed footer), enlarged all buttons, fonts, and toolbars, added placeholders, dark glass tooltips, and signature tools: Sketch, Voice Memos, Mind Maps, Templates, and #Tags.",
+        highlights: [
+          { type: "fix", text: "Установщик LumiNoteSetup.exe больше не обрезает переключатели при 125–150% DPI.", text_en: "LumiNoteSetup.exe no longer clips toggles at 125–150% DPI." },
+          { type: "design", text: "Увеличенный интерфейс, тёмные стеклянные ToolTip и видимые подсказки в пустых полях.", text_en: "Enlarged UI, dark glass tooltips, and visible inline placeholders." },
+          { type: "new", text: "🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны, #Теги и расширенное форматирование.", text_en: "🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates, #Tags, and expanded formatting." }
+        ]
+      },
+      {
         version: "1.0.0",
         date: "2026-12-26",
-        latest: true,
+        latest: false,
         title: "Первый публичный релиз LumiNote",
         title_en: "LumiNote Initial Public Release",
         categories: ["design", "perf", "fix"],
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.0.0",
         downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-        story: "LumiNote переносит всё лучшее из «Заметок» Xiaomi на Windows — в эстетике тёмного стекла Apple (macOS Sequoia / iOS 18). Нативный стек C# / WPF (.NET 4.x) даёт молниеносный запуск без Electron.",
-        story_en: "LumiNote brings the familiar Xiaomi Notes workflow to Windows, reimagined in Apple dark glass (macOS Sequoia / iOS 18). Built natively on C# / WPF (.NET 4.x) with zero Electron bloat.",
+        story: "Первый выпуск LumiNote в стиле тёмного стекла Apple с привычными сценариями «Заметок» Xiaomi, сейфом AES-256 и переносом .zip.",
+        story_en: "Initial LumiNote release in Apple dark glass with Xiaomi Notes workflows, AES-256 vault, and .zip transfer.",
         highlights: [
-          { type: "new", text: "Папки, переключатель сетка/список, вкладки «Заметки» и «Задачи», закрепление и корзина.", text_en: "Folders, grid/list toggle, Notes & Tasks tabs, pinning, and Trash with restore." },
-          { type: "new", text: "Форматирование текста, интерактивные чек-листы, вставка фото (Ctrl+V) и 8 стеклянных тем.", text_en: "Rich text formatting, interactive checklists, Ctrl+V photo paste, and 8 glass themes." },
-          { type: "new", text: "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC и PBKDF2.", text_en: "Private Hidden Vault with AES-256-CBC + HMAC and PBKDF2 encryption." },
-          { type: "new", text: "Перенос и бэкап .zip (аналог Mi Mover), экспорт .txt/.md/.html и облачная папка.", text_en: "Full .zip transfer & backup (Mi Mover analog), .txt/.md/.html export, and cloud sync folder." },
-          { type: "perf", text: "Лёгкий нативный бинарник ~418 КБ и умный установщик с проверкой SHA-256.", text_en: "Featherweight native binary (~418 KB) and smart SHA-256 verified installer." }
+          { type: "new", text: "Папки, сетка/список, вкладки «Заметки» и «Задачи», 8 тем, сейф AES-256 и бэкап .zip.", text_en: "Folders, grid/list toggle, Notes & Tasks tabs, 8 themes, AES-256 vault, and .zip backup." }
         ]
       }
     ];

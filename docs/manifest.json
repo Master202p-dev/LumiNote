@@ -1,32 +1,32 @@
 {
     "app":  "LumiNote",
-    "version":  "1.0.0",
-    "released":  "2026-12-26",
+    "version":  "1.1.0",
+    "released":  "2026-12-27",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-    "installerSize":  680448,
-    "installerSha256":  "6e50bbbd1ef368299e9c16f3b128b7b888dc2d7c503ffd7617a86b19e5530057",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
+    "installerSize":  730624,
+    "installerSha256":  "32acaa82caf9ca56374f9e0fbabab8b0d85e311a06d9aa9a12b2830d99ed24ad",
     "notes":  [
-                  "Первый публичный релиз LumiNote в стиле тёмного стекла Apple (macOS Sequoia / iOS 18)",
-                  "Полный набор функций по мотивам «Заметок» Xiaomi: папки, сетка/список, темы, чек-листы, фото, напоминания",
-                  "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC и PBKDF2",
-                  "Перенос и бэкап .zip (аналог Mi Mover), экспорт в .txt/.md/.html и папка облачной синхронизации",
-                  "Полная двуязычность RU (по умолчанию) + EN на всех уровнях и умный установщик с проверкой SHA-256"
+                  "Крупнее и удобнее: увеличены все панели, шрифты, кнопки, чек-листы, карточки и док; исправлено обрезание переключателей в LumiNoteSetup.exe",
+                  "Добавлены фирменные функции Xiaomi Notes: Рисунок / Набросок (перо, маркер, ластик), Голосовые заметки (запись с микрофона и шифрование в сейфе), Карты мыслей (схемы), Шаблоны и #Теги",
+                  "Подсказки (placeholder) в заголовке, тексте и пунктах чек-листа — сразу видно, куда писать в новой заметке",
+                  "Расширена панель форматирования: Undo/Redo, A−/A+, цитата, код, разделитель, выравнивание и тёмные стеклянные ToolTip / ContextMenu",
+                  "Дублирование заметок и более просторный мастер-установщик 656×590 с фиксированным футером (ничего не перекрывается при 125–150% DPI)"
               ],
     "notes_en":  [
-                     "First public release of LumiNote in Apple dark glass aesthetic (macOS Sequoia / iOS 18)",
-                     "Complete Xiaomi Notes-inspired workflow: folders, grid/list toggle, themes, checklists, photos, reminders",
-                     "Private Hidden Vault with AES-256-CBC + HMAC and PBKDF2 password derivation",
-                     "Full .zip transfer \u0026 backup (Mi Mover analog), .txt/.md/.html export, and cloud sync folder mirror",
-                     "Full bilingual RU (default) + EN experience and smart SHA-256 verified installer/updater"
+                     "Bigger, clearer UI everywhere: enlarged toolbars, buttons, fonts, checklists, note cards, and dock; fixed toggle clipping in LumiNoteSetup.exe",
+                     "Added signature Xiaomi Notes superpowers: Sketch / Drawing pad, Voice Memos (built-in mic recorder, vault-encrypted), Mind Maps, Templates, and #Tags",
+                     "Clear inline placeholders for empty note titles, body text, and checklist items",
+                     "Expanded formatting toolbar: Undo/Redo, A−/A+, quote, code, divider, alignment, plus dark glass ToolTip and ContextMenu styles",
+                     "Note duplication and spacious 656×590 installer layout with a non-overlapping footer bar safe at 125–150% DPI scaling"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "f6b6f43fee64ead1afb1baea6e9c2dbae4caa1c6923bbc9cdd732e53e5ec2fa9",
-                      "size":  417792,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNote.exe",
+                      "sha256":  "324ede282cc50ac6803d1c9077b658e3189ed561d0c3bbf7b59599eace94d588",
+                      "size":  463360,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNote.exe",
                       "required":  true
                   }
               ],

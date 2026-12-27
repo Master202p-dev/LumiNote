@@ -7,7 +7,7 @@ namespace LumiNote
     public static class AppMeta
     {
         public const string AppName = "LumiNote";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string Author = "Master202p";
         public const string RepoUrl = "https://github.com/Master202p-dev/LumiNote";
         public const string SiteUrl = "https://master202p-dev.github.io/LumiNote/";
@@ -115,6 +115,40 @@ namespace LumiNote
         }
     }
 
+    public class NoteAudio
+    {
+        public string Id { get; set; }
+        public string FileName { get; set; }
+        public string Title { get; set; }
+        public int DurationSeconds { get; set; }
+        public bool IsEncrypted { get; set; }
+
+        public NoteAudio()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            FileName = "";
+            Title = "";
+            DurationSeconds = 0;
+            IsEncrypted = false;
+        }
+    }
+
+    public class MindMapNode
+    {
+        public string Id { get; set; }
+        public string ParentId { get; set; }
+        public string Text { get; set; }
+        public string ColorHex { get; set; }
+
+        public MindMapNode()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            ParentId = "";
+            Text = "";
+            ColorHex = "#0A84FF";
+        }
+    }
+
     public class NotePayload
     {
         public string Title { get; set; }
@@ -122,6 +156,9 @@ namespace LumiNote
         public string BodyRtfBase64 { get; set; }
         public List<ChecklistItem> Checklist { get; set; }
         public List<NoteImage> Images { get; set; }
+        public List<NoteAudio> Audios { get; set; }
+        public List<MindMapNode> MindMap { get; set; }
+        public List<string> Tags { get; set; }
 
         public NotePayload()
         {
@@ -130,6 +167,9 @@ namespace LumiNote
             BodyRtfBase64 = "";
             Checklist = new List<ChecklistItem>();
             Images = new List<NoteImage>();
+            Audios = new List<NoteAudio>();
+            MindMap = new List<MindMapNode>();
+            Tags = new List<string>();
         }
     }
 
@@ -156,6 +196,9 @@ namespace LumiNote
         public string BodyRtfBase64 { get; set; }
         public List<ChecklistItem> Checklist { get; set; }
         public List<NoteImage> Images { get; set; }
+        public List<NoteAudio> Audios { get; set; }
+        public List<MindMapNode> MindMap { get; set; }
+        public List<string> Tags { get; set; }
 
         // Encrypted JSON blob of NotePayload when IsHidden == true
         public string EncryptedPayload { get; set; }
@@ -173,6 +216,9 @@ namespace LumiNote
             BodyRtfBase64 = "";
             Checklist = new List<ChecklistItem>();
             Images = new List<NoteImage>();
+            Audios = new List<NoteAudio>();
+            MindMap = new List<MindMapNode>();
+            Tags = new List<string>();
             EncryptedPayload = "";
         }
 
@@ -277,8 +323,8 @@ namespace LumiNote
             cloudBackupFolder = "";
             lastCloudBackupUtc = "";
             sortMode = "updated";
-            windowWidth = 1180;
-            windowHeight = 760;
+            windowWidth = 1320;
+            windowHeight = 820;
         }
     }
 

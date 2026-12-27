@@ -159,6 +159,9 @@ namespace LumiNote
             {
                 if (n.Checklist == null) n.Checklist = new List<ChecklistItem>();
                 if (n.Images == null) n.Images = new List<NoteImage>();
+                if (n.Audios == null) n.Audios = new List<NoteAudio>();
+                if (n.MindMap == null) n.MindMap = new List<MindMapNode>();
+                if (n.Tags == null) n.Tags = new List<string>();
                 if (string.IsNullOrEmpty(n.ThemeId)) n.ThemeId = "graphite";
                 if (string.IsNullOrEmpty(n.FolderId)) n.FolderId = "personal";
                 if (string.IsNullOrEmpty(n.ReminderRepeat)) n.ReminderRepeat = "none";
@@ -224,6 +227,14 @@ namespace LumiNote
                 BodyText = english
                     ? "Everything feels super snappy in LumiNote. Key milestones before shipping v1.0 to friends and GitHub users — keep the glass aesthetic crisp and make backups effortless.\n\nPress Ctrl+V anytime to paste screenshots straight into a note without modifying your originals."
                     : "Интерфейс LumiNote работает мгновенно и без задержек. Ключевые шаги перед релизом v1.0 — сохраняем чистоту тёмного стекла, проверяем шифрование сейфа и готовим перенос через .zip.\n\nНажмите Ctrl+V в любой момент, чтобы вставить снимок экрана прямо в заметку без изменения исходного файла.",
+                Tags = new List<string> { english ? "launch" : "релиз", english ? "design" : "дизайн" },
+                MindMap = new List<MindMapNode>
+                {
+                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote v1.1" : "LumiNote v1.1", ColorHex = "#FF9F0A" },
+                    new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Drawing & Voice Notes" : "Рисунки и голос", ColorHex = "#0A84FF" },
+                    new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Mind Maps & Templates" : "Схемы и шаблоны", ColorHex = "#BF5AF2" },
+                    new MindMapNode { Id = "mm-3", ParentId = "mm-root", Text = english ? "AES-256 Hidden Vault" : "Сейф AES-256", ColorHex = "#30D158" }
+                },
                 Checklist = new List<ChecklistItem>
                 {
                     new ChecklistItem { Text = english ? "Organize notes into color folders" : "Разложить заметки по папкам", IsChecked = true },
@@ -350,6 +361,9 @@ namespace LumiNote
             if (p == null) return new NotePayload();
             if (p.Checklist == null) p.Checklist = new List<ChecklistItem>();
             if (p.Images == null) p.Images = new List<NoteImage>();
+            if (p.Audios == null) p.Audios = new List<NoteAudio>();
+            if (p.MindMap == null) p.MindMap = new List<MindMapNode>();
+            if (p.Tags == null) p.Tags = new List<string>();
             return p;
         }
 
@@ -370,6 +384,24 @@ namespace LumiNote
             {
                 foreach (NoteImage img in note.Images)
                     p.Images.Add(new NoteImage { Id = img.Id, FileName = img.FileName, OriginalName = img.OriginalName, IsEncrypted = img.IsEncrypted });
+            }
+            p.Audios = new List<NoteAudio>();
+            if (note.Audios != null)
+            {
+                foreach (NoteAudio a in note.Audios)
+                    p.Audios.Add(new NoteAudio { Id = a.Id, FileName = a.FileName, Title = a.Title, DurationSeconds = a.DurationSeconds, IsEncrypted = a.IsEncrypted });
+            }
+            p.MindMap = new List<MindMapNode>();
+            if (note.MindMap != null)
+            {
+                foreach (MindMapNode mm in note.MindMap)
+                    p.MindMap.Add(new MindMapNode { Id = mm.Id, ParentId = mm.ParentId, Text = mm.Text, ColorHex = mm.ColorHex });
+            }
+            p.Tags = new List<string>();
+            if (note.Tags != null)
+            {
+                foreach (string tg in note.Tags)
+                    p.Tags.Add(tg);
             }
             return p;
         }
@@ -397,6 +429,26 @@ namespace LumiNote
                     }
                 }
             }
+            if (payload.Audios != null)
+            {
+                foreach (NoteAudio aud in payload.Audios)
+                {
+                    if (!aud.IsEncrypted && !string.IsNullOrEmpty(aud.FileName))
+                    {
+                        string plainPath = Path.Combine(MediaDir, aud.FileName);
+                        if (File.Exists(plainPath))
+                        {
+                            byte[] raw = File.ReadAllBytes(plainPath);
+                            byte[] enc = CryptoVault.EncryptBytes(raw, sessionKey);
+                            string encName = aud.FileName + ".enc";
+                            File.WriteAllBytes(Path.Combine(MediaDir, encName), enc);
+                            try { File.Delete(plainPath); } catch { }
+                            aud.FileName = encName;
+                            aud.IsEncrypted = true;
+                        }
+                    }
+                }
+            }
 
             string json = SerializePayload(payload);
             note.EncryptedPayload = CryptoVault.EncryptString(json, sessionKey);
@@ -408,6 +460,9 @@ namespace LumiNote
             note.BodyRtfBase64 = "";
             note.Checklist = new List<ChecklistItem>();
             note.Images = new List<NoteImage>();
+            note.Audios = new List<NoteAudio>();
+            note.MindMap = new List<MindMapNode>();
+            note.Tags = new List<string>();
             note.UpdatedUtcTicks = DateTime.UtcNow.Ticks;
         }
 
@@ -446,11 +501,37 @@ namespace LumiNote
                 }
             }
 
+            if (p.Audios != null)
+            {
+                foreach (NoteAudio aud in p.Audios)
+                {
+                    if (aud.IsEncrypted && !string.IsNullOrEmpty(aud.FileName))
+                    {
+                        string encPath = Path.Combine(MediaDir, aud.FileName);
+                        if (File.Exists(encPath))
+                        {
+                            byte[] enc = File.ReadAllBytes(encPath);
+                            byte[] raw = CryptoVault.DecryptBytes(enc, sessionKey);
+                            string plainName = aud.FileName.EndsWith(".enc", StringComparison.OrdinalIgnoreCase)
+                                ? aud.FileName.Substring(0, aud.FileName.Length - 4)
+                                : aud.FileName + ".wav";
+                            File.WriteAllBytes(Path.Combine(MediaDir, plainName), raw);
+                            try { File.Delete(encPath); } catch { }
+                            aud.FileName = plainName;
+                            aud.IsEncrypted = false;
+                        }
+                    }
+                }
+            }
+
             note.Title = p.Title ?? "";
             note.BodyText = p.BodyText ?? "";
             note.BodyRtfBase64 = p.BodyRtfBase64 ?? "";
             note.Checklist = p.Checklist ?? new List<ChecklistItem>();
             note.Images = p.Images ?? new List<NoteImage>();
+            note.Audios = p.Audios ?? new List<NoteAudio>();
+            note.MindMap = p.MindMap ?? new List<MindMapNode>();
+            note.Tags = p.Tags ?? new List<string>();
             note.EncryptedPayload = "";
             note.IsHidden = false;
             note.UpdatedUtcTicks = DateTime.UtcNow.Ticks;
@@ -551,6 +632,45 @@ namespace LumiNote
                 OriginalName = "clipboard_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png",
                 IsEncrypted = encrypt && sessionKey != null
             };
+        }
+
+        public NoteAudio SaveAudioFileToMedia(string wavTempPath, string title, int durationSeconds, bool encrypt, byte[] sessionKey)
+        {
+            if (IsInMemoryMode || !File.Exists(wavTempPath)) return null;
+            Directory.CreateDirectory(MediaDir);
+            string fileName = Guid.NewGuid().ToString("N") + ".wav";
+            if (encrypt && sessionKey != null)
+            {
+                byte[] raw = File.ReadAllBytes(wavTempPath);
+                byte[] enc = CryptoVault.EncryptBytes(raw, sessionKey);
+                fileName += ".enc";
+                File.WriteAllBytes(Path.Combine(MediaDir, fileName), enc);
+            }
+            else
+            {
+                File.Copy(wavTempPath, Path.Combine(MediaDir, fileName), true);
+            }
+            return new NoteAudio
+            {
+                FileName = fileName,
+                Title = title,
+                DurationSeconds = durationSeconds,
+                IsEncrypted = encrypt && sessionKey != null
+            };
+        }
+
+        public byte[] LoadAudioBytes(NoteAudio aud, byte[] sessionKey)
+        {
+            if (aud == null || string.IsNullOrEmpty(aud.FileName)) return null;
+            string full = Path.Combine(MediaDir, aud.FileName);
+            if (!File.Exists(full)) return null;
+            byte[] raw = File.ReadAllBytes(full);
+            if (aud.IsEncrypted)
+            {
+                if (sessionKey == null) return null;
+                return CryptoVault.DecryptBytes(raw, sessionKey);
+            }
+            return raw;
         }
 
         public BitmapImage LoadNoteBitmap(NoteImage img, byte[] sessionKey, int decodeWidth)

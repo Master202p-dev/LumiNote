@@ -7,7 +7,7 @@
 A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~418 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
 
 🌐 **Website & Devlog:** https://master202p-dev.github.io/LumiNote/?lang=en  
-⬇️ **Latest Release:** [LumiNoteSetup.exe v1.0.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Latest Release:** [LumiNoteSetup.exe v1.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **Changelog:** [CHANGELOG.en.md](CHANGELOG.en.md)
 
 ![LumiNote Screenshot EN](docs/assets/preview-app-en.png)
@@ -20,8 +20,8 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
   - **grid / list** view toggle in the top-right corner;
   - pinned notes, Trash with restore, multi-select batch bar, and a glowing amber **`+`** action button.
 - **Rich Note Editor:**
-  - formatting bar (**B**, *I*, U, S, `H1`, `H2`, `T`, bulleted and numbered lists, text color);
-  - interactive **checklists** with strikethrough and completion counter;
+  - formatting bar (`Undo/Redo`, **B**, *I*, U, S, `H1`, `H2`, `T`, `A−/A+`, lists, quote, code, divider, text color);
+  - interactive **checklists**, **🎨 Sketch Pad**, **🎙 Voice Memos**, **🧠 Mind Map Outline**, **📑 6 Templates**, and **#Tags**;
   - photo attachments via button, **`Ctrl+V`**, or **Drag-and-Drop** — your original files are **never modified**;
   - **8 glass background themes** per note (`Graphite`, `Amber`, `Sapphire`, `Lavender`, `Emerald`, `Rose`, `Sunset`, `Sage`).
 - **Private Hidden Vault:**

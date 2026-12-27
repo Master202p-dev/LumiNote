@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [string]$RepoName = "LumiNote",
     [switch]$SkipBuild,
     [switch]$SkipTests
@@ -67,6 +67,7 @@ $whitelist = @(
     "src/Win32Helper.cs",
     "src/Storage.cs",
     "src/Dialogs.cs",
+    "src/RichFeatures.cs",
     "src/MainWindow.cs",
     "src/Program.cs",
     "src/Setup/SetupProgram.cs",
@@ -132,17 +133,19 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
     tree = $treeItems
 })
 
+$parents = New-Object System.Collections.ArrayList
+$null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
     message = "Release v${Version}: LumiNote (Apple dark glass notes for Windows, RU+EN)"
     tree = $treeResp.sha
-    parents = (New-Object System.Collections.ArrayList)
+    parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
     committer = [ordered]@{ name = $authorName; email = $authorEmail }
 })
 
 $null = Invoke-GhJson -Method "PATCH" -Endpoint "repos/$owner/$RepoName/git/refs/heads/main" -BodyObj ([ordered]@{
     sha = $commitResp.sha
-    force = $true
+    force = $false
 })
 Write-Host "  -> Pushed commit $($commitResp.sha)" -ForegroundColor Green
 
@@ -169,7 +172,8 @@ $bilingualNotes = @'
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
-- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~418 КБ), `LumiNoteSetup.exe` (~680 КБ), без прав администратора (UAC)
+- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~452 КБ), `LumiNoteSetup.exe` (~714 КБ), без прав администратора (UAC)
+- ✨ **Новое в v1.1.0:** исправлено обрезание установщика, увеличен весь интерфейс и добавлены 🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны и #Теги
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
 - 📦 **Перенос и бэкап:** `.zip`-архив (аналог Mi Mover), экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
@@ -182,7 +186,8 @@ $bilingualNotes = @'
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
-- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~418 KB), `LumiNoteSetup.exe` (~680 KB), zero UAC required
+- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~452 KB), `LumiNoteSetup.exe` (~714 KB), zero UAC required
+- ✨ **New in v1.1.0:** fixed installer toggle clipping, enlarged UI across the board, and added 🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates, and #Tags
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
 - 📦 **Transfer & backup:** `.zip` archive (Mi Mover analog), `.txt` / `.md` / `.html` export, and cloud sync folder mirror
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer

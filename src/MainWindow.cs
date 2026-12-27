@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Media;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -42,6 +43,8 @@ namespace LumiNote
         private DateTime? _newTaskDueLocal = null;
         private string _newTaskRepeat = "none";
         private NotePayload _activePayload = null;
+        private SoundPlayer _soundPlayer = null;
+        private string _playingAudioId = null;
 
         // Timers & Tray
         private DispatcherTimer _autosaveTimer;
@@ -76,10 +79,17 @@ namespace LumiNote
         // Editor Pane refs
         private Border _editorCard;
         private TextBox _editorTitleBox;
+        private TextBlock _editorTitlePlaceholder;
         private RichTextBox _editorBodyBox;
+        private TextBlock _editorBodyPlaceholder;
         private TextBlock _editorMetaLbl;
+        private WrapPanel _tagsStrip;
         private StackPanel _checklistHost;
         private TextBlock _checklistBadge;
+        private StackPanel _mindMapHost;
+        private Border _mindMapSection;
+        private StackPanel _audioHost;
+        private Border _audioSection;
         private WrapPanel _mediaStrip;
         private Border _formatBar;
         private Border _editorEmptyState;
@@ -106,10 +116,10 @@ namespace LumiNote
             _demoMode = demoMode;
 
             Title = "LumiNote";
-            Width = settings.windowWidth > 820 ? settings.windowWidth : 1180;
-            Height = settings.windowHeight > 560 ? settings.windowHeight : 760;
-            MinWidth = 860;
-            MinHeight = 580;
+            Width = settings.windowWidth >= 980 ? settings.windowWidth : 1340;
+            Height = settings.windowHeight >= 640 ? settings.windowHeight : 820;
+            MinWidth = 980;
+            MinHeight = 640;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
             Background = UiTheme.B("#0A0B11");
@@ -132,7 +142,6 @@ namespace LumiNote
             wc.CornerRadius = new CornerRadius(18);
             WindowChrome.SetWindowChrome(this, wc);
 
-            // Pick initial visible note
             NoteItem firstVisible = _store.Notes.FirstOrDefault(n => !n.IsHidden && !n.IsTrashed);
             if (firstVisible != null) _selectedNoteId = firstVisible.Id;
 
@@ -192,18 +201,16 @@ namespace LumiNote
             _rootBorder.ClipToBounds = true;
 
             _outerGrid = new Grid();
-
-            // Ambient Apple radial glows behind translucent panels
-            _outerGrid.Children.Add(new EllipseGlow("#0A84FF", 62, 620, 620, HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(-220, -240, 0, 0)).View);
-            _outerGrid.Children.Add(new EllipseGlow("#BF5AF2", 52, 640, 640, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, -230, -230)).View);
-            _outerGrid.Children.Add(new EllipseGlow("#FF9F0A", 36, 460, 460, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -180, -120, 0)).View);
+            _outerGrid.Children.Add(new EllipseGlow("#0A84FF", 62, 680, 680, HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(-240, -250, 0, 0)).View);
+            _outerGrid.Children.Add(new EllipseGlow("#BF5AF2", 52, 700, 700, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, -240, -240)).View);
+            _outerGrid.Children.Add(new EllipseGlow("#FF9F0A", 38, 500, 500, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -180, -120, 0)).View);
 
             _mainLayout = new DockPanel();
             BuildHeader();
             DockPanel.SetDock(_headerBar, Dock.Top);
             _mainLayout.Children.Add(_headerBar);
 
-            _contentArea = new Grid { Margin = new Thickness(14, 12, 14, 72) };
+            _contentArea = new Grid { Margin = new Thickness(16, 12, 16, 80) };
             BuildNotesSplitView();
             BuildTasksView();
             _contentArea.Children.Add(_notesSplitView);
@@ -212,11 +219,9 @@ namespace LumiNote
 
             _outerGrid.Children.Add(_mainLayout);
 
-            // Floating bottom dock
             BuildFloatingDock();
             _outerGrid.Children.Add(_dockBar);
 
-            // Floating HUD Toast
             BuildToastHud();
             _outerGrid.Children.Add(_toastBorder);
 
@@ -232,7 +237,7 @@ namespace LumiNote
             DockPanel.SetDock(_headerBar, Dock.Top);
             _mainLayout.Children.Add(_headerBar);
 
-            _contentArea = new Grid { Margin = new Thickness(14, 12, 14, 72) };
+            _contentArea = new Grid { Margin = new Thickness(16, 12, 16, 80) };
             BuildNotesSplitView();
             BuildTasksView();
             _contentArea.Children.Add(_notesSplitView);
@@ -250,10 +255,10 @@ namespace LumiNote
         {
             _headerBar = new Border
             {
-                Height = 56,
-                Padding = new Thickness(18, 0, 16, 0),
-                Background = UiTheme.B("#10FFFFFF"),
-                BorderBrush = UiTheme.B("#1CFFFFFF"),
+                Height = 62,
+                Padding = new Thickness(20, 0, 18, 0),
+                Background = UiTheme.B("#12FFFFFF"),
+                BorderBrush = UiTheme.B("#1EFFFFFF"),
                 BorderThickness = new Thickness(0, 0, 0, 1)
             };
             _headerBar.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
@@ -283,14 +288,14 @@ namespace LumiNote
                 WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
             }));
 
-            Button pinWinBtn = UiTheme.MakeFlatIconButton("📌", Loc.T("Поверх всех окон", "Always on top"), 26, 12);
+            Button pinWinBtn = UiTheme.MakeFlatIconButton("📌", Loc.T("Поверх всех окон", "Always on top"), 32, 14);
             pinWinBtn.Margin = new Thickness(6, 0, 12, 0);
-            pinWinBtn.Foreground = UiTheme.B(_settings.topMost ? "#FF9F0A" : "#80FFFFFF");
+            pinWinBtn.Foreground = UiTheme.B(_settings.topMost ? "#FF9F0A" : "#88FFFFFF");
             pinWinBtn.Click += delegate
             {
                 _settings.topMost = !_settings.topMost;
                 Topmost = _settings.topMost;
-                pinWinBtn.Foreground = UiTheme.B(_settings.topMost ? "#FF9F0A" : "#80FFFFFF");
+                pinWinBtn.Foreground = UiTheme.B(_settings.topMost ? "#FF9F0A" : "#88FFFFFF");
                 _storage.SaveSettings(_settings);
                 ShowToast(_settings.topMost ? Loc.T("Окно закреплено поверх всех", "Pinned always on top") : Loc.T("Закрепление окна снято", "Unpinned window"), "#FF9F0A");
             };
@@ -299,52 +304,51 @@ namespace LumiNote
             BitmapImage ico = UiTheme.LoadAppIcon();
             if (ico != null)
             {
-                Image mini = new Image { Source = ico, Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0) };
+                Image mini = new Image { Source = ico, Width = 28, Height = 28, Margin = new Thickness(0, 0, 9, 0) };
                 RenderOptions.SetBitmapScalingMode(mini, BitmapScalingMode.HighQuality);
                 left.Children.Add(mini);
             }
-            TextBlock brand = new TextBlock
+            left.Children.Add(new TextBlock
             {
                 Text = "LumiNote",
                 Foreground = Brushes.White,
-                FontSize = 15,
-                FontWeight = FontWeights.SemiBold,
+                FontSize = 17,
+                FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center
-            };
-            left.Children.Add(brand);
+            });
             Grid.SetColumn(left, 0);
             row.Children.Add(left);
 
-            // CENTER: Spring Segmented Control (Заметки | Задачи)
+            // CENTER: Generous Spring Segmented Control (Заметки | Задачи)
             Border segOuter = new Border
             {
-                Background = UiTheme.B("#26000000"),
-                BorderBrush = UiTheme.B("#20FFFFFF"),
+                Background = UiTheme.B("#2C000000"),
+                BorderBrush = UiTheme.B("#24FFFFFF"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(13),
                 Padding = new Thickness(3),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Grid segGrid = new Grid { Width = 236, Height = 30 };
+            Grid segGrid = new Grid { Width = 280, Height = 34 };
             segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             _segPill = new Border
             {
-                CornerRadius = new CornerRadius(9),
-                Width = 115,
-                Height = 28,
+                CornerRadius = new CornerRadius(10),
+                Width = 136,
+                Height = 32,
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Background = new LinearGradientBrush(UiTheme.ColorFrom("#42FFFFFF"), UiTheme.ColorFrom("#20FFFFFF"), 90),
-                BorderBrush = UiTheme.B("#40FFFFFF"),
+                Background = new LinearGradientBrush(UiTheme.ColorFrom("#48FFFFFF"), UiTheme.ColorFrom("#22FFFFFF"), 90),
+                BorderBrush = UiTheme.B("#46FFFFFF"),
                 BorderThickness = new Thickness(0.8),
-                RenderTransform = new TranslateTransform(_activeTab == "tasks" ? 117 : 0, 0)
+                RenderTransform = new TranslateTransform(_activeTab == "tasks" ? 140 : 0, 0)
             };
             Grid.SetColumnSpan(_segPill, 2);
             segGrid.Children.Add(_segPill);
 
-            Button tabNotes = MakeSegTabButton(Loc.T("📝 Заметки", "📝 Notes"), _activeTab == "notes");
-            Button tabTasks = MakeSegTabButton(Loc.T("✓ Задачи", "✓ Tasks"), _activeTab == "tasks");
+            Button tabNotes = MakeSegTabButton(Loc.T("📝  Заметки", "📝  Notes"), _activeTab == "notes");
+            Button tabTasks = MakeSegTabButton(Loc.T("✓  Задачи", "✓  Tasks"), _activeTab == "tasks");
             tabNotes.Click += delegate { SwitchTab("notes", tabNotes, tabTasks); };
             tabTasks.Click += delegate { SwitchTab("tasks", tabNotes, tabTasks); };
             Grid.SetColumn(tabNotes, 0);
@@ -360,22 +364,22 @@ namespace LumiNote
 
             Border langWrap = new Border
             {
-                Background = UiTheme.B("#1E000000"),
-                BorderBrush = UiTheme.B("#24FFFFFF"),
+                Background = UiTheme.B("#20000000"),
+                BorderBrush = UiTheme.B("#28FFFFFF"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(2),
-                Margin = new Thickness(0, 0, 10, 0)
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(2.5),
+                Margin = new Thickness(0, 0, 12, 0)
             };
             StackPanel langStack = new StackPanel { Orientation = Orientation.Horizontal };
             Button bRu = UiTheme.MakePillButton("RU",
-                UiTheme.B(!Loc.IsEnglish ? "#580A84FF" : "#00000000"),
-                UiTheme.B(!Loc.IsEnglish ? "#FFFFFFFF" : "#99FFFFFF"),
-                Brushes.Transparent, new Thickness(9, 3, 9, 3), 11.5);
+                UiTheme.B(!Loc.IsEnglish ? "#5E0A84FF" : "#00000000"),
+                UiTheme.B(!Loc.IsEnglish ? "#FFFFFFFF" : "#A0FFFFFF"),
+                Brushes.Transparent, new Thickness(11, 4, 11, 4), 12.2);
             Button bEn = UiTheme.MakePillButton("EN",
-                UiTheme.B(Loc.IsEnglish ? "#580A84FF" : "#00000000"),
-                UiTheme.B(Loc.IsEnglish ? "#FFFFFFFF" : "#99FFFFFF"),
-                Brushes.Transparent, new Thickness(9, 3, 9, 3), 11.5);
+                UiTheme.B(Loc.IsEnglish ? "#5E0A84FF" : "#00000000"),
+                UiTheme.B(Loc.IsEnglish ? "#FFFFFFFF" : "#A0FFFFFF"),
+                Brushes.Transparent, new Thickness(11, 4, 11, 4), 12.2);
             bRu.Click += delegate { SwitchLanguage("ru"); };
             bEn.Click += delegate { SwitchLanguage("en"); };
             langStack.Children.Add(bRu);
@@ -383,12 +387,12 @@ namespace LumiNote
             langWrap.Child = langStack;
             right.Children.Add(langWrap);
 
-            Button trBtn = UiTheme.MakeFlatIconButton("⇄", Loc.T("Перенос, экспорт и облако", "Transfer, Export & Cloud"), 32, 15);
-            trBtn.Margin = new Thickness(0, 0, 4, 0);
+            Button trBtn = UiTheme.MakeFlatIconButton("⇄", Loc.T("Перенос, экспорт и облако", "Transfer, Export & Cloud"), 36, 17);
+            trBtn.Margin = new Thickness(0, 0, 6, 0);
             trBtn.Click += delegate { OpenTransferDialog(); };
             right.Children.Add(trBtn);
 
-            Button setBtn = UiTheme.MakeFlatIconButton("⚙", Loc.T("Настройки и о приложении", "Settings & About"), 32, 15);
+            Button setBtn = UiTheme.MakeFlatIconButton("⚙", Loc.T("Настройки и о приложении", "Settings & About"), 36, 17);
             setBtn.Click += delegate { OpenSettingsDialog(); };
             right.Children.Add(setBtn);
 
@@ -403,8 +407,8 @@ namespace LumiNote
             Button btn = new Button
             {
                 Content = label,
-                Foreground = UiTheme.B(active ? "#FFFFFFFF" : "#A8FFFFFF"),
-                FontSize = 12.8,
+                Foreground = UiTheme.B(active ? "#FFFFFFFF" : "#B0FFFFFF"),
+                FontSize = 13.8,
                 FontWeight = FontWeights.SemiBold,
                 FontFamily = UiTheme.AppFont(),
                 Background = Brushes.Transparent,
@@ -427,12 +431,12 @@ namespace LumiNote
             TranslateTransform tt = _segPill.RenderTransform as TranslateTransform;
             if (tt != null)
             {
-                DoubleAnimation anim = new DoubleAnimation(tab == "tasks" ? 117 : 0, TimeSpan.FromMilliseconds(260));
+                DoubleAnimation anim = new DoubleAnimation(tab == "tasks" ? 140 : 0, TimeSpan.FromMilliseconds(260));
                 anim.EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 };
                 tt.BeginAnimation(TranslateTransform.XProperty, anim);
             }
-            tabNotes.Foreground = UiTheme.B(tab == "notes" ? "#FFFFFFFF" : "#A8FFFFFF");
-            tabTasks.Foreground = UiTheme.B(tab == "tasks" ? "#FFFFFFFF" : "#A8FFFFFF");
+            tabNotes.Foreground = UiTheme.B(tab == "notes" ? "#FFFFFFFF" : "#B0FFFFFF");
+            tabTasks.Foreground = UiTheme.B(tab == "tasks" ? "#FFFFFFFF" : "#B0FFFFFF");
 
             if (tab == "notes")
             {
@@ -467,18 +471,18 @@ namespace LumiNote
             {
                 Visibility = _activeTab == "notes" ? Visibility.Visible : Visibility.Collapsed
             };
-            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(396), MinWidth = 310, MaxWidth = 540 });
-            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(426), MinWidth = 340, MaxWidth = 560 });
+            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
             _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             // LEFT GLASS PANE
             Border leftCard = new Border
             {
                 Background = UiTheme.B("#A6121420"),
-                BorderBrush = UiTheme.B("#24FFFFFF"),
+                BorderBrush = UiTheme.B("#26FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
-                Padding = new Thickness(14, 14, 14, 12),
+                Padding = new Thickness(15, 15, 15, 12),
                 ClipToBounds = true
             };
             Grid leftGrid = new Grid();
@@ -488,24 +492,24 @@ namespace LumiNote
             leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // List/Grid
             leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Batch bar
 
-            // Search Box
-            Grid searchRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            _searchBox = UiTheme.MakeGlassTextBox(_searchQuery, 13, false);
-            _searchBox.Height = 36;
-            _searchBox.Padding = new Thickness(32, 0, 28, 0);
+            // Search Box (Bigger 40px!)
+            Grid searchRow = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+            _searchBox = UiTheme.MakeGlassTextBox(_searchQuery, 13.5, false);
+            _searchBox.Height = 40;
+            _searchBox.Padding = new Thickness(34, 0, 32, 0);
             _searchBox.TextChanged += delegate
             {
                 _searchQuery = _searchBox.Text ?? "";
                 RefreshNotesList();
             };
-            TextBlock searchIcon = new TextBlock { Text = "⌕", Foreground = UiTheme.B("#80FFFFFF"), FontSize = 15, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), IsHitTestVisible = false };
+            TextBlock searchIcon = new TextBlock { Text = "⌕", Foreground = UiTheme.B("#90FFFFFF"), FontSize = 17, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 0, 0), IsHitTestVisible = false };
             TextBlock searchPlaceholder = new TextBlock
             {
-                Text = Loc.T("Поиск заметок и списков… (Ctrl+K)", "Search notes & checklists… (Ctrl+K)"),
-                Foreground = UiTheme.B("#55FFFFFF"),
-                FontSize = 12.5,
+                Text = Loc.T("Поиск заметок, тегов и списков… (Ctrl+K)", "Search notes, tags & checklists… (Ctrl+K)"),
+                Foreground = UiTheme.B("#60FFFFFF"),
+                FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(32, 0, 0, 0),
+                Margin = new Thickness(35, 0, 0, 0),
                 IsHitTestVisible = false
             };
             _searchBox.TextChanged += delegate
@@ -514,7 +518,7 @@ namespace LumiNote
             };
             searchPlaceholder.Visibility = string.IsNullOrEmpty(_searchQuery) ? Visibility.Visible : Visibility.Collapsed;
 
-            Button clearSearch = UiTheme.MakeFlatIconButton("×", Loc.T("Очистить", "Clear"), 24, 14);
+            Button clearSearch = UiTheme.MakeFlatIconButton("×", Loc.T("Очистить", "Clear"), 28, 16);
             clearSearch.HorizontalAlignment = HorizontalAlignment.Right;
             clearSearch.Margin = new Thickness(0, 0, 6, 0);
             clearSearch.Click += delegate { _searchBox.Text = ""; _searchBox.Focus(); };
@@ -531,25 +535,33 @@ namespace LumiNote
             {
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 12)
             };
             _folderStrip = new StackPanel { Orientation = Orientation.Horizontal };
             folderScroll.Content = _folderStrip;
             Grid.SetRow(folderScroll, 1);
             leftGrid.Children.Add(folderScroll);
 
-            // Toolbar: count + sort + select mode + Grid/List switch
-            DockPanel toolbar = new DockPanel { Margin = new Thickness(2, 0, 2, 10) };
+            // Toolbar: count + templates + sort + select mode + Grid/List switch
+            DockPanel toolbar = new DockPanel { Margin = new Thickness(2, 0, 2, 12) };
             _notesCountLbl = new TextBlock
             {
-                Foreground = UiTheme.B(UiTheme.TextMuted),
-                FontSize = 12,
+                Foreground = UiTheme.B("#A8FFFFFF"),
+                FontSize = 12.8,
+                FontWeight = FontWeights.Medium,
                 VerticalAlignment = VerticalAlignment.Center
             };
             toolbar.Children.Add(_notesCountLbl);
 
             StackPanel toolRight = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            Button sortBtn = UiTheme.MakeFlatIconButton("⇅", Loc.T("Сортировка: обновлено / создано / имя", "Sort: updated / created / title"), 26, 12.5);
+
+            Button tplBtn = UiTheme.MakeGlassButton(Loc.T("📑 Шаблон", "📑 Template"), 12);
+            tplBtn.Padding = new Thickness(10, 5, 10, 5);
+            tplBtn.Margin = new Thickness(0, 0, 6, 0);
+            tplBtn.Click += delegate { OpenTemplatesDialog(); };
+            toolRight.Children.Add(tplBtn);
+
+            Button sortBtn = UiTheme.MakeFlatIconButton("⇅", Loc.T("Сортировка: обновлено / создано / имя", "Sort: updated / created / title"), 32, 14);
             sortBtn.Click += delegate
             {
                 if (_settings.sortMode == "updated") _settings.sortMode = "created";
@@ -564,8 +576,8 @@ namespace LumiNote
             };
             toolRight.Children.Add(sortBtn);
 
-            Button multiBtn = UiTheme.MakeFlatIconButton("☐", Loc.T("Выбрать несколько заметок", "Select multiple notes"), 26, 13);
-            multiBtn.Margin = new Thickness(2, 0, 4, 0);
+            Button multiBtn = UiTheme.MakeFlatIconButton("☐", Loc.T("Выбрать несколько заметок", "Select multiple notes"), 32, 14.5);
+            multiBtn.Margin = new Thickness(2, 0, 5, 0);
             multiBtn.Click += delegate
             {
                 _selectMode = !_selectMode;
@@ -575,19 +587,18 @@ namespace LumiNote
             };
             toolRight.Children.Add(multiBtn);
 
-            // Iconic Xiaomi Notes View Toggle (Grid / List) in top-right!
             Border viewToggleWrap = new Border
             {
-                Background = UiTheme.B("#1AFFFFFF"),
-                BorderBrush = UiTheme.B("#20FFFFFF"),
+                Background = UiTheme.B("#1EFFFFFF"),
+                BorderBrush = UiTheme.B("#24FFFFFF"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(2)
             };
             StackPanel vt = new StackPanel { Orientation = Orientation.Horizontal };
-            _btnGridView = UiTheme.MakePillButton("▦", UiTheme.B(_settings.viewMode == "grid" ? "#50FF9F0A" : "#00000000"), Brushes.White, Brushes.Transparent, new Thickness(7, 2, 7, 2), 11.5);
+            _btnGridView = UiTheme.MakePillButton("▦", UiTheme.B(_settings.viewMode == "grid" ? "#58FF9F0A" : "#00000000"), Brushes.White, Brushes.Transparent, new Thickness(9, 4, 9, 4), 13);
             _btnGridView.ToolTip = Loc.T("Сетка (плитка)", "Grid view");
-            _btnListView = UiTheme.MakePillButton("☰", UiTheme.B(_settings.viewMode == "list" ? "#50FF9F0A" : "#00000000"), Brushes.White, Brushes.Transparent, new Thickness(7, 2, 7, 2), 11.5);
+            _btnListView = UiTheme.MakePillButton("☰", UiTheme.B(_settings.viewMode == "list" ? "#58FF9F0A" : "#00000000"), Brushes.White, Brushes.Transparent, new Thickness(9, 4, 9, 4), 13);
             _btnListView.ToolTip = Loc.T("Список", "List view");
             _btnGridView.Click += delegate { SetViewMode("grid"); };
             _btnListView.Click += delegate { SetViewMode("list"); };
@@ -600,12 +611,11 @@ namespace LumiNote
             Grid.SetRow(toolbar, 2);
             leftGrid.Children.Add(toolbar);
 
-            // Scrollable Notes Host
             ScrollViewer notesScroll = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(0, 0, 2, 10)
+                Padding = new Thickness(0, 0, 2, 12)
             };
             _notesListHost = new StackPanel();
             notesScroll.Content = _notesListHost;
@@ -617,23 +627,23 @@ namespace LumiNote
             {
                 Visibility = Visibility.Collapsed,
                 Background = UiTheme.B("#EE1C2032"),
-                BorderBrush = UiTheme.B("#400A84FF"),
+                BorderBrush = UiTheme.B("#480A84FF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 6, 0, 0)
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 8, 0, 0)
             };
             DockPanel batchDock = new DockPanel();
-            _batchCountLbl = new TextBlock { Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            _batchCountLbl = new TextBlock { Foreground = Brushes.White, FontSize = 12.8, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             batchDock.Children.Add(_batchCountLbl);
             StackPanel batchBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            Button bPin = UiTheme.MakeGlassButton(Loc.T("Закрепить", "Pin"), 11.5);
-            bPin.Margin = new Thickness(0, 0, 5, 0);
+            Button bPin = UiTheme.MakeGlassButton(Loc.T("Закрепить", "Pin"), 12);
+            bPin.Margin = new Thickness(0, 0, 6, 0);
             bPin.Click += delegate { BatchPin(); };
-            Button bHide = UiTheme.MakeGlassButton(Loc.T("Скрыть", "Hide"), 11.5);
-            bHide.Margin = new Thickness(0, 0, 5, 0);
+            Button bHide = UiTheme.MakeGlassButton(Loc.T("Скрыть", "Hide"), 12);
+            bHide.Margin = new Thickness(0, 0, 6, 0);
             bHide.Click += delegate { BatchHideOrUnhide(); };
-            Button bDel = UiTheme.MakeDangerButton(Loc.T("Удалить", "Trash"), 11.5);
+            Button bDel = UiTheme.MakeDangerButton(Loc.T("Удалить", "Trash"), 12);
             bDel.Click += delegate { BatchTrash(); };
             batchBtns.Children.Add(bPin);
             batchBtns.Children.Add(bHide);
@@ -643,27 +653,27 @@ namespace LumiNote
             Grid.SetRow(_batchBar, 4);
             leftGrid.Children.Add(_batchBar);
 
-            // Iconic Xiaomi Amber '+' Floating Action Button in bottom-right corner of notes list!
+            // Bigger Iconic Xiaomi Amber '+' Floating Action Button (56x56!)
             Button fabPlus = new Button
             {
                 Content = "+",
-                Width = 48,
-                Height = 48,
-                FontSize = 24,
+                Width = 56,
+                Height = 56,
+                FontSize = 28,
                 FontWeight = FontWeights.Light,
                 Foreground = UiTheme.B("#1C1304"),
                 Cursor = Cursors.Hand,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 10, 10),
+                Margin = new Thickness(0, 0, 10, 12),
                 ToolTip = Loc.T("Новая заметка (Ctrl+N)", "New note (Ctrl+N)"),
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new ScaleTransform(1, 1),
-                Effect = new DropShadowEffect { Color = UiTheme.ColorFrom("#FF9F0A"), BlurRadius = 22, ShadowDepth = 4, Opacity = 0.55 }
+                Effect = new DropShadowEffect { Color = UiTheme.ColorFrom("#FF9F0A"), BlurRadius = 24, ShadowDepth = 4, Opacity = 0.55 }
             };
             fabPlus.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
-                "<Border CornerRadius='26' BorderBrush='#88FFFFFF' BorderThickness='1'>" +
+                "<Border CornerRadius='28' BorderBrush='#88FFFFFF' BorderThickness='1'>" +
                 "<Border.Background><LinearGradientBrush StartPoint='0,0' EndPoint='1,1'>" +
                 "<GradientStop Color='#FFFFC542' Offset='0'/><GradientStop Color='#FFFF8C00' Offset='1'/>" +
                 "</LinearGradientBrush></Border.Background>" +
@@ -682,7 +692,7 @@ namespace LumiNote
             _editorCard = new Border
             {
                 Background = UiTheme.B("#B8141620"),
-                BorderBrush = UiTheme.B("#24FFFFFF"),
+                BorderBrush = UiTheme.B("#26FFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
                 ClipToBounds = true
@@ -702,68 +712,74 @@ namespace LumiNote
         {
             _editorEmptyState = new Border { Visibility = Visibility.Collapsed };
             StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            sp.Children.Add(new TextBlock { Text = "✨", FontSize = 42, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) });
+            sp.Children.Add(new TextBlock { Text = "✨", FontSize = 48, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14) });
             sp.Children.Add(new TextBlock
             {
                 Text = Loc.T("Выберите заметку или создайте новую", "Select a note or create a new one"),
                 Foreground = UiTheme.B(UiTheme.TextPrimary),
-                FontSize = 17,
+                FontSize = 19,
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center
             });
             sp.Children.Add(new TextBlock
             {
-                Text = Loc.T("Перетаскивайте сюда фото и файлы .txt / .md — ваши исходники не изменяются.", "Drag photos and .txt / .md files here — your originals stay untouched."),
+                Text = Loc.T("Поддержка рисунков, голосовых заметок, схем, чек-листов и перетаскивания фото / .txt / .md.", "Supports sketches, voice memos, mind maps, checklists, and drag-and-drop photos / .txt / .md."),
                 Foreground = UiTheme.B(UiTheme.TextMuted),
-                FontSize = 12.5,
-                Margin = new Thickness(0, 6, 0, 18),
+                FontSize = 13.5,
+                Margin = new Thickness(0, 8, 0, 22),
                 HorizontalAlignment = HorizontalAlignment.Center
             });
-            Button create = UiTheme.MakeAmberButton(Loc.T("+ Создать заметку", "+ New Note"), 13);
-            create.HorizontalAlignment = HorizontalAlignment.Center;
+            StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            Button create = UiTheme.MakeAmberButton(Loc.T("+ Создать заметку", "+ New Note"), 14);
+            create.Padding = new Thickness(20, 10, 20, 10);
+            create.Margin = new Thickness(0, 0, 10, 0);
             create.Click += delegate { CreateNewNote(); };
-            sp.Children.Add(create);
+            Button tpl = UiTheme.MakeGlassButton(Loc.T("📑 Выбрать шаблон", "📑 Pick Template"), 14);
+            tpl.Padding = new Thickness(18, 10, 18, 10);
+            tpl.Click += delegate { OpenTemplatesDialog(); };
+            row.Children.Add(create);
+            row.Children.Add(tpl);
+            sp.Children.Add(row);
             _editorEmptyState.Child = sp;
         }
 
         private void BuildEditorContent()
         {
             _editorContentGrid = new Grid();
-            _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Top bar
-            _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Theme & Format bar
+            _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Top action bar
+            _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Insert rich tools strip
+            _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Formatting bar
             _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Body scroll
 
-            // Top bar
+            // ROW 0: Top action bar (Generous 36px labeled buttons!)
             Border topBar = new Border
             {
-                Padding = new Thickness(16, 10, 16, 10),
-                Background = UiTheme.B("#10FFFFFF"),
-                BorderBrush = UiTheme.B("#18FFFFFF"),
+                Padding = new Thickness(18, 12, 18, 12),
+                Background = UiTheme.B("#12FFFFFF"),
+                BorderBrush = UiTheme.B("#1AFFFFFF"),
                 BorderThickness = new Thickness(0, 0, 0, 1)
             };
             DockPanel td = new DockPanel();
 
             StackPanel tLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            _btnFolderMove = UiTheme.MakeGlassButton(Loc.T("📁 Папка ▾", "📁 Folder ▾"), 12);
+            _btnFolderMove = UiTheme.MakeGlassButton(Loc.T("📁 Папка ▾", "📁 Folder ▾"), 13);
+            _btnFolderMove.Padding = new Thickness(13, 7, 13, 7);
             _btnFolderMove.Click += delegate { ShowMoveFolderMenu(); };
             tLeft.Children.Add(_btnFolderMove);
 
-            // Compact inline theme dots right in toolbar (quick Xiaomi background switcher!)
-            _themeSwatchesRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+            _themeSwatchesRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
             foreach (ThemeInfo ti in NoteThemes.All)
             {
                 ThemeInfo cap = ti;
                 Border dot = new Border
                 {
-                    Width = 17,
-                    Height = 17,
-                    CornerRadius = new CornerRadius(8.5),
+                    Width = 21, Height = 21, CornerRadius = new CornerRadius(10.5),
                     Background = UiTheme.B(cap.SwatchHex),
-                    BorderBrush = UiTheme.B("#44FFFFFF"),
-                    BorderThickness = new Thickness(1),
-                    Margin = new Thickness(0, 0, 5, 0),
+                    BorderBrush = UiTheme.B("#48FFFFFF"),
+                    BorderThickness = new Thickness(1.2),
+                    Margin = new Thickness(0, 0, 6, 0),
                     Cursor = Cursors.Hand,
-                    ToolTip = cap.DisplayName,
+                    ToolTip = Loc.T("Тема фона: ", "Note theme: ") + cap.DisplayName,
                     Tag = cap.Id
                 };
                 dot.MouseLeftButtonDown += delegate { ApplyThemeToActiveNote(cap.Id); };
@@ -773,40 +789,32 @@ namespace LumiNote
             td.Children.Add(tLeft);
 
             StackPanel tRight = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Button fmtToggle = UiTheme.MakeFlatIconButton("T", Loc.T("Панель форматирования", "Formatting bar"), 30, 14);
-            fmtToggle.FontWeight = FontWeights.Bold;
-            fmtToggle.Click += delegate
-            {
-                _showFormatBar = !_showFormatBar;
-                _formatBar.Visibility = _showFormatBar ? Visibility.Visible : Visibility.Collapsed;
-            };
-            _btnPinNote = UiTheme.MakeFlatIconButton("📌", Loc.T("Закрепить заметку", "Pin note"), 30, 13.5);
+            _btnPinNote = UiTheme.MakeFlatIconButton("📌", Loc.T("Закрепить заметку", "Pin note"), 36, 15.5);
             _btnPinNote.Click += delegate { TogglePinActiveNote(); };
-            _btnRemindNote = UiTheme.MakeFlatIconButton("⏰", Loc.T("Напоминание", "Reminder"), 30, 14);
+            _btnRemindNote = UiTheme.MakeFlatIconButton("⏰", Loc.T("Напоминание", "Reminder"), 36, 16);
             _btnRemindNote.Click += delegate { OpenReminderForActiveNote(); };
-            Button photoBtn = UiTheme.MakeFlatIconButton("🖼", Loc.T("Добавить фото (или Ctrl+V)", "Add photo (or Ctrl+V)"), 30, 14);
-            photoBtn.Click += delegate { AttachPhotoToActiveNote(); };
-            _btnHideNote = UiTheme.MakeFlatIconButton("🔒", Loc.T("Скрыть в сейф", "Move to Hidden Vault"), 30, 13.5);
+            _btnHideNote = UiTheme.MakeFlatIconButton("🔒", Loc.T("Скрыть в сейф AES-256", "Move to Hidden Vault"), 36, 15.5);
             _btnHideNote.Click += delegate { ToggleHideActiveNote(); };
-            Button shareBtn = UiTheme.MakeFlatIconButton("↗", Loc.T("Поделиться / экспорт", "Share / Export"), 30, 15);
+            Button dupBtn = UiTheme.MakeFlatIconButton("⧉", Loc.T("Дублировать заметку", "Duplicate note"), 36, 15.5);
+            dupBtn.Click += delegate { DuplicateActiveNote(); };
+            Button shareBtn = UiTheme.MakeFlatIconButton("↗", Loc.T("Экспорт / поделиться", "Export / Share"), 36, 17);
             shareBtn.Click += delegate { OpenTransferDialog(); };
-            _btnTrashOrRestore = UiTheme.MakeFlatIconButton("🗑", Loc.T("В корзину", "Move to Trash"), 30, 13.5);
+            _btnTrashOrRestore = UiTheme.MakeFlatIconButton("🗑", Loc.T("В корзину", "Move to Trash"), 36, 15.5);
             _btnTrashOrRestore.Click += delegate { TrashOrRestoreActiveNote(); };
 
-            Button doneBtn = UiTheme.MakeAmberButton(Loc.T("Готово", "Done"), 12.5);
-            doneBtn.Padding = new Thickness(14, 6, 14, 6);
-            doneBtn.Margin = new Thickness(6, 0, 0, 0);
+            Button doneBtn = UiTheme.MakeAmberButton(Loc.T("✓ Готово", "✓ Done"), 13.5);
+            doneBtn.Padding = new Thickness(18, 7, 18, 7);
+            doneBtn.Margin = new Thickness(8, 0, 0, 0);
             doneBtn.Click += delegate
             {
                 FlushActiveNoteIfDirty();
                 ShowToast(Loc.T("Заметка сохранена ✓", "Note saved ✓"), "#30D158");
             };
 
-            tRight.Children.Add(fmtToggle);
             tRight.Children.Add(_btnPinNote);
             tRight.Children.Add(_btnRemindNote);
-            tRight.Children.Add(photoBtn);
             tRight.Children.Add(_btnHideNote);
+            tRight.Children.Add(dupBtn);
             tRight.Children.Add(shareBtn);
             tRight.Children.Add(_btnTrashOrRestore);
             tRight.Children.Add(doneBtn);
@@ -816,28 +824,60 @@ namespace LumiNote
             Grid.SetRow(topBar, 0);
             _editorContentGrid.Children.Add(topBar);
 
-            // Formatting Bar (T)
+            // ROW 1: Big Labeled Xiaomi Notes Superpowers / Insert Bar!
+            Border insertBar = new Border
+            {
+                Padding = new Thickness(18, 8, 18, 8),
+                Background = UiTheme.B("#0CFFFFFF"),
+                BorderBrush = UiTheme.B("#16FFFFFF"),
+                BorderThickness = new Thickness(0, 0, 0, 1)
+            };
+            WrapPanel ib = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            ib.Children.Add(MakeToolChip("☑", Loc.T("Чек-лист", "Checklist"), "#30D158", delegate { AddChecklistItem(""); }));
+            ib.Children.Add(MakeToolChip("🖼", Loc.T("Фото", "Photo"), "#64D2FF", delegate { AttachPhotoToActiveNote(); }));
+            ib.Children.Add(MakeToolChip("🎨", Loc.T("Рисунок", "Sketch"), "#FF9F0A", delegate { OpenSketchDialog(); }));
+            ib.Children.Add(MakeToolChip("🎙", Loc.T("Голос", "Voice"), "#FF453A", delegate { OpenVoiceRecorderDialog(); }));
+            ib.Children.Add(MakeToolChip("🧠", Loc.T("Схема", "Mind Map"), "#BF5AF2", delegate { AddOrFocusMindMap(); }));
+            ib.Children.Add(MakeToolChip("📑", Loc.T("Шаблон", "Template"), "#0A84FF", delegate { OpenTemplatesDialog(); }));
+            ib.Children.Add(MakeToolChip("#", Loc.T("Тег", "Tag"), "#FFD60A", delegate { PromptAddTag(); }));
+            ib.Children.Add(MakeToolChip("Aa", Loc.T("Шрифт", "Format"), "#C8FFFFFF", delegate
+            {
+                _showFormatBar = !_showFormatBar;
+                _formatBar.Visibility = _showFormatBar ? Visibility.Visible : Visibility.Collapsed;
+            }));
+            insertBar.Child = ib;
+            Grid.SetRow(insertBar, 1);
+            _editorContentGrid.Children.Add(insertBar);
+
+            // ROW 2: Spacious Rich Formatting Bar (32-34px readable buttons!)
             _formatBar = new Border
             {
                 Visibility = _showFormatBar ? Visibility.Visible : Visibility.Collapsed,
-                Padding = new Thickness(16, 6, 16, 6),
-                Background = UiTheme.B("#0AFFFFFF"),
+                Padding = new Thickness(18, 7, 18, 7),
+                Background = UiTheme.B("#08FFFFFF"),
                 BorderBrush = UiTheme.B("#14FFFFFF"),
                 BorderThickness = new Thickness(0, 0, 0, 1)
             };
             WrapPanel fb = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            fb.Children.Add(MakeFmtBtn("↶", Loc.T("Отменить (Ctrl+Z)", "Undo (Ctrl+Z)"), FontWeights.Normal, delegate { _editorBodyBox.Undo(); }));
+            fb.Children.Add(MakeFmtBtn("↷", Loc.T("Повторить (Ctrl+Y)", "Redo (Ctrl+Y)"), FontWeights.Normal, delegate { _editorBodyBox.Redo(); }));
+            fb.Children.Add(MakeFmtSep());
             fb.Children.Add(MakeFmtBtn("B", Loc.T("Жирный (Ctrl+B)", "Bold (Ctrl+B)"), FontWeights.Bold, delegate { ApplyTextToggle(TextElement.FontWeightProperty, FontWeights.Bold, FontWeights.Normal); }));
             fb.Children.Add(MakeFmtBtn("I", Loc.T("Курсив (Ctrl+I)", "Italic (Ctrl+I)"), FontWeights.Normal, delegate { ApplyTextToggle(TextElement.FontStyleProperty, FontStyles.Italic, FontStyles.Normal); }));
             fb.Children.Add(MakeFmtBtn("U", Loc.T("Подчёркнутый", "Underline"), FontWeights.Normal, delegate { ApplyTextDecoration(TextDecorations.Underline); }));
             fb.Children.Add(MakeFmtBtn("S", Loc.T("Зачёркнутый", "Strikethrough"), FontWeights.Normal, delegate { ApplyTextDecoration(TextDecorations.Strikethrough); }));
             fb.Children.Add(MakeFmtSep());
-            fb.Children.Add(MakeFmtBtn("H1", Loc.T("Крупный заголовок", "Heading 1"), FontWeights.Bold, delegate { ApplyFontSize(22); }));
-            fb.Children.Add(MakeFmtBtn("H2", Loc.T("Подзаголовок", "Heading 2"), FontWeights.SemiBold, delegate { ApplyFontSize(17.5); }));
-            fb.Children.Add(MakeFmtBtn("T", Loc.T("Обычный текст", "Normal text"), FontWeights.Normal, delegate { ApplyFontSize(14.5); }));
+            fb.Children.Add(MakeFmtBtn("H1", Loc.T("Крупный заголовок", "Heading 1"), FontWeights.Bold, delegate { ApplyFontSize(24); }));
+            fb.Children.Add(MakeFmtBtn("H2", Loc.T("Подзаголовок", "Heading 2"), FontWeights.SemiBold, delegate { ApplyFontSize(19); }));
+            fb.Children.Add(MakeFmtBtn("T", Loc.T("Обычный текст", "Normal text"), FontWeights.Normal, delegate { ApplyFontSize(15.5); }));
+            fb.Children.Add(MakeFmtBtn("A−", Loc.T("Уменьшить шрифт", "Smaller font"), FontWeights.SemiBold, delegate { StepFontSize(-2); }));
+            fb.Children.Add(MakeFmtBtn("A+", Loc.T("Увеличить шрифт", "Larger font"), FontWeights.SemiBold, delegate { StepFontSize(2); }));
             fb.Children.Add(MakeFmtSep());
             fb.Children.Add(MakeFmtBtn("•", Loc.T("Маркированный список", "Bullet list"), FontWeights.Bold, delegate { EditingCommands.ToggleBullets.Execute(null, _editorBodyBox); MarkDirty(); }));
             fb.Children.Add(MakeFmtBtn("1.", Loc.T("Нумерованный список", "Numbered list"), FontWeights.SemiBold, delegate { EditingCommands.ToggleNumbering.Execute(null, _editorBodyBox); MarkDirty(); }));
-            fb.Children.Add(MakeFmtBtn("☐+", Loc.T("Добавить пункт чек-листа", "Add checklist item"), FontWeights.SemiBold, delegate { AddChecklistItem(""); }));
+            fb.Children.Add(MakeFmtBtn("❝", Loc.T("Вставить цитату", "Insert quote"), FontWeights.Bold, delegate { InsertBlockSnippet("❝ "); }));
+            fb.Children.Add(MakeFmtBtn("</>", Loc.T("Вставить блок кода", "Insert code snippet"), FontWeights.SemiBold, delegate { InsertBlockSnippet("\n// code\n"); }));
+            fb.Children.Add(MakeFmtBtn("─", Loc.T("Разделитель", "Horizontal divider"), FontWeights.Bold, delegate { InsertBlockSnippet("\n────────────────────────\n"); }));
             fb.Children.Add(MakeFmtSep());
             string[] textColors = new string[] { "#F5F5F7", "#FF9F0A", "#64D2FF", "#30D158", "#FF6961", "#BF5AF2" };
             foreach (string tc in textColors)
@@ -845,27 +885,39 @@ namespace LumiNote
                 string cap = tc;
                 Border cd = new Border
                 {
-                    Width = 14, Height = 14, CornerRadius = new CornerRadius(7),
+                    Width = 18, Height = 18, CornerRadius = new CornerRadius(9),
                     Background = UiTheme.B(cap), Margin = new Thickness(3, 0, 3, 0),
-                    Cursor = Cursors.Hand, ToolTip = Loc.T("Цвет текста", "Text color"),
-                    BorderBrush = UiTheme.B("#35FFFFFF"), BorderThickness = new Thickness(1)
+                    Cursor = Cursors.Hand, ToolTip = Loc.T("Цвет выделенного текста", "Selected text color"),
+                    BorderBrush = UiTheme.B("#40FFFFFF"), BorderThickness = new Thickness(1)
                 };
                 cd.MouseLeftButtonDown += delegate { ApplyTextColor(cap); };
                 fb.Children.Add(cd);
             }
             _formatBar.Child = fb;
-            Grid.SetRow(_formatBar, 1);
+            Grid.SetRow(_formatBar, 2);
             _editorContentGrid.Children.Add(_formatBar);
 
-            // Scrollable Editor Body
+            // ROW 3: Scrollable Editor Body
             ScrollViewer sv = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Padding = new Thickness(28, 18, 28, 86)
+                Padding = new Thickness(30, 20, 30, 44)
             };
             StackPanel body = new StackPanel();
 
+            // Title with VISIBLE placeholder!
+            Grid titleWrap = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            _editorTitlePlaceholder = new TextBlock
+            {
+                Text = Loc.T("Заголовок заметки…", "Note title…"),
+                Foreground = UiTheme.B("#48FFFFFF"),
+                FontSize = 28,
+                FontWeight = FontWeights.Bold,
+                FontFamily = UiTheme.AppFont(),
+                IsHitTestVisible = false,
+                Margin = new Thickness(2, 0, 0, 0)
+            };
             _editorTitleBox = new TextBox
             {
                 Background = Brushes.Transparent,
@@ -873,63 +925,84 @@ namespace LumiNote
                 Foreground = Brushes.White,
                 CaretBrush = UiTheme.B(UiTheme.AppleAmber),
                 SelectionBrush = UiTheme.B("#66FF9F0A"),
-                FontSize = 26,
+                FontSize = 28,
                 FontWeight = FontWeights.Bold,
                 FontFamily = UiTheme.AppFont(),
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 6)
+                TextWrapping = TextWrapping.Wrap
             };
             _editorTitleBox.TextChanged += delegate
             {
+                _editorTitlePlaceholder.Visibility = string.IsNullOrEmpty(_editorTitleBox.Text) ? Visibility.Visible : Visibility.Collapsed;
                 if (_suppressEditorEvents) return;
                 MarkDirty();
-                RefreshNotesListQuickPreview();
             };
             _editorTitleBox.KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.Key == Key.Enter) { e.Handled = true; _editorBodyBox.Focus(); }
             };
-            body.Children.Add(_editorTitleBox);
+            titleWrap.Children.Add(_editorTitlePlaceholder);
+            titleWrap.Children.Add(_editorTitleBox);
+            body.Children.Add(titleWrap);
 
             _editorMetaLbl = new TextBlock
             {
-                Foreground = UiTheme.B("#75FFFFFF"),
-                FontSize = 12,
-                Margin = new Thickness(2, 0, 0, 14)
+                Foreground = UiTheme.B("#82FFFFFF"),
+                FontSize = 12.8,
+                Margin = new Thickness(2, 0, 0, 10)
             };
             body.Children.Add(_editorMetaLbl);
 
-            // RichTextBox
+            // Inline #Tags Strip
+            _tagsStrip = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+            body.Children.Add(_tagsStrip);
+
+            // RichTextBox with VISIBLE placeholder!
+            Grid bodyWrap = new Grid { MinHeight = 148 };
+            _editorBodyPlaceholder = new TextBlock
+            {
+                Text = Loc.T("Начните писать текст, нажмите Ctrl+V для вставки фото или выберите инструмент выше (Чек-лист, Рисунок, Голос, Схема)…",
+                             "Start writing, press Ctrl+V to paste a photo, or pick a tool above (Checklist, Sketch, Voice, Mind Map)…"),
+                Foreground = UiTheme.B("#42FFFFFF"),
+                FontSize = 15.5,
+                FontFamily = UiTheme.AppFont(),
+                TextWrapping = TextWrapping.Wrap,
+                IsHitTestVisible = false,
+                Margin = new Thickness(3, 2, 0, 0),
+                LineHeight = 25
+            };
             _editorBodyBox = new RichTextBox
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Foreground = UiTheme.B("#E8FFFFFF"),
+                Foreground = UiTheme.B("#F0FFFFFF"),
                 CaretBrush = UiTheme.B(UiTheme.AppleBlue),
                 SelectionBrush = UiTheme.B("#660A84FF"),
-                FontSize = 14.5,
+                FontSize = 15.5,
                 FontFamily = UiTheme.AppFont(),
-                MinHeight = 150,
+                MinHeight = 148,
                 AcceptsTab = true,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
             };
             _editorBodyBox.Document.PagePadding = new Thickness(0);
-            _editorBodyBox.Document.LineHeight = 23;
+            _editorBodyBox.Document.LineHeight = 25;
             _editorBodyBox.TextChanged += delegate
             {
+                UpdateBodyPlaceholder();
                 if (_suppressEditorEvents) return;
                 MarkDirty();
                 UpdateEditorMeta();
             };
             DataObject.AddPastingHandler(_editorBodyBox, OnEditorPaste);
-            body.Children.Add(_editorBodyBox);
+            bodyWrap.Children.Add(_editorBodyPlaceholder);
+            bodyWrap.Children.Add(_editorBodyBox);
+            body.Children.Add(bodyWrap);
 
-            // Checklist Section (Xiaomi auto-list!)
+            // Checklist Section (Bigger, crystal clear!)
             Border clHeader = new Border
             {
-                Margin = new Thickness(0, 18, 0, 8),
-                Padding = new Thickness(0, 12, 0, 0),
-                BorderBrush = UiTheme.B("#18FFFFFF"),
+                Margin = new Thickness(0, 20, 0, 10),
+                Padding = new Thickness(0, 14, 0, 0),
+                BorderBrush = UiTheme.B("#1CFFFFFF"),
                 BorderThickness = new Thickness(0, 1, 0, 0)
             };
             DockPanel clDock = new DockPanel();
@@ -938,22 +1011,22 @@ namespace LumiNote
             {
                 Text = Loc.T("Список дел", "Checklist"),
                 Foreground = UiTheme.B(UiTheme.TextPrimary),
-                FontSize = 13.5,
+                FontSize = 15,
                 FontWeight = FontWeights.SemiBold
             });
             _checklistBadge = new TextBlock
             {
                 Foreground = UiTheme.B(UiTheme.AppleAmber),
-                FontSize = 11.5,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(8, 0, 0, 0),
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
             clLeft.Children.Add(_checklistBadge);
             clDock.Children.Add(clLeft);
 
-            Button addCheckBtn = UiTheme.MakeGlassButton(Loc.T("+ Добавить пункт", "+ Add item"), 11.5);
-            addCheckBtn.Padding = new Thickness(10, 4, 10, 4);
+            Button addCheckBtn = UiTheme.MakeGlassButton(Loc.T("+ Добавить пункт", "+ Add item"), 12.8);
+            addCheckBtn.Padding = new Thickness(13, 6, 13, 6);
             addCheckBtn.HorizontalAlignment = HorizontalAlignment.Right;
             addCheckBtn.Click += delegate { AddChecklistItem(""); };
             clDock.Children.Add(addCheckBtn);
@@ -963,13 +1036,90 @@ namespace LumiNote
             _checklistHost = new StackPanel();
             body.Children.Add(_checklistHost);
 
-            // Attached Photos Strip
+            // Mind Map Section (Xiaomi HyperOS signature feature!)
+            _mindMapSection = new Border
+            {
+                Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 20, 0, 0),
+                Padding = new Thickness(16, 14, 16, 14),
+                CornerRadius = new CornerRadius(14),
+                Background = UiTheme.B("#16BF5AF2"),
+                BorderBrush = UiTheme.B("#40BF5AF2"),
+                BorderThickness = new Thickness(1)
+            };
+            StackPanel mmWrap = new StackPanel();
+            DockPanel mmHead = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            mmHead.Children.Add(new TextBlock
+            {
+                Text = Loc.T("🧠 Карта мыслей (Схема)", "🧠 Mind Map Outline"),
+                Foreground = Brushes.White, FontSize = 14.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center
+            });
+            Button addBranchBtn = UiTheme.MakeGlassButton(Loc.T("+ Ветка", "+ Branch"), 12);
+            addBranchBtn.Padding = new Thickness(11, 5, 11, 5);
+            addBranchBtn.HorizontalAlignment = HorizontalAlignment.Right;
+            addBranchBtn.Click += delegate { AddMindMapBranch(); };
+            mmHead.Children.Add(addBranchBtn);
+            mmWrap.Children.Add(mmHead);
+            _mindMapHost = new StackPanel();
+            mmWrap.Children.Add(_mindMapHost);
+            _mindMapSection.Child = mmWrap;
+            body.Children.Add(_mindMapSection);
+
+            // Voice Memos Section
+            _audioSection = new Border
+            {
+                Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 18, 0, 0)
+            };
+            StackPanel auWrap = new StackPanel();
+            auWrap.Children.Add(new TextBlock
+            {
+                Text = Loc.T("🎙 Голосовые заметки", "🎙 Voice Memos"),
+                Foreground = Brushes.White, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8)
+            });
+            _audioHost = new StackPanel();
+            auWrap.Children.Add(_audioHost);
+            _audioSection.Child = auWrap;
+            body.Children.Add(_audioSection);
+
+            // Attached Photos & Sketches Strip
             _mediaStrip = new WrapPanel { Margin = new Thickness(0, 18, 0, 0) };
             body.Children.Add(_mediaStrip);
 
             sv.Content = body;
-            Grid.SetRow(sv, 2);
+            Grid.SetRow(sv, 3);
             _editorContentGrid.Children.Add(sv);
+        }
+
+        private Button MakeToolChip(string icon, string label, string accentHex, Action onClick)
+        {
+            StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            sp.Children.Add(new TextBlock { Text = icon, Foreground = UiTheme.B(accentHex), FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = label, Foreground = UiTheme.B("#F0FFFFFF"), FontSize = 12.8, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+
+            Button b = new Button
+            {
+                Content = sp,
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(0, 0, 7, 3),
+                Cursor = Cursors.Hand,
+                FocusVisualStyle = null,
+                Background = UiTheme.B("#16FFFFFF"),
+                BorderBrush = UiTheme.B("#26FFFFFF"),
+                BorderThickness = new Thickness(1),
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1, 1)
+            };
+            b.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='bd' CornerRadius='10' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}' Padding='{TemplateBinding Padding}'>" +
+                "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>" +
+                "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'>" +
+                "<Setter TargetName='bd' Property='Background' Value='#28FFFFFF'/>" +
+                "<Setter TargetName='bd' Property='BorderBrush' Value='#48FFFFFF'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
+            UiTheme.AttachSpringPress(b);
+            b.Click += delegate { onClick(); };
+            return b;
         }
 
         private Button MakeFmtBtn(string label, string tip, FontWeight weight, Action onClick)
@@ -978,12 +1128,12 @@ namespace LumiNote
             {
                 Content = label,
                 ToolTip = tip,
-                MinWidth = 28,
-                Height = 26,
-                Padding = new Thickness(6, 0, 6, 0),
-                Margin = new Thickness(0, 0, 3, 0),
-                Foreground = UiTheme.B("#D8FFFFFF"),
-                FontSize = 12,
+                MinWidth = 34,
+                Height = 32,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(0, 0, 4, 0),
+                Foreground = UiTheme.B("#E8FFFFFF"),
+                FontSize = 13.5,
                 FontWeight = weight,
                 FontFamily = UiTheme.AppFont(),
                 Cursor = Cursors.Hand,
@@ -991,10 +1141,10 @@ namespace LumiNote
             };
             b.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
-                "<Border x:Name='bd' CornerRadius='7' Background='Transparent' Padding='{TemplateBinding Padding}'>" +
+                "<Border x:Name='bd' CornerRadius='8' Background='Transparent' Padding='{TemplateBinding Padding}'>" +
                 "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>" +
                 "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'>" +
-                "<Setter TargetName='bd' Property='Background' Value='#22FFFFFF'/>" +
+                "<Setter TargetName='bd' Property='Background' Value='#26FFFFFF'/>" +
                 "<Setter Property='Foreground' Value='#FFFFFFFF'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
             b.Click += delegate { onClick(); _editorBodyBox.Focus(); };
             return b;
@@ -1002,55 +1152,61 @@ namespace LumiNote
 
         private FrameworkElement MakeFmtSep()
         {
-            return new Border { Width = 1, Height = 16, Background = UiTheme.B("#24FFFFFF"), Margin = new Thickness(6, 0, 6, 0) };
+            return new Border { Width = 1, Height = 20, Background = UiTheme.B("#26FFFFFF"), Margin = new Thickness(7, 0, 7, 0) };
         }
 
-        // ====== Tasks View (Xiaomi Notes "Задачи" tab!) ======
+        private void UpdateBodyPlaceholder()
+        {
+            string txt = GetPlainTextFromEditor();
+            _editorBodyPlaceholder.Visibility = string.IsNullOrEmpty(txt) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // ====== Tasks View ======
         private void BuildTasksView()
         {
             _tasksView = new Grid
             {
                 Visibility = _activeTab == "tasks" ? Visibility.Visible : Visibility.Collapsed,
-                MaxWidth = 820,
+                MaxWidth = 880,
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
             _tasksView.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _tasksView.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            // Quick-Add Card
             Border addCard = new Border
             {
                 Background = UiTheme.B("#B8141724"),
                 BorderBrush = UiTheme.B("#2EFFFFFF"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
-                Padding = new Thickness(18, 16, 18, 16),
-                Margin = new Thickness(0, 6, 0, 14)
+                Padding = new Thickness(20, 18, 20, 18),
+                Margin = new Thickness(0, 6, 0, 16)
             };
             StackPanel ac = new StackPanel();
             ac.Children.Add(new TextBlock
             {
                 Text = Loc.T("Новая задача с напоминанием", "New task with reminder"),
                 Foreground = Brushes.White,
-                FontSize = 15,
+                FontSize = 16.5,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 0, 0, 10)
+                Margin = new Thickness(0, 0, 0, 12)
             });
 
             DockPanel inputRow = new DockPanel();
-            Button addBtn = UiTheme.MakeAmberButton(Loc.T("Добавить", "Add"), 13);
+            Button addBtn = UiTheme.MakeAmberButton(Loc.T("Добавить", "Add"), 13.8);
+            addBtn.Padding = new Thickness(20, 9, 20, 9);
             addBtn.Margin = new Thickness(10, 0, 0, 0);
             DockPanel.SetDock(addBtn, Dock.Right);
             inputRow.Children.Add(addBtn);
 
-            _newTaskBox = UiTheme.MakeGlassTextBox("", 14, false);
-            _newTaskBox.Height = 40;
+            _newTaskBox = UiTheme.MakeGlassTextBox("", 14.5, false);
+            _newTaskBox.Height = 44;
             inputRow.Children.Add(_newTaskBox);
             ac.Children.Add(inputRow);
 
-            DockPanel opts = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+            DockPanel opts = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
             StackPanel pRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            pRow.Children.Add(new TextBlock { Text = Loc.T("Приоритет:", "Priority:"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+            pRow.Children.Add(new TextBlock { Text = Loc.T("Приоритет:", "Priority:"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 13, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
             _prioDots.Clear();
             string[] pColors = new string[] { "#0A84FF", "#FF9F0A", "#FF453A" };
             string[] pTips = new string[] { Loc.T("Обычный", "Normal"), Loc.T("Средний", "Medium"), Loc.T("Высокий", "High") };
@@ -1059,9 +1215,9 @@ namespace LumiNote
                 int cap = i;
                 Border pd = new Border
                 {
-                    Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
+                    Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
                     Background = UiTheme.B(pColors[i]),
-                    Margin = new Thickness(0, 0, 8, 0),
+                    Margin = new Thickness(0, 0, 10, 0),
                     Cursor = Cursors.Hand,
                     ToolTip = pTips[i],
                     BorderThickness = new Thickness(cap == _newTaskPriority ? 2.5 : 1),
@@ -1083,7 +1239,7 @@ namespace LumiNote
             }
             opts.Children.Add(pRow);
 
-            _newTaskRemBtn = UiTheme.MakeGlassButton(Loc.T("⏰ Добавить напоминание", "⏰ Add reminder"), 12);
+            _newTaskRemBtn = UiTheme.MakeGlassButton(Loc.T("⏰ Добавить напоминание", "⏰ Add reminder"), 12.8);
             _newTaskRemBtn.HorizontalAlignment = HorizontalAlignment.Right;
             _newTaskRemBtn.Click += delegate
             {
@@ -1127,14 +1283,13 @@ namespace LumiNote
             Grid.SetRow(addCard, 0);
             _tasksView.Children.Add(addCard);
 
-            // Tasks Lists ScrollViewer
-            ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 2, 86) };
+            ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 2, 16) };
             StackPanel lists = new StackPanel();
             _activeTasksHost = new StackPanel();
             lists.Children.Add(_activeTasksHost);
 
-            DockPanel compHeader = new DockPanel { Margin = new Thickness(4, 18, 4, 8) };
-            Button toggleComp = UiTheme.MakeGlassButton(Loc.T("Выполненные ▾", "Completed ▾"), 12);
+            DockPanel compHeader = new DockPanel { Margin = new Thickness(4, 20, 4, 10) };
+            Button toggleComp = UiTheme.MakeGlassButton(Loc.T("Выполненные ▾", "Completed ▾"), 12.8);
             toggleComp.Click += delegate
             {
                 _showCompletedTasks = !_showCompletedTasks;
@@ -1142,7 +1297,7 @@ namespace LumiNote
             };
             compHeader.Children.Add(toggleComp);
 
-            Button clrComp = UiTheme.MakeDangerButton(Loc.T("Очистить выполненные", "Clear completed"), 11.5);
+            Button clrComp = UiTheme.MakeDangerButton(Loc.T("Очистить выполненные", "Clear completed"), 12.2);
             clrComp.HorizontalAlignment = HorizontalAlignment.Right;
             clrComp.Click += delegate
             {
@@ -1160,7 +1315,7 @@ namespace LumiNote
             _tasksView.Children.Add(sv);
         }
 
-        // ====== Pinned Floating Bottom Dock ======
+        // ====== Spacious Floating Bottom Dock ======
         private void BuildFloatingDock()
         {
             _dockBar = new Border
@@ -1168,11 +1323,11 @@ namespace LumiNote
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Margin = new Thickness(0, 0, 0, 14),
-                CornerRadius = new CornerRadius(18),
-                Background = UiTheme.B("#D8181B2A"),
-                BorderBrush = UiTheme.B("#34FFFFFF"),
+                CornerRadius = new CornerRadius(19),
+                Background = UiTheme.B("#DC181B2A"),
+                BorderBrush = UiTheme.B("#36FFFFFF"),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(8, 6, 8, 6),
+                Padding = new Thickness(10, 7, 10, 7),
                 Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 26, ShadowDepth = 6, Opacity = 0.55 }
             };
             StackPanel dock = new StackPanel { Orientation = Orientation.Horizontal };
@@ -1181,6 +1336,7 @@ namespace LumiNote
                 if (_activeTab != "notes") RebuildToNotesTab();
                 CreateNewNote();
             }));
+            dock.Children.Add(MakeDockItem("📑", Loc.T("Шаблон", "Template"), "#64D2FF", delegate { OpenTemplatesDialog(); }));
             dock.Children.Add(MakeDockItem("✓", Loc.T("Задача", "Task"), "#30D158", delegate
             {
                 if (_activeTab != "tasks") RebuildLocalizedOrSwitchToTasks();
@@ -1197,34 +1353,24 @@ namespace LumiNote
                 if (_activeTab != "notes") RebuildToNotesTab();
                 SelectFolder("hidden");
             }));
-            dock.Children.Add(MakeDockItem("⚙", Loc.T("Настройки", "Settings"), "#A8FFFFFF", delegate { OpenSettingsDialog(); }));
+            dock.Children.Add(MakeDockItem("⚙", Loc.T("Настройки", "Settings"), "#C8FFFFFF", delegate { OpenSettingsDialog(); }));
 
             _dockBar.Child = dock;
         }
 
-        private void RebuildToNotesTab()
-        {
-            _activeTab = "notes";
-            RebuildLocalizedUi();
-        }
-
-        private void RebuildLocalizedOrSwitchToTasks()
-        {
-            _activeTab = "tasks";
-            RebuildLocalizedUi();
-            _newTaskBox.Focus();
-        }
+        private void RebuildToNotesTab() { _activeTab = "notes"; RebuildLocalizedUi(); }
+        private void RebuildLocalizedOrSwitchToTasks() { _activeTab = "tasks"; RebuildLocalizedUi(); _newTaskBox.Focus(); }
 
         private Button MakeDockItem(string glyph, string label, string accentHex, Action onClick)
         {
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            sp.Children.Add(new TextBlock { Text = glyph, Foreground = UiTheme.B(accentHex), FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
-            sp.Children.Add(new TextBlock { Text = label, Foreground = UiTheme.B("#E8FFFFFF"), FontSize = 12, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = glyph, Foreground = UiTheme.B(accentHex), FontSize = 15.5, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = label, Foreground = UiTheme.B("#F2FFFFFF"), FontSize = 13.2, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 
             Button b = new Button
             {
                 Content = sp,
-                Padding = new Thickness(11, 6, 11, 6),
+                Padding = new Thickness(13, 8, 13, 8),
                 Margin = new Thickness(2, 0, 2, 0),
                 Cursor = Cursors.Hand,
                 FocusVisualStyle = null,
@@ -1236,7 +1382,7 @@ namespace LumiNote
                 "<Border x:Name='bd' CornerRadius='12' Background='Transparent' Padding='{TemplateBinding Padding}'>" +
                 "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border>" +
                 "<ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'>" +
-                "<Setter TargetName='bd' Property='Background' Value='#22FFFFFF'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
+                "<Setter TargetName='bd' Property='Background' Value='#26FFFFFF'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
             UiTheme.AttachSpringPress(b);
             b.Click += delegate { onClick(); };
             return b;
@@ -1248,19 +1394,19 @@ namespace LumiNote
             {
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 74),
+                Margin = new Thickness(0, 0, 0, 84),
                 CornerRadius = new CornerRadius(14),
                 Background = UiTheme.B("#EE1C2032"),
-                BorderBrush = UiTheme.B("#38FFFFFF"),
+                BorderBrush = UiTheme.B("#3AFFFFFF"),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(14, 9, 14, 9),
+                Padding = new Thickness(16, 10, 16, 10),
                 Visibility = Visibility.Collapsed,
                 IsHitTestVisible = false,
                 Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 20, ShadowDepth = 4, Opacity = 0.5 }
             };
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal };
-            _toastDot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = UiTheme.B("#30D158"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            _toastText = new TextBlock { Foreground = Brushes.White, FontSize = 12.8, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
+            _toastDot = new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(4.5), Background = UiTheme.B("#30D158"), Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
+            _toastText = new TextBlock { Foreground = Brushes.White, FontSize = 13.5, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(_toastDot);
             sp.Children.Add(_toastText);
             _toastBorder.Child = sp;
@@ -1276,19 +1422,9 @@ namespace LumiNote
             _toastTimer.Start();
         }
 
-        // ====== Refreshing Data Views ======
-        private void RefreshAll()
-        {
-            RefreshNotesView();
-            RefreshTasksView();
-        }
-
-        private void RefreshNotesView()
-        {
-            RefreshFolderStrip();
-            RefreshNotesList();
-            LoadActiveNoteIntoEditor();
-        }
+        // ====== Refresh Views ======
+        private void RefreshAll() { RefreshNotesView(); RefreshTasksView(); }
+        private void RefreshNotesView() { RefreshFolderStrip(); RefreshNotesList(); LoadActiveNoteIntoEditor(); }
 
         private void RefreshFolderStrip()
         {
@@ -1302,9 +1438,9 @@ namespace LumiNote
                 _folderStrip.Children.Add(MakeFolderPill(f.Id, f.Icon, Loc.FolderDisplayName(f.Id, f.Name), f.ColorHex, cnt, f));
             }
 
-            Button addFolder = UiTheme.MakePillButton("+", UiTheme.B("#16FFFFFF"), UiTheme.B("#CCFFFFFF"), UiTheme.B("#24FFFFFF"), new Thickness(10, 4, 10, 4), 13);
+            Button addFolder = UiTheme.MakePillButton("+", UiTheme.B("#18FFFFFF"), UiTheme.B("#E0FFFFFF"), UiTheme.B("#26FFFFFF"), new Thickness(12, 6, 12, 6), 14);
             addFolder.ToolTip = Loc.T("Создать папку", "New folder");
-            addFolder.Margin = new Thickness(0, 0, 6, 0);
+            addFolder.Margin = new Thickness(0, 0, 7, 0);
             addFolder.Click += delegate
             {
                 FolderDialog fd = new FolderDialog(this, null);
@@ -1331,20 +1467,20 @@ namespace LumiNote
             bool active = _selectedFolderId == id;
             Border b = new Border
             {
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(10, 5, 10, 5),
-                Margin = new Thickness(0, 0, 6, 0),
+                CornerRadius = new CornerRadius(11),
+                Padding = new Thickness(12, 6.5, 12, 6.5),
+                Margin = new Thickness(0, 0, 7, 0),
                 Cursor = Cursors.Hand,
                 BorderThickness = new Thickness(1),
-                Background = active ? UiTheme.B("#38" + colorHex.TrimStart('#')) : UiTheme.B("#16FFFFFF"),
-                BorderBrush = active ? UiTheme.B("#AA" + colorHex.TrimStart('#')) : UiTheme.B("#1CFFFFFF")
+                Background = active ? UiTheme.B("#3C" + colorHex.TrimStart('#')) : UiTheme.B("#18FFFFFF"),
+                BorderBrush = active ? UiTheme.B("#B8" + colorHex.TrimStart('#')) : UiTheme.B("#20FFFFFF")
             };
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(new TextBlock { Text = icon, FontSize = 11.5, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center });
-            sp.Children.Add(new TextBlock { Text = label, Foreground = UiTheme.B(active ? "#FFFFFFFF" : "#CCFFFFFF"), FontSize = 12, FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = icon, FontSize = 12.5, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = label, Foreground = UiTheme.B(active ? "#FFFFFFFF" : "#D4FFFFFF"), FontSize = 12.8, FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center });
             if (count > 0)
             {
-                sp.Children.Add(new TextBlock { Text = " " + count, Foreground = UiTheme.B(active ? "#E0FFFFFF" : "#70FFFFFF"), FontSize = 11, VerticalAlignment = VerticalAlignment.Center });
+                sp.Children.Add(new TextBlock { Text = " " + count, Foreground = UiTheme.B(active ? "#EBFFFFFF" : "#80FFFFFF"), FontSize = 11.8, VerticalAlignment = VerticalAlignment.Center });
             }
             b.Child = sp;
             b.MouseLeftButtonDown += delegate { SelectFolder(id); };
@@ -1409,23 +1545,14 @@ namespace LumiNote
         private List<NoteItem> GetFilteredNotes()
         {
             IEnumerable<NoteItem> q;
-            if (_selectedFolderId == "trash")
-            {
-                q = _store.Notes.Where(n => n.IsTrashed);
-            }
+            if (_selectedFolderId == "trash") q = _store.Notes.Where(n => n.IsTrashed);
             else if (_selectedFolderId == "hidden")
             {
                 if (!_vaultUnlocked) return new List<NoteItem>();
                 q = _store.Notes.Where(n => !n.IsTrashed && n.IsHidden);
             }
-            else if (_selectedFolderId == "all")
-            {
-                q = _store.Notes.Where(n => !n.IsTrashed && !n.IsHidden);
-            }
-            else
-            {
-                q = _store.Notes.Where(n => !n.IsTrashed && !n.IsHidden && n.FolderId == _selectedFolderId);
-            }
+            else if (_selectedFolderId == "all") q = _store.Notes.Where(n => !n.IsTrashed && !n.IsHidden);
+            else q = _store.Notes.Where(n => !n.IsTrashed && !n.IsHidden && n.FolderId == _selectedFolderId);
 
             string sq = (_searchQuery ?? "").Trim().ToLowerInvariant();
             if (!string.IsNullOrEmpty(sq))
@@ -1436,6 +1563,8 @@ namespace LumiNote
                     if ((p.Title ?? "").ToLowerInvariant().Contains(sq)) return true;
                     if ((p.BodyText ?? "").ToLowerInvariant().Contains(sq)) return true;
                     if (p.Checklist != null && p.Checklist.Any(c => (c.Text ?? "").ToLowerInvariant().Contains(sq))) return true;
+                    if (p.Tags != null && p.Tags.Any(t => ("#" + t).ToLowerInvariant().Contains(sq))) return true;
+                    if (p.MindMap != null && p.MindMap.Any(m => (m.Text ?? "").ToLowerInvariant().Contains(sq))) return true;
                     return false;
                 });
             }
@@ -1467,34 +1596,33 @@ namespace LumiNote
             _notesListHost.Children.Clear();
             UpdateBatchBar();
 
-            // Locked Hidden Vault State
             if (_selectedFolderId == "hidden" && !_vaultUnlocked)
             {
                 _notesCountLbl.Text = _store.Vault.IsConfigured ? Loc.T("Сейф заблокирован", "Vault locked") : Loc.T("Сейф не настроен", "Vault not set");
                 Border lockCard = new Border
                 {
-                    Background = UiTheme.B("#1E201432"),
-                    BorderBrush = UiTheme.B("#48BF5AF2"),
+                    Background = UiTheme.B("#20201432"),
+                    BorderBrush = UiTheme.B("#50BF5AF2"),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(16),
-                    Padding = new Thickness(24, 30, 24, 30),
+                    Padding = new Thickness(26, 34, 26, 34),
                     Margin = new Thickness(0, 12, 0, 0)
                 };
                 StackPanel lp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                lp.Children.Add(new TextBlock { Text = "🔐", FontSize = 38, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) });
+                lp.Children.Add(new TextBlock { Text = "🔐", FontSize = 44, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) });
                 lp.Children.Add(new TextBlock
                 {
                     Text = Loc.T("Приватный сейф «Скрытые»", "Private Hidden Vault"),
-                    Foreground = Brushes.White, FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center
+                    Foreground = Brushes.White, FontSize = 16.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center
                 });
                 lp.Children.Add(new TextBlock
                 {
-                    Text = Loc.T("Заметки и фото внутри зашифрованы AES-256-CBC с вашим паролем.", "Notes & photos inside are AES-256-CBC encrypted with your password."),
-                    Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12, TextWrapping = TextWrapping.Wrap,
-                    TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 6, 0, 16)
+                    Text = Loc.T("Заметки, рисунки, голосовые записи и фото внутри зашифрованы AES-256-CBC.", "Notes, sketches, voice memos, and photos inside are AES-256-CBC encrypted."),
+                    Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12.8, TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 7, 0, 18)
                 });
                 Button unlockBtn = UiTheme.MakeAmberButton(
-                    _store.Vault.IsConfigured ? Loc.T("Открыть сейф", "Unlock Vault") : Loc.T("Создать пароль сейфа", "Set Vault Password"), 12.5);
+                    _store.Vault.IsConfigured ? Loc.T("Открыть сейф", "Unlock Vault") : Loc.T("Создать пароль сейфа", "Set Vault Password"), 13.5);
                 unlockBtn.HorizontalAlignment = HorizontalAlignment.Center;
                 unlockBtn.Click += delegate { PromptUnlockOrSetupVault(); };
                 lp.Children.Add(unlockBtn);
@@ -1503,22 +1631,17 @@ namespace LumiNote
                 return;
             }
 
-            // Unlocked Vault Banner
             if (_selectedFolderId == "hidden" && _vaultUnlocked)
             {
                 Border banner = new Border
                 {
-                    Background = UiTheme.B("#24BF5AF2"),
-                    BorderBrush = UiTheme.B("#50BF5AF2"),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(11),
-                    Padding = new Thickness(12, 8, 12, 8),
-                    Margin = new Thickness(0, 0, 0, 10)
+                    Background = UiTheme.B("#24BF5AF2"), BorderBrush = UiTheme.B("#52BF5AF2"), BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12), Padding = new Thickness(13, 9, 13, 9), Margin = new Thickness(0, 0, 0, 10)
                 };
                 DockPanel bd = new DockPanel();
-                bd.Children.Add(new TextBlock { Text = Loc.T("🔓 Сейф открыт", "🔓 Vault unlocked"), Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-                Button lk = UiTheme.MakeGlassButton(Loc.T("Заблокировать", "Lock"), 11.5);
-                lk.Padding = new Thickness(10, 4, 10, 4);
+                bd.Children.Add(new TextBlock { Text = Loc.T("🔓 Сейф открыт", "🔓 Vault unlocked"), Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                Button lk = UiTheme.MakeGlassButton(Loc.T("Заблокировать", "Lock"), 12);
+                lk.Padding = new Thickness(11, 4, 11, 4);
                 lk.HorizontalAlignment = HorizontalAlignment.Right;
                 lk.Click += delegate { LockVault(true); };
                 bd.Children.Add(lk);
@@ -1526,22 +1649,17 @@ namespace LumiNote
                 _notesListHost.Children.Add(banner);
             }
 
-            // Trash Banner
             if (_selectedFolderId == "trash" && _store.Notes.Any(n => n.IsTrashed))
             {
                 Border tb = new Border
                 {
-                    Background = UiTheme.B("#22FF453A"),
-                    BorderBrush = UiTheme.B("#48FF453A"),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(11),
-                    Padding = new Thickness(12, 8, 12, 8),
-                    Margin = new Thickness(0, 0, 0, 10)
+                    Background = UiTheme.B("#22FF453A"), BorderBrush = UiTheme.B("#48FF453A"), BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12), Padding = new Thickness(13, 9, 13, 9), Margin = new Thickness(0, 0, 0, 10)
                 };
                 DockPanel td = new DockPanel();
-                td.Children.Add(new TextBlock { Text = Loc.T("Корзина", "Trash"), Foreground = UiTheme.B("#FF8A80"), FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
-                Button empty = UiTheme.MakeDangerButton(Loc.T("Очистить", "Empty Trash"), 11.5);
-                empty.Padding = new Thickness(10, 4, 10, 4);
+                td.Children.Add(new TextBlock { Text = Loc.T("Корзина", "Trash"), Foreground = UiTheme.B("#FF8A80"), FontSize = 13, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                Button empty = UiTheme.MakeDangerButton(Loc.T("Очистить", "Empty Trash"), 12);
+                empty.Padding = new Thickness(11, 4, 11, 4);
                 empty.HorizontalAlignment = HorizontalAlignment.Right;
                 empty.Click += delegate
                 {
@@ -1568,22 +1686,15 @@ namespace LumiNote
             {
                 Border emp = new Border
                 {
-                    Background = UiTheme.B("#10FFFFFF"),
-                    BorderBrush = UiTheme.B("#1AFFFFFF"),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(14),
-                    Padding = new Thickness(20, 28, 20, 28),
-                    Margin = new Thickness(0, 10, 0, 0)
+                    Background = UiTheme.B("#10FFFFFF"), BorderBrush = UiTheme.B("#1CFFFFFF"), BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 30, 20, 30), Margin = new Thickness(0, 10, 0, 0)
                 };
                 emp.Child = new TextBlock
                 {
                     Text = string.IsNullOrEmpty(_searchQuery)
-                        ? Loc.T("Здесь пока пусто — нажмите «+», чтобы создать запись.", "Nothing here yet — tap '+' to create a note.")
+                        ? Loc.T("Здесь пока пусто — нажмите «+» или выберите шаблон.", "Nothing here yet — press '+' or pick a template.")
                         : Loc.T("По запросу ничего не найдено.", "No matching notes found."),
-                    Foreground = UiTheme.B(UiTheme.TextMuted),
-                    FontSize = 12.5,
-                    TextAlignment = TextAlignment.Center,
-                    TextWrapping = TextWrapping.Wrap
+                    Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 13.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap
                 };
                 _notesListHost.Children.Add(emp);
                 return;
@@ -1608,11 +1719,8 @@ namespace LumiNote
         {
             return new TextBlock
             {
-                Text = text,
-                Foreground = UiTheme.B("#80FFFFFF"),
-                FontSize = 11.2,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(4, 4, 0, 6)
+                Text = text, Foreground = UiTheme.B("#90FFFFFF"), FontSize = 12,
+                FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 5, 0, 7)
             };
         }
 
@@ -1620,13 +1728,13 @@ namespace LumiNote
         {
             if (_settings.viewMode == "grid")
             {
-                UniformGrid ug = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 8) };
+                UniformGrid ug = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 10) };
                 foreach (NoteItem n in group) ug.Children.Add(MakeNoteCard(n, true));
                 _notesListHost.Children.Add(ug);
             }
             else
             {
-                StackPanel sp = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+                StackPanel sp = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
                 foreach (NoteItem n in group) sp.Children.Add(MakeNoteCard(n, false));
                 _notesListHost.Children.Add(sp);
             }
@@ -1644,11 +1752,11 @@ namespace LumiNote
                 CornerRadius = new CornerRadius(14),
                 Background = UiTheme.B(th.CardBgHex),
                 BorderBrush = (isSelected || isChecked) ? UiTheme.B(th.AccentHex) : UiTheme.B(th.CardBorderHex),
-                BorderThickness = new Thickness((isSelected || isChecked) ? 1.6 : 1),
-                Padding = new Thickness(12, 11, 12, 10),
-                Margin = isGrid ? new Thickness(3, 0, 4, 8) : new Thickness(0, 0, 0, 7),
+                BorderThickness = new Thickness((isSelected || isChecked) ? 1.8 : 1),
+                Padding = new Thickness(14, 13, 14, 12),
+                Margin = isGrid ? new Thickness(3, 0, 5, 9) : new Thickness(0, 0, 0, 8),
                 Cursor = Cursors.Hand,
-                MinHeight = isGrid ? 116 : 64
+                MinHeight = isGrid ? 128 : 70
             };
 
             StackPanel sp = new StackPanel();
@@ -1657,13 +1765,13 @@ namespace LumiNote
             {
                 Border cb = new Border
                 {
-                    Width = 17, Height = 17, CornerRadius = new CornerRadius(8.5),
+                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10),
                     Background = isChecked ? UiTheme.B(th.AccentHex) : Brushes.Transparent,
-                    BorderBrush = UiTheme.B(isChecked ? th.AccentHex : "#70FFFFFF"),
-                    BorderThickness = new Thickness(1.5),
-                    Margin = new Thickness(0, 0, 7, 0),
+                    BorderBrush = UiTheme.B(isChecked ? th.AccentHex : "#78FFFFFF"),
+                    BorderThickness = new Thickness(1.6),
+                    Margin = new Thickness(0, 0, 8, 0),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Child = isChecked ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null
+                    Child = isChecked ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 11.5, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null
                 };
                 DockPanel.SetDock(cb, Dock.Left);
                 titleRow.Children.Add(cb);
@@ -1671,7 +1779,7 @@ namespace LumiNote
 
             if (n.IsPinned)
             {
-                TextBlock pin = new TextBlock { Text = "📌", FontSize = 10.5, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                TextBlock pin = new TextBlock { Text = "📌", FontSize = 11.5, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(pin, Dock.Right);
                 titleRow.Children.Add(pin);
             }
@@ -1680,8 +1788,8 @@ namespace LumiNote
             titleRow.Children.Add(new TextBlock
             {
                 Text = displayTitle,
-                Foreground = Brushes.White,
-                FontSize = 13.5,
+                Foreground = string.IsNullOrEmpty(p.Title) ? UiTheme.B("#99FFFFFF") : Brushes.White,
+                FontSize = 14.5,
                 FontWeight = FontWeights.SemiBold,
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
@@ -1690,31 +1798,30 @@ namespace LumiNote
             string snippet = (p.BodyText ?? "").Replace("\r\n", " ").Replace("\n", " ").Trim();
             if (string.IsNullOrEmpty(snippet) && p.Checklist != null && p.Checklist.Count > 0)
             {
-                snippet = (p.Checklist[0].IsChecked ? "☑ " : "☐ ") + p.Checklist[0].Text;
+                snippet = (p.Checklist[0].IsChecked ? "☑ " : "☐ ") + (string.IsNullOrEmpty(p.Checklist[0].Text) ? Loc.T("Пункт списка", "Checklist item") : p.Checklist[0].Text);
             }
             if (!string.IsNullOrEmpty(snippet))
             {
                 sp.Children.Add(new TextBlock
                 {
                     Text = snippet,
-                    Foreground = UiTheme.B("#A6FFFFFF"),
-                    FontSize = 11.8,
-                    Margin = new Thickness(0, 5, 0, 0),
-                    MaxHeight = isGrid ? 48 : 19,
+                    Foreground = UiTheme.B("#B0FFFFFF"),
+                    FontSize = 12.6,
+                    Margin = new Thickness(0, 6, 0, 0),
+                    MaxHeight = isGrid ? 52 : 20,
                     TextWrapping = isGrid ? TextWrapping.Wrap : TextWrapping.NoWrap,
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                    LineHeight = 16
+                    LineHeight = 17
                 });
             }
 
-            // Bottom meta chips
-            WrapPanel meta = new WrapPanel { Margin = new Thickness(0, 8, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            WrapPanel meta = new WrapPanel { Margin = new Thickness(0, 9, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             meta.Children.Add(new TextBlock
             {
                 Text = Loc.FormatRelativeDate(n.UpdatedUtc),
-                Foreground = UiTheme.B("#68FFFFFF"),
-                FontSize = 10.6,
-                Margin = new Thickness(0, 0, 7, 0)
+                Foreground = UiTheme.B("#75FFFFFF"),
+                FontSize = 11.2,
+                Margin = new Thickness(0, 0, 7, 2)
             });
 
             if (p.Checklist != null && p.Checklist.Count > 0)
@@ -1723,24 +1830,21 @@ namespace LumiNote
                 meta.Children.Add(MakeTinyChip(string.Format("✓ {0}/{1}", done, p.Checklist.Count), th.AccentHex));
             }
             if (p.Images != null && p.Images.Count > 0)
-            {
                 meta.Children.Add(MakeTinyChip("🖼 " + p.Images.Count, "#64D2FF"));
-            }
+            if (p.Audios != null && p.Audios.Count > 0)
+                meta.Children.Add(MakeTinyChip("🎙 " + p.Audios.Count, "#FF453A"));
+            if (p.MindMap != null && p.MindMap.Count > 0)
+                meta.Children.Add(MakeTinyChip("🧠 " + p.MindMap.Count, "#BF5AF2"));
             if (n.ReminderLocal.HasValue)
-            {
                 meta.Children.Add(MakeTinyChip("⏰ " + n.ReminderLocal.Value.ToString("dd.MM"), "#FF9F0A"));
-            }
+            if (p.Tags != null && p.Tags.Count > 0)
+                meta.Children.Add(MakeTinyChip("#" + p.Tags[0], "#FFD60A"));
+
             sp.Children.Add(meta);
             card.Child = sp;
 
-            card.MouseEnter += delegate
-            {
-                if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B("#55FFFFFF");
-            };
-            card.MouseLeave += delegate
-            {
-                if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B(th.CardBorderHex);
-            };
+            card.MouseEnter += delegate { if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B("#5CFFFFFF"); };
+            card.MouseLeave += delegate { if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B(th.CardBorderHex); };
             card.MouseLeftButtonDown += delegate
             {
                 if (_selectMode)
@@ -1757,7 +1861,6 @@ namespace LumiNote
                 LoadActiveNoteIntoEditor();
                 UiTheme.AnimateFadeSlide(_editorContentGrid, 6, 170);
             };
-
             return card;
         }
 
@@ -1765,29 +1868,24 @@ namespace LumiNote
         {
             return new Border
             {
-                CornerRadius = new CornerRadius(5),
-                Background = UiTheme.B("#24" + accentHex.TrimStart('#')),
-                Padding = new Thickness(5, 1, 5, 1),
-                Margin = new Thickness(0, 0, 5, 0),
-                Child = new TextBlock { Text = text, Foreground = UiTheme.B("#E8FFFFFF"), FontSize = 10, FontWeight = FontWeights.SemiBold }
+                CornerRadius = new CornerRadius(6),
+                Background = UiTheme.B("#28" + accentHex.TrimStart('#')),
+                Padding = new Thickness(6, 1.5, 6, 1.5),
+                Margin = new Thickness(0, 0, 5, 2),
+                Child = new TextBlock { Text = text, Foreground = UiTheme.B("#F0FFFFFF"), FontSize = 10.6, FontWeight = FontWeights.SemiBold }
             };
-        }
-
-        private void RefreshNotesListQuickPreview()
-        {
-            // Keep light — update active note title live on flush/debounce
         }
 
         private void SetViewMode(string mode)
         {
             _settings.viewMode = mode;
             _storage.SaveSettings(_settings);
-            _btnGridView.Background = UiTheme.B(mode == "grid" ? "#50FF9F0A" : "#00000000");
-            _btnListView.Background = UiTheme.B(mode == "list" ? "#50FF9F0A" : "#00000000");
+            _btnGridView.Background = UiTheme.B(mode == "grid" ? "#58FF9F0A" : "#00000000");
+            _btnListView.Background = UiTheme.B(mode == "list" ? "#58FF9F0A" : "#00000000");
             RefreshNotesList();
         }
 
-        // ====== Active Note Editor Loading & Saving ======
+        // ====== Active Note Editor ======
         private NoteItem GetActiveNote()
         {
             if (string.IsNullOrEmpty(_selectedNoteId)) return null;
@@ -1803,7 +1901,7 @@ namespace LumiNote
                 _editorEmptyState.Visibility = Visibility.Visible;
                 _editorContentGrid.Visibility = Visibility.Collapsed;
                 _editorCard.Background = UiTheme.B("#B8141620");
-                _editorCard.BorderBrush = UiTheme.B("#24FFFFFF");
+                _editorCard.BorderBrush = UiTheme.B("#26FFFFFF");
                 return;
             }
 
@@ -1821,36 +1919,34 @@ namespace LumiNote
                 _activePayload = _storage.ExtractPayload(n);
             }
 
-            // Apply glass theme tint to editor card
             ThemeInfo th = NoteThemes.Get(n.ThemeId);
-            _editorCard.Background = UiTheme.B("#D8" + th.EditorTintHex.TrimStart('#'));
+            _editorCard.Background = UiTheme.B("#DC" + th.EditorTintHex.TrimStart('#'));
             _editorCard.BorderBrush = UiTheme.B(th.CardBorderHex);
             foreach (UIElement child in _themeSwatchesRow.Children)
             {
                 Border dot = child as Border;
                 if (dot == null) continue;
                 bool active = (string)dot.Tag == th.Id;
-                dot.BorderThickness = new Thickness(active ? 2.2 : 1);
-                dot.BorderBrush = UiTheme.B(active ? "#FFFFFFFF" : "#40FFFFFF");
+                dot.BorderThickness = new Thickness(active ? 2.5 : 1.2);
+                dot.BorderBrush = UiTheme.B(active ? "#FFFFFFFF" : "#44FFFFFF");
             }
 
-            // Folder button label
             FolderItem f = _store.Folders.FirstOrDefault(x => x.Id == n.FolderId);
             _btnFolderMove.Content = (f != null ? f.Icon + " " + Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("📁 Папка", "📁 Folder")) + " ▾";
 
-            _btnPinNote.Foreground = UiTheme.B(n.IsPinned ? "#FF9F0A" : "#A8FFFFFF");
-            _btnRemindNote.Foreground = UiTheme.B(n.ReminderLocal.HasValue ? "#FF9F0A" : "#A8FFFFFF");
+            _btnPinNote.Foreground = UiTheme.B(n.IsPinned ? "#FF9F0A" : "#B0FFFFFF");
+            _btnRemindNote.Foreground = UiTheme.B(n.ReminderLocal.HasValue ? "#FF9F0A" : "#B0FFFFFF");
             _btnHideNote.Content = n.IsHidden ? "🔓" : "🔒";
-            _btnHideNote.ToolTip = n.IsHidden ? Loc.T("Вернуть из сейфа", "Restore from Hidden Vault") : Loc.T("Скрыть в сейф", "Move to Hidden Vault");
+            _btnHideNote.ToolTip = n.IsHidden ? Loc.T("Вернуть из сейфа", "Restore from Hidden Vault") : Loc.T("Скрыть в сейф AES-256", "Move to Hidden Vault");
             _btnTrashOrRestore.Content = n.IsTrashed ? "↺" : "🗑";
             _btnTrashOrRestore.ToolTip = n.IsTrashed ? Loc.T("Восстановить из корзины", "Restore from Trash") : Loc.T("В корзину", "Move to Trash");
 
             _editorTitleBox.Text = _activePayload.Title ?? "";
+            _editorTitlePlaceholder.Visibility = string.IsNullOrEmpty(_editorTitleBox.Text) ? Visibility.Visible : Visibility.Collapsed;
 
-            // Load RTF if available, else plain text
             FlowDocument doc = new FlowDocument();
             doc.PagePadding = new Thickness(0);
-            doc.LineHeight = 23;
+            doc.LineHeight = 25;
             bool loadedRtf = false;
             if (!string.IsNullOrEmpty(_activePayload.BodyRtfBase64))
             {
@@ -1869,12 +1965,16 @@ namespace LumiNote
             if (!loadedRtf)
             {
                 Paragraph para = new Paragraph(new Run(_activePayload.BodyText ?? ""));
-                para.Foreground = UiTheme.B("#E8FFFFFF");
+                para.Foreground = UiTheme.B("#F0FFFFFF");
                 doc.Blocks.Add(para);
             }
             _editorBodyBox.Document = doc;
+            UpdateBodyPlaceholder();
 
+            RefreshTagsUI();
             RefreshChecklistUI(th);
+            RefreshMindMapUI();
+            RefreshAudioUI();
             RefreshMediaUI();
             UpdateEditorMeta();
             _isDirty = false;
@@ -1953,6 +2053,9 @@ namespace LumiNote
                 n.BodyRtfBase64 = _activePayload.BodyRtfBase64;
                 n.Checklist = _activePayload.Checklist;
                 n.Images = _activePayload.Images;
+                n.Audios = _activePayload.Audios;
+                n.MindMap = _activePayload.MindMap;
+                n.Tags = _activePayload.Tags;
                 n.UpdatedUtcTicks = DateTime.UtcNow.Ticks;
             }
 
@@ -1972,7 +2075,71 @@ namespace LumiNote
             }
         }
 
-        // ====== Checklist inside Note ======
+        // ====== Inline #Tags ======
+        private void RefreshTagsUI()
+        {
+            _tagsStrip.Children.Clear();
+            if (_activePayload == null || _activePayload.Tags == null) return;
+            foreach (string tg in _activePayload.Tags)
+            {
+                string cap = tg;
+                Border chip = new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    Background = UiTheme.B("#24FFD60A"),
+                    BorderBrush = UiTheme.B("#48FFD60A"),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(9, 3, 6, 3),
+                    Margin = new Thickness(0, 0, 6, 4)
+                };
+                StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal };
+                sp.Children.Add(new TextBlock { Text = "#" + cap, Foreground = UiTheme.B("#FFE066"), FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                Button rm = new Button { Content = "×", Foreground = UiTheme.B("#B8FFFFFF"), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Margin = new Thickness(5, 0, 0, 0), FontSize = 12, Cursor = Cursors.Hand };
+                rm.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><ContentPresenter/></ControlTemplate>");
+                rm.Click += delegate
+                {
+                    _activePayload.Tags.Remove(cap);
+                    MarkDirty();
+                    RefreshTagsUI();
+                    FlushActiveNoteIfDirty();
+                };
+                sp.Children.Add(rm);
+                chip.Child = sp;
+                _tagsStrip.Children.Add(chip);
+            }
+        }
+
+        private void PromptAddTag()
+        {
+            if (_activePayload == null) return;
+            GlassDialogBase dlg = new GlassDialogBase(this, Loc.T("Добавить тег", "Add Tag"), 380, 210);
+            StackPanel sp = new StackPanel();
+            TextBox tb = UiTheme.MakeGlassTextBox("", 14, false);
+            tb.Height = 40;
+            sp.Children.Add(new TextBlock { Text = Loc.T("Введите название тега (без #):", "Enter tag name (without #):"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12.5, Margin = new Thickness(0, 0, 0, 6) });
+            sp.Children.Add(tb);
+            StackPanel btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+            Button ok = UiTheme.MakeAmberButton(Loc.T("Добавить", "Add"), 13);
+            Action submit = delegate
+            {
+                string tag = (tb.Text ?? "").Trim().TrimStart('#');
+                if (string.IsNullOrEmpty(tag)) return;
+                if (!_activePayload.Tags.Contains(tag)) _activePayload.Tags.Add(tag);
+                MarkDirty();
+                RefreshTagsUI();
+                FlushActiveNoteIfDirty();
+                dlg.Close();
+            };
+            ok.Click += delegate { submit(); };
+            tb.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) submit(); };
+            btns.Children.Add(ok);
+            sp.Children.Add(btns);
+            dlg.ContentHost.Children.Add(sp);
+            dlg.Loaded += delegate { tb.Focus(); };
+            dlg.ShowDialog();
+        }
+
+        // ====== Checklist (Bigger 24px circles + visible placeholders!) ======
         private void RefreshChecklistUI(ThemeInfo th)
         {
             _checklistHost.Children.Clear();
@@ -1989,41 +2156,59 @@ namespace LumiNote
             for (int i = 0; i < total; i++)
             {
                 ChecklistItem item = _activePayload.Checklist[i];
-                DockPanel row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+                Border rowWrap = new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(8, 6, 8, 6),
+                    Margin = new Thickness(-8, 2, -8, 2),
+                    Background = UiTheme.B("#0AFFFFFF")
+                };
+                DockPanel row = new DockPanel();
 
                 Border cb = new Border
                 {
-                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10),
+                    Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
                     Cursor = Cursors.Hand,
-                    Margin = new Thickness(0, 0, 10, 0),
+                    Margin = new Thickness(0, 0, 12, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     Background = item.IsChecked ? UiTheme.B(th.AccentHex) : Brushes.Transparent,
-                    BorderBrush = UiTheme.B(item.IsChecked ? th.AccentHex : "#70FFFFFF"),
-                    BorderThickness = new Thickness(1.6),
-                    Child = item.IsChecked ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 11.5, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) } : null
+                    BorderBrush = UiTheme.B(item.IsChecked ? th.AccentHex : "#78FFFFFF"),
+                    BorderThickness = new Thickness(1.8),
+                    Child = item.IsChecked ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) } : null
                 };
                 DockPanel.SetDock(cb, Dock.Left);
                 row.Children.Add(cb);
 
-                Button del = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить пункт", "Remove item"), 24, 14);
-                del.Opacity = 0.6;
+                Button del = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить пункт", "Remove item"), 28, 16);
+                del.Opacity = 0.7;
                 DockPanel.SetDock(del, Dock.Right);
                 row.Children.Add(del);
 
+                Grid tbWrap = new Grid { VerticalAlignment = VerticalAlignment.Center };
+                TextBlock ph = new TextBlock
+                {
+                    Text = Loc.T("Новый пункт списка… (Enter — добавить ещё)", "New checklist item… (Enter to add another)"),
+                    Foreground = UiTheme.B("#44FFFFFF"),
+                    FontSize = 14.8,
+                    IsHitTestVisible = false,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Visibility = string.IsNullOrEmpty(item.Text) ? Visibility.Visible : Visibility.Collapsed
+                };
                 TextBox tb = new TextBox
                 {
                     Text = item.Text ?? "",
                     Background = Brushes.Transparent,
                     BorderThickness = new Thickness(0),
-                    Foreground = UiTheme.B(item.IsChecked ? "#68FFFFFF" : "#EBFFFFFF"),
+                    Foreground = UiTheme.B(item.IsChecked ? "#68FFFFFF" : "#F2FFFFFF"),
                     CaretBrush = UiTheme.B(th.AccentHex),
-                    FontSize = 13.8,
+                    FontSize = 14.8,
                     FontFamily = UiTheme.AppFont(),
                     TextDecorations = item.IsChecked ? TextDecorations.Strikethrough : null,
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 tb.TextChanged += delegate
                 {
+                    ph.Visibility = string.IsNullOrEmpty(tb.Text) ? Visibility.Visible : Visibility.Collapsed;
                     if (_suppressEditorEvents) return;
                     item.Text = tb.Text;
                     MarkDirty();
@@ -2032,7 +2217,9 @@ namespace LumiNote
                 {
                     if (e.Key == Key.Enter) { e.Handled = true; AddChecklistItem(""); }
                 };
-                row.Children.Add(tb);
+                tbWrap.Children.Add(ph);
+                tbWrap.Children.Add(tb);
+                row.Children.Add(tbWrap);
 
                 cb.MouseLeftButtonDown += delegate
                 {
@@ -2048,7 +2235,8 @@ namespace LumiNote
                     RefreshChecklistUI(th);
                 };
 
-                _checklistHost.Children.Add(row);
+                rowWrap.Child = row;
+                _checklistHost.Children.Add(rowWrap);
             }
         }
 
@@ -2059,22 +2247,280 @@ namespace LumiNote
             _activePayload.Checklist.Add(new ChecklistItem { Text = initialText, IsChecked = false });
             MarkDirty();
             RefreshChecklistUI(NoteThemes.Get(n.ThemeId));
-            // Focus the newly created textbox
             if (_checklistHost.Children.Count > 0)
             {
-                DockPanel last = _checklistHost.Children[_checklistHost.Children.Count - 1] as DockPanel;
+                Border lastWrap = _checklistHost.Children[_checklistHost.Children.Count - 1] as Border;
+                DockPanel last = lastWrap != null ? lastWrap.Child as DockPanel : null;
                 if (last != null)
                 {
                     foreach (UIElement el in last.Children)
                     {
-                        TextBox tb = el as TextBox;
-                        if (tb != null) { tb.Focus(); break; }
+                        Grid g = el as Grid;
+                        if (g != null)
+                        {
+                            foreach (UIElement c in g.Children)
+                            {
+                                TextBox tb = c as TextBox;
+                                if (tb != null) { tb.Focus(); break; }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // ====== Attached Photos inside Note ======
+        // ====== Mind Map Outline (Xiaomi HyperOS signature feature!) ======
+        private void AddOrFocusMindMap()
+        {
+            if (_activePayload == null) return;
+            if (_activePayload.MindMap == null) _activePayload.MindMap = new List<MindMapNode>();
+            if (_activePayload.MindMap.Count == 0)
+            {
+                MindMapNode root = new MindMapNode { ParentId = "", Text = string.IsNullOrEmpty(_editorTitleBox.Text) ? Loc.T("Главная тема", "Central Topic") : _editorTitleBox.Text, ColorHex = "#FF9F0A" };
+                _activePayload.MindMap.Add(root);
+                _activePayload.MindMap.Add(new MindMapNode { ParentId = root.Id, Text = Loc.T("Идея 1", "Idea 1"), ColorHex = "#0A84FF" });
+                _activePayload.MindMap.Add(new MindMapNode { ParentId = root.Id, Text = Loc.T("Идея 2", "Idea 2"), ColorHex = "#30D158" });
+            }
+            MarkDirty();
+            RefreshMindMapUI();
+            FlushActiveNoteIfDirty();
+            ShowToast(Loc.T("Схема / карта мыслей готова 🧠", "Mind Map added 🧠"), "#BF5AF2");
+        }
+
+        private void AddMindMapBranch()
+        {
+            if (_activePayload == null) return;
+            if (_activePayload.MindMap.Count == 0) { AddOrFocusMindMap(); return; }
+            string rootId = _activePayload.MindMap[0].Id;
+            string[] colors = new string[] { "#0A84FF", "#30D158", "#FF9F0A", "#BF5AF2", "#64D2FF", "#FF6961" };
+            string col = colors[_activePayload.MindMap.Count % colors.Length];
+            _activePayload.MindMap.Add(new MindMapNode { ParentId = rootId, Text = Loc.T("Новая ветка", "New branch"), ColorHex = col });
+            MarkDirty();
+            RefreshMindMapUI();
+        }
+
+        private void RefreshMindMapUI()
+        {
+            _mindMapHost.Children.Clear();
+            if (_activePayload == null || _activePayload.MindMap == null || _activePayload.MindMap.Count == 0)
+            {
+                _mindMapSection.Visibility = Visibility.Collapsed;
+                return;
+            }
+            _mindMapSection.Visibility = Visibility.Visible;
+
+            for (int i = 0; i < _activePayload.MindMap.Count; i++)
+            {
+                MindMapNode node = _activePayload.MindMap[i];
+                bool isRoot = string.IsNullOrEmpty(node.ParentId);
+                Border row = new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    Background = UiTheme.B(isRoot ? "#32FF9F0A" : "#18FFFFFF"),
+                    BorderBrush = UiTheme.B(isRoot ? "#88FF9F0A" : "#30" + node.ColorHex.TrimStart('#')),
+                    BorderThickness = new Thickness(1.2),
+                    Padding = new Thickness(12, 7, 8, 7),
+                    Margin = new Thickness(isRoot ? 0 : 28, 0, 0, 7)
+                };
+                DockPanel dp = new DockPanel();
+                Border dot = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = UiTheme.B(node.ColorHex), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+                DockPanel.SetDock(dot, Dock.Left);
+                dp.Children.Add(dot);
+
+                Button rm = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить узел", "Remove node"), 24, 14);
+                DockPanel.SetDock(rm, Dock.Right);
+                dp.Children.Add(rm);
+                rm.Click += delegate
+                {
+                    if (isRoot) _activePayload.MindMap.Clear();
+                    else _activePayload.MindMap.Remove(node);
+                    MarkDirty();
+                    RefreshMindMapUI();
+                };
+
+                TextBox tb = new TextBox
+                {
+                    Text = node.Text ?? "", Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                    Foreground = Brushes.White, FontSize = isRoot ? 14.5 : 13.5,
+                    FontWeight = isRoot ? FontWeights.Bold : FontWeights.Medium,
+                    CaretBrush = UiTheme.B(node.ColorHex), VerticalAlignment = VerticalAlignment.Center
+                };
+                tb.TextChanged += delegate { if (_suppressEditorEvents) return; node.Text = tb.Text; MarkDirty(); };
+                dp.Children.Add(tb);
+                row.Child = dp;
+                _mindMapHost.Children.Add(row);
+            }
+        }
+
+        // ====== Voice Memos ======
+        private void OpenVoiceRecorderDialog()
+        {
+            NoteItem n = GetActiveNote();
+            if (n == null || _activePayload == null || _demoMode) return;
+            VoiceRecorderDialog dlg = new VoiceRecorderDialog(this);
+            if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.SavedWavPath))
+            {
+                NoteAudio na = _storage.SaveAudioFileToMedia(dlg.SavedWavPath, dlg.MemoTitle, dlg.DurationSeconds, n.IsHidden && _vaultUnlocked, _vaultKey);
+                try { File.Delete(dlg.SavedWavPath); } catch { }
+                if (na != null)
+                {
+                    _activePayload.Audios.Add(na);
+                    MarkDirty();
+                    RefreshAudioUI();
+                    FlushActiveNoteIfDirty();
+                    ShowToast(Loc.T("Голосовая заметка сохранена 🎙", "Voice memo saved 🎙"), "#30D158");
+                }
+            }
+        }
+
+        private void RefreshAudioUI()
+        {
+            _audioHost.Children.Clear();
+            if (_activePayload == null || _activePayload.Audios == null || _activePayload.Audios.Count == 0)
+            {
+                _audioSection.Visibility = Visibility.Collapsed;
+                return;
+            }
+            _audioSection.Visibility = Visibility.Visible;
+            foreach (NoteAudio aud in _activePayload.Audios)
+            {
+                NoteAudio cap = aud;
+                Border card = new Border
+                {
+                    CornerRadius = new CornerRadius(12),
+                    Background = UiTheme.B("#20FF453A"),
+                    BorderBrush = UiTheme.B("#44FF453A"),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(12, 9, 10, 9),
+                    Margin = new Thickness(0, 0, 0, 7)
+                };
+                DockPanel dp = new DockPanel();
+                bool isPlaying = _playingAudioId == cap.Id;
+                Button play = UiTheme.MakePillButton(isPlaying ? "■" : "▶", UiTheme.B("#55FF453A"), Brushes.White, Brushes.Transparent, new Thickness(11, 5, 11, 5), 12);
+                play.Margin = new Thickness(0, 0, 12, 0);
+                DockPanel.SetDock(play, Dock.Left);
+                dp.Children.Add(play);
+
+                Button rm = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить запись", "Remove memo"), 26, 15);
+                DockPanel.SetDock(rm, Dock.Right);
+                dp.Children.Add(rm);
+
+                StackPanel mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                mid.Children.Add(new TextBlock { Text = cap.Title, Foreground = Brushes.White, FontSize = 13.5, FontWeight = FontWeights.SemiBold });
+                mid.Children.Add(new TextBlock
+                {
+                    Text = string.Format("{0:00}:{1:00}", cap.DurationSeconds / 60, cap.DurationSeconds % 60) + (cap.IsEncrypted ? " · 🔐 AES-256" : ""),
+                    Foreground = UiTheme.B("#A8FFFFFF"), FontSize = 11.5
+                });
+                dp.Children.Add(mid);
+
+                play.Click += delegate
+                {
+                    try
+                    {
+                        if (_soundPlayer != null) { _soundPlayer.Stop(); _soundPlayer.Dispose(); _soundPlayer = null; }
+                        if (_playingAudioId == cap.Id) { _playingAudioId = null; RefreshAudioUI(); return; }
+                        byte[] wav = _storage.LoadAudioBytes(cap, _vaultKey);
+                        if (wav != null)
+                        {
+                            _soundPlayer = new SoundPlayer(new MemoryStream(wav));
+                            _soundPlayer.Play();
+                            _playingAudioId = cap.Id;
+                            RefreshAudioUI();
+                        }
+                    }
+                    catch { ShowToast(Loc.T("Не удалось воспроизвести запись", "Playback failed"), "#FF453A"); }
+                };
+                rm.Click += delegate
+                {
+                    _activePayload.Audios.Remove(cap);
+                    MarkDirty();
+                    RefreshAudioUI();
+                    FlushActiveNoteIfDirty();
+                };
+
+                card.Child = dp;
+                _audioHost.Children.Add(card);
+            }
+        }
+
+        // ====== Sketch / Templates / Duplicate ======
+        private void OpenSketchDialog()
+        {
+            NoteItem n = GetActiveNote();
+            if (n == null || _activePayload == null || _demoMode) return;
+            SketchDialog sd = new SketchDialog(this);
+            if (sd.ShowDialog() == true && !string.IsNullOrEmpty(sd.SavedPngPath))
+            {
+                AddImageFilesToActiveNote(new string[] { sd.SavedPngPath });
+                try { File.Delete(sd.SavedPngPath); } catch { }
+            }
+        }
+
+        private void OpenTemplatesDialog()
+        {
+            TemplateDialog td = new TemplateDialog(this);
+            if (td.ShowDialog() == true && td.SelectedTemplate != null)
+            {
+                FlushActiveNoteIfDirty();
+                NoteTemplate t = td.SelectedTemplate;
+                NoteItem ni = new NoteItem
+                {
+                    FolderId = t.FolderId,
+                    ThemeId = t.ThemeId,
+                    Title = Loc.T(t.NameRu, t.NameEn),
+                    BodyText = Loc.T(t.BodyRu, t.BodyEn)
+                };
+                string[] checks = Loc.IsEnglish ? t.CheckEn : t.CheckRu;
+                if (checks != null)
+                {
+                    foreach (string c in checks) ni.Checklist.Add(new ChecklistItem { Text = c });
+                }
+                if (t.AddMindMap)
+                {
+                    MindMapNode root = new MindMapNode { ParentId = "", Text = ni.Title, ColorHex = "#FF9F0A" };
+                    ni.MindMap.Add(root);
+                    ni.MindMap.Add(new MindMapNode { ParentId = root.Id, Text = Loc.T("Ключевой этап 1", "Milestone 1"), ColorHex = "#0A84FF" });
+                    ni.MindMap.Add(new MindMapNode { ParentId = root.Id, Text = Loc.T("Ключевой этап 2", "Milestone 2"), ColorHex = "#30D158" });
+                }
+                _store.Notes.Insert(0, ni);
+                _selectedNoteId = ni.Id;
+                if (_activeTab != "notes") RebuildToNotesTab();
+                _selectedFolderId = "all";
+                SaveStoreAndMaybeSync();
+                RefreshNotesView();
+                ShowToast(Loc.T("Создано по шаблону: ", "Created from template: ") + ni.Title, "#0A84FF");
+            }
+        }
+
+        private void DuplicateActiveNote()
+        {
+            NoteItem src = GetActiveNote();
+            if (src == null || _activePayload == null) return;
+            FlushActiveNoteIfDirty();
+            NoteItem copy = new NoteItem
+            {
+                FolderId = src.FolderId,
+                ThemeId = src.ThemeId,
+                Title = (string.IsNullOrEmpty(_activePayload.Title) ? Loc.T("Без названия", "Untitled") : _activePayload.Title) + Loc.T(" (копия)", " (copy)"),
+                BodyText = _activePayload.BodyText,
+                BodyRtfBase64 = _activePayload.BodyRtfBase64
+            };
+            foreach (ChecklistItem c in _activePayload.Checklist)
+                copy.Checklist.Add(new ChecklistItem { Text = c.Text, IsChecked = c.IsChecked });
+            foreach (MindMapNode mm in _activePayload.MindMap)
+                copy.MindMap.Add(new MindMapNode { Id = mm.Id, ParentId = mm.ParentId, Text = mm.Text, ColorHex = mm.ColorHex });
+            foreach (string tg in _activePayload.Tags)
+                copy.Tags.Add(tg);
+
+            _store.Notes.Insert(0, copy);
+            _selectedNoteId = copy.Id;
+            SaveStoreAndMaybeSync();
+            RefreshNotesView();
+            ShowToast(Loc.T("Заметка продублирована ⧉", "Note duplicated ⧉"), "#0A84FF");
+        }
+
+        // ====== Photos / Lightbox ======
         private void RefreshMediaUI()
         {
             _mediaStrip.Children.Clear();
@@ -2083,16 +2529,13 @@ namespace LumiNote
             foreach (NoteImage img in _activePayload.Images)
             {
                 NoteImage cap = img;
-                BitmapImage bmp = _storage.LoadNoteBitmap(cap, _vaultKey, 280);
+                BitmapImage bmp = _storage.LoadNoteBitmap(cap, _vaultKey, 320);
                 Border card = new Border
                 {
-                    Width = 148, Height = 104, CornerRadius = new CornerRadius(12),
-                    Margin = new Thickness(0, 0, 10, 10),
-                    Background = UiTheme.B("#24000000"),
-                    BorderBrush = UiTheme.B("#2AFFFFFF"),
-                    BorderThickness = new Thickness(1),
-                    ClipToBounds = true,
-                    Cursor = Cursors.Hand
+                    Width = 172, Height = 120, CornerRadius = new CornerRadius(12),
+                    Margin = new Thickness(0, 0, 12, 12),
+                    Background = UiTheme.B("#24000000"), BorderBrush = UiTheme.B("#2CFFFFFF"), BorderThickness = new Thickness(1),
+                    ClipToBounds = true, Cursor = Cursors.Hand
                 };
                 Grid g = new Grid();
                 if (bmp != null)
@@ -2103,20 +2546,20 @@ namespace LumiNote
                 }
                 else
                 {
-                    g.Children.Add(new TextBlock { Text = "🖼 " + cap.OriginalName, Foreground = UiTheme.B("#99FFFFFF"), FontSize = 11, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8) });
+                    g.Children.Add(new TextBlock { Text = "🖼 " + cap.OriginalName, Foreground = UiTheme.B("#99FFFFFF"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8) });
                 }
 
                 Button rm = new Button
                 {
-                    Content = "×", Width = 22, Height = 22, FontSize = 13, Foreground = Brushes.White,
+                    Content = "×", Width = 24, Height = 24, FontSize = 14, Foreground = Brushes.White,
                     Background = UiTheme.B("#CC000000"), BorderThickness = new Thickness(0),
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                    Margin = new Thickness(0, 5, 5, 0), Cursor = Cursors.Hand,
+                    Margin = new Thickness(0, 6, 6, 0), Cursor = Cursors.Hand,
                     ToolTip = Loc.T("Убрать фото из заметки", "Remove photo from note")
                 };
                 rm.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
                     "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
-                    "<Border CornerRadius='11' Background='{TemplateBinding Background}'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate>");
+                    "<Border CornerRadius='12' Background='{TemplateBinding Background}'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate>");
                 rm.Click += delegate(object s, RoutedEventArgs e)
                 {
                     e.Handled = true;
@@ -2148,10 +2591,7 @@ namespace LumiNote
             Microsoft.Win32.OpenFileDialog ofd = new Microsoft.Win32.OpenFileDialog();
             ofd.Filter = "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif)|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif";
             ofd.Multiselect = true;
-            if (ofd.ShowDialog(this) == true)
-            {
-                AddImageFilesToActiveNote(ofd.FileNames);
-            }
+            if (ofd.ShowDialog(this) == true) AddImageFilesToActiveNote(ofd.FileNames);
         }
 
         private void AddImageFilesToActiveNote(string[] files)
@@ -2169,7 +2609,7 @@ namespace LumiNote
                 MarkDirty();
                 RefreshMediaUI();
                 FlushActiveNoteIfDirty();
-                ShowToast(string.Format(Loc.T("Добавлено фото: {0} (оригиналы не изменены)", "Photos added: {0} (originals untouched)"), added), "#64D2FF");
+                ShowToast(string.Format(Loc.T("Добавлено изображений: {0} (оригиналы не изменены)", "Images added: {0} (originals untouched)"), added), "#64D2FF");
             }
         }
 
@@ -2208,22 +2648,28 @@ namespace LumiNote
         {
             object cur = _editorBodyBox.Selection.GetPropertyValue(Inline.TextDecorationsProperty);
             TextDecorationCollection col = cur as TextDecorationCollection;
-            if (col != null && col.Count > 0 && col == dec)
-                _editorBodyBox.Selection.ApplyPropertyValue(Inline.TextDecorationsProperty, null);
-            else
-                _editorBodyBox.Selection.ApplyPropertyValue(Inline.TextDecorationsProperty, dec);
+            if (col != null && col.Count > 0 && col == dec) _editorBodyBox.Selection.ApplyPropertyValue(Inline.TextDecorationsProperty, null);
+            else _editorBodyBox.Selection.ApplyPropertyValue(Inline.TextDecorationsProperty, dec);
             MarkDirty();
         }
 
-        private void ApplyFontSize(double size)
+        private void ApplyFontSize(double size) { _editorBodyBox.Selection.ApplyPropertyValue(TextElement.FontSizeProperty, size); MarkDirty(); }
+
+        private void StepFontSize(double delta)
         {
-            _editorBodyBox.Selection.ApplyPropertyValue(TextElement.FontSizeProperty, size);
+            object cur = _editorBodyBox.Selection.GetPropertyValue(TextElement.FontSizeProperty);
+            double sz = cur is double ? (double)cur : 15.5;
+            sz = Math.Max(11, Math.Min(36, sz + delta));
+            _editorBodyBox.Selection.ApplyPropertyValue(TextElement.FontSizeProperty, sz);
             MarkDirty();
         }
 
-        private void ApplyTextColor(string hex)
+        private void ApplyTextColor(string hex) { _editorBodyBox.Selection.ApplyPropertyValue(TextElement.ForegroundProperty, UiTheme.B(hex)); MarkDirty(); }
+
+        private void InsertBlockSnippet(string text)
         {
-            _editorBodyBox.Selection.ApplyPropertyValue(TextElement.ForegroundProperty, UiTheme.B(hex));
+            _editorBodyBox.CaretPosition.InsertTextInRun(text);
+            UpdateBodyPlaceholder();
             MarkDirty();
         }
 
@@ -2231,23 +2677,11 @@ namespace LumiNote
         private void CreateNewNote()
         {
             FlushActiveNoteIfDirty();
-            if (_selectedFolderId == "hidden" && !_vaultUnlocked)
-            {
-                PromptUnlockOrSetupVault();
-                return;
-            }
+            if (_selectedFolderId == "hidden" && !_vaultUnlocked) { PromptUnlockOrSetupVault(); return; }
             string targetFolder = (_selectedFolderId == "all" || _selectedFolderId == "hidden" || _selectedFolderId == "trash") ? "personal" : _selectedFolderId;
-            NoteItem n = new NoteItem
-            {
-                FolderId = targetFolder,
-                ThemeId = "graphite",
-                Title = "",
-                BodyText = ""
-            };
+            NoteItem n = new NoteItem { FolderId = targetFolder, ThemeId = "graphite", Title = "", BodyText = "" };
             if (_selectedFolderId == "hidden" && _vaultUnlocked && _vaultKey != null)
-            {
                 _storage.SaveNoteEncrypted(n, new NotePayload(), _vaultKey);
-            }
             _store.Notes.Insert(0, n);
             _selectedNoteId = n.Id;
             if (_selectedFolderId == "trash") _selectedFolderId = "all";
@@ -2297,7 +2731,7 @@ namespace LumiNote
             if (n == null) return;
             n.IsPinned = !n.IsPinned;
             SaveStoreAndMaybeSync();
-            _btnPinNote.Foreground = UiTheme.B(n.IsPinned ? "#FF9F0A" : "#A8FFFFFF");
+            _btnPinNote.Foreground = UiTheme.B(n.IsPinned ? "#FF9F0A" : "#B0FFFFFF");
             RefreshNotesList();
             ShowToast(n.IsPinned ? Loc.T("Заметка закреплена", "Note pinned") : Loc.T("Откреплено", "Unpinned"), "#FF9F0A");
         }
@@ -2309,24 +2743,12 @@ namespace LumiNote
             ReminderDialog rd = new ReminderDialog(this, n.ReminderLocal, n.ReminderRepeat);
             if (rd.ShowDialog() == true)
             {
-                if (rd.ClearRequested)
-                {
-                    n.ReminderUtcTicks = null;
-                    n.ReminderRepeat = "none";
-                    n.ReminderNotified = false;
-                    ShowToast(Loc.T("Напоминание удалено", "Reminder removed"), "#0A84FF");
-                }
-                else
-                {
-                    n.ReminderUtcTicks = rd.SelectedLocalDateTime.Value.ToUniversalTime().Ticks;
-                    n.ReminderRepeat = rd.SelectedRepeat;
-                    n.ReminderNotified = false;
-                    ShowToast(Loc.T("Напоминание: ", "Reminder: ") + Loc.FormatReminder(rd.SelectedLocalDateTime.Value), "#FF9F0A");
-                }
+                if (rd.ClearRequested) { n.ReminderUtcTicks = null; n.ReminderRepeat = "none"; n.ReminderNotified = false; ShowToast(Loc.T("Напоминание удалено", "Reminder removed"), "#0A84FF"); }
+                else { n.ReminderUtcTicks = rd.SelectedLocalDateTime.Value.ToUniversalTime().Ticks; n.ReminderRepeat = rd.SelectedRepeat; n.ReminderNotified = false; ShowToast(Loc.T("Напоминание: ", "Reminder: ") + Loc.FormatReminder(rd.SelectedLocalDateTime.Value), "#FF9F0A"); }
                 SaveStoreAndMaybeSync();
                 RefreshNotesList();
                 UpdateEditorMeta();
-                _btnRemindNote.Foreground = UiTheme.B(n.ReminderLocal.HasValue ? "#FF9F0A" : "#A8FFFFFF");
+                _btnRemindNote.Foreground = UiTheme.B(n.ReminderLocal.HasValue ? "#FF9F0A" : "#B0FFFFFF");
             }
         }
 
@@ -2376,16 +2798,10 @@ namespace LumiNote
             NoteItem n = GetActiveNote();
             if (n == null) return;
             FlushActiveNoteIfDirty();
-
             if (!n.IsHidden)
             {
-                if (!_store.Vault.IsConfigured || !_vaultUnlocked)
-                {
-                    PromptUnlockOrSetupVault();
-                    if (!_vaultUnlocked) return;
-                }
-                NotePayload payload = _storage.ExtractPayload(n);
-                _storage.SaveNoteEncrypted(n, payload, _vaultKey);
+                if (!_store.Vault.IsConfigured || !_vaultUnlocked) { PromptUnlockOrSetupVault(); if (!_vaultUnlocked) return; }
+                _storage.SaveNoteEncrypted(n, _storage.ExtractPayload(n), _vaultKey);
                 SaveStoreAndMaybeSync();
                 ShowToast(Loc.T("Заметка скрыта и зашифрована AES-256 🔒", "Note hidden & AES-256 encrypted 🔒"), "#BF5AF2");
                 if (_selectedFolderId != "hidden") _selectedNoteId = null;
@@ -2407,24 +2823,18 @@ namespace LumiNote
             if (n == null) return;
             if (n.IsTrashed)
             {
-                n.IsTrashed = false;
-                n.TrashedUtcTicks = null;
-                SaveStoreAndMaybeSync();
-                RefreshNotesView();
+                n.IsTrashed = false; n.TrashedUtcTicks = null;
+                SaveStoreAndMaybeSync(); RefreshNotesView();
                 ShowToast(Loc.T("Заметка восстановлена", "Note restored"), "#30D158");
             }
             else
             {
-                n.IsTrashed = true;
-                n.TrashedUtcTicks = DateTime.UtcNow.Ticks;
-                _selectedNoteId = null;
-                SaveStoreAndMaybeSync();
-                RefreshNotesView();
+                n.IsTrashed = true; n.TrashedUtcTicks = DateTime.UtcNow.Ticks; _selectedNoteId = null;
+                SaveStoreAndMaybeSync(); RefreshNotesView();
                 ShowToast(Loc.T("Перемещено в корзину", "Moved to Trash"), "#FF453A");
             }
         }
 
-        // ====== Multi-Select Batch Actions ======
         private void UpdateBatchBar()
         {
             _batchBar.Visibility = _selectMode ? Visibility.Visible : Visibility.Collapsed;
@@ -2433,11 +2843,8 @@ namespace LumiNote
 
         private void BatchPin()
         {
-            foreach (NoteItem n in _store.Notes.Where(x => _selectedNoteIds.Contains(x.Id)))
-                n.IsPinned = !n.IsPinned;
-            SaveStoreAndMaybeSync();
-            _selectMode = false; _selectedNoteIds.Clear();
-            RefreshNotesView();
+            foreach (NoteItem n in _store.Notes.Where(x => _selectedNoteIds.Contains(x.Id))) n.IsPinned = !n.IsPinned;
+            SaveStoreAndMaybeSync(); _selectMode = false; _selectedNoteIds.Clear(); RefreshNotesView();
         }
 
         private void BatchHideOrUnhide()
@@ -2448,18 +2855,13 @@ namespace LumiNote
                 if (!n.IsHidden) _storage.SaveNoteEncrypted(n, _storage.ExtractPayload(n), _vaultKey);
                 else _storage.UnhideNote(n, _vaultKey);
             }
-            SaveStoreAndMaybeSync();
-            _selectMode = false; _selectedNoteIds.Clear(); _selectedNoteId = null;
-            RefreshNotesView();
+            SaveStoreAndMaybeSync(); _selectMode = false; _selectedNoteIds.Clear(); _selectedNoteId = null; RefreshNotesView();
         }
 
         private void BatchTrash()
         {
-            foreach (NoteItem n in _store.Notes.Where(x => _selectedNoteIds.Contains(x.Id)))
-                n.IsTrashed = true;
-            SaveStoreAndMaybeSync();
-            _selectMode = false; _selectedNoteIds.Clear(); _selectedNoteId = null;
-            RefreshNotesView();
+            foreach (NoteItem n in _store.Notes.Where(x => _selectedNoteIds.Contains(x.Id))) n.IsTrashed = true;
+            SaveStoreAndMaybeSync(); _selectMode = false; _selectedNoteIds.Clear(); _selectedNoteId = null; RefreshNotesView();
             ShowToast(Loc.T("Перемещено в корзину", "Moved to Trash"), "#FF453A");
         }
 
@@ -2468,17 +2870,14 @@ namespace LumiNote
         {
             _activeTasksHost.Children.Clear();
             _completedTasksHost.Children.Clear();
-
             List<TaskItem> active = _store.Tasks.Where(t => !t.IsCompleted).OrderByDescending(t => t.Priority).ThenByDescending(t => t.CreatedUtcTicks).ToList();
             List<TaskItem> done = _store.Tasks.Where(t => t.IsCompleted).OrderByDescending(t => t.CreatedUtcTicks).ToList();
-
             if (active.Count == 0)
             {
                 _activeTasksHost.Children.Add(new Border
                 {
-                    Background = UiTheme.B("#10FFFFFF"), CornerRadius = new CornerRadius(14),
-                    Padding = new Thickness(20, 24, 20, 24),
-                    Child = new TextBlock { Text = Loc.T("Все задачи выполнены! ✨", "All caught up! ✨"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 13.5, HorizontalAlignment = HorizontalAlignment.Center }
+                    Background = UiTheme.B("#10FFFFFF"), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 26, 20, 26),
+                    Child = new TextBlock { Text = Loc.T("Все задачи выполнены! ✨", "All caught up! ✨"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 14.5, HorizontalAlignment = HorizontalAlignment.Center }
                 });
             }
             foreach (TaskItem t in active) _activeTasksHost.Children.Add(MakeTaskRow(t));
@@ -2492,36 +2891,24 @@ namespace LumiNote
             {
                 Background = UiTheme.B(t.IsCompleted ? "#10FFFFFF" : "#181C2234"),
                 BorderBrush = UiTheme.B(t.IsCompleted ? "#14FFFFFF" : "#26FFFFFF"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(13),
-                Padding = new Thickness(14, 11, 12, 11),
-                Margin = new Thickness(0, 0, 0, 8)
+                BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(16, 13, 14, 13), Margin = new Thickness(0, 0, 0, 9)
             };
             DockPanel row = new DockPanel();
-
             Border cb = new Border
             {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
-                Cursor = Cursors.Hand,
-                Margin = new Thickness(0, 0, 12, 0),
-                VerticalAlignment = VerticalAlignment.Center,
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Cursor = Cursors.Hand,
+                Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center,
                 Background = t.IsCompleted ? UiTheme.B("#30D158") : Brushes.Transparent,
-                BorderBrush = UiTheme.B(t.IsCompleted ? "#30D158" : prioHex),
-                BorderThickness = new Thickness(2),
-                Child = t.IsCompleted ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null
+                BorderBrush = UiTheme.B(t.IsCompleted ? "#30D158" : prioHex), BorderThickness = new Thickness(2),
+                Child = t.IsCompleted ? new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null
             };
-            cb.MouseLeftButtonDown += delegate
-            {
-                t.IsCompleted = !t.IsCompleted;
-                SaveStoreAndMaybeSync();
-                RefreshTasksView();
-            };
-            DockPanel.SetDock(cb, Dock.Left);
-            row.Children.Add(cb);
+            cb.MouseLeftButtonDown += delegate { t.IsCompleted = !t.IsCompleted; SaveStoreAndMaybeSync(); RefreshTasksView(); };
+            DockPanel.SetDock(cb, Dock.Left); row.Children.Add(cb);
 
             StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Button remBtn = UiTheme.MakeFlatIconButton("⏰", Loc.T("Изменить напоминание", "Edit reminder"), 28, 13);
-            remBtn.Foreground = UiTheme.B(t.DueLocal.HasValue ? "#FF9F0A" : "#70FFFFFF");
+            Button remBtn = UiTheme.MakeFlatIconButton("⏰", Loc.T("Изменить напоминание", "Edit reminder"), 32, 14.5);
+            remBtn.Foreground = UiTheme.B(t.DueLocal.HasValue ? "#FF9F0A" : "#80FFFFFF");
             remBtn.Click += delegate
             {
                 ReminderDialog rd = new ReminderDialog(this, t.DueLocal, t.Repeat);
@@ -2529,50 +2916,28 @@ namespace LumiNote
                 {
                     if (rd.ClearRequested) { t.DueUtcTicks = null; t.Repeat = "none"; t.ReminderNotified = false; }
                     else { t.DueUtcTicks = rd.SelectedLocalDateTime.Value.ToUniversalTime().Ticks; t.Repeat = rd.SelectedRepeat; t.ReminderNotified = false; }
-                    SaveStoreAndMaybeSync();
-                    RefreshTasksView();
+                    SaveStoreAndMaybeSync(); RefreshTasksView();
                 }
             };
-            Button delBtn = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить задачу", "Delete task"), 28, 15);
-            delBtn.Click += delegate
-            {
-                _store.Tasks.Remove(t);
-                SaveStoreAndMaybeSync();
-                RefreshTasksView();
-            };
-            right.Children.Add(remBtn);
-            right.Children.Add(delBtn);
-            DockPanel.SetDock(right, Dock.Right);
-            row.Children.Add(right);
+            Button delBtn = UiTheme.MakeFlatIconButton("×", Loc.T("Удалить задачу", "Delete task"), 32, 17);
+            delBtn.Click += delegate { _store.Tasks.Remove(t); SaveStoreAndMaybeSync(); RefreshTasksView(); };
+            right.Children.Add(remBtn); right.Children.Add(delBtn);
+            DockPanel.SetDock(right, Dock.Right); row.Children.Add(right);
 
             StackPanel mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            mid.Children.Add(new TextBlock
-            {
-                Text = t.Text,
-                Foreground = UiTheme.B(t.IsCompleted ? "#60FFFFFF" : "#F5F5F7"),
-                FontSize = 13.8,
-                FontWeight = FontWeights.Medium,
-                TextDecorations = t.IsCompleted ? TextDecorations.Strikethrough : null,
-                TextWrapping = TextWrapping.Wrap
-            });
+            mid.Children.Add(new TextBlock { Text = t.Text, Foreground = UiTheme.B(t.IsCompleted ? "#60FFFFFF" : "#F5F5F7"), FontSize = 14.8, FontWeight = FontWeights.Medium, TextDecorations = t.IsCompleted ? TextDecorations.Strikethrough : null, TextWrapping = TextWrapping.Wrap });
             if (t.DueLocal.HasValue)
             {
                 bool overdue = !t.IsCompleted && t.DueLocal.Value < DateTime.Now;
                 string rep = t.Repeat != "none" ? " · " + Loc.RepeatLabel(t.Repeat) : "";
-                mid.Children.Add(new TextBlock
-                {
-                    Text = "⏰ " + Loc.FormatReminder(t.DueLocal.Value) + rep,
-                    Foreground = UiTheme.B(overdue ? "#FF6961" : "#FF9F0A"),
-                    FontSize = 11.5,
-                    Margin = new Thickness(0, 3, 0, 0)
-                });
+                mid.Children.Add(new TextBlock { Text = "⏰ " + Loc.FormatReminder(t.DueLocal.Value) + rep, Foreground = UiTheme.B(overdue ? "#FF6961" : "#FF9F0A"), FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
             }
             row.Children.Add(mid);
             card.Child = row;
             return card;
         }
 
-        // ====== Dialog Triggers ======
+        // ====== Dialogs ======
         private void OpenTransferDialog()
         {
             FlushActiveNoteIfDirty();
@@ -2580,8 +2945,7 @@ namespace LumiNote
             FolderItem f = active != null ? _store.Folders.FirstOrDefault(x => x.Id == active.FolderId) : null;
             string fn = f != null ? Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("Личное", "Personal");
             TransferBackupDialog dlg = new TransferBackupDialog(
-                this, _storage, _store, _settings,
-                active, _activePayload, fn,
+                this, _storage, _store, _settings, active, _activePayload, fn,
                 delegate(string msg) { ShowToast(msg, "#0A84FF"); },
                 delegate { RefreshAll(); });
             dlg.ShowDialog();
@@ -2592,11 +2956,7 @@ namespace LumiNote
             FlushActiveNoteIfDirty();
             SettingsAboutDialog dlg = new SettingsAboutDialog(
                 this, _storage, _settings,
-                delegate
-                {
-                    Topmost = _settings.topMost;
-                    RebuildLocalizedUi();
-                },
+                delegate { Topmost = _settings.topMost; RebuildLocalizedUi(); },
                 delegate
                 {
                     if (!_store.Vault.IsConfigured) PromptUnlockOrSetupVault();
@@ -2621,7 +2981,6 @@ namespace LumiNote
             dlg.ShowDialog();
         }
 
-        // ====== Drag-and-Drop Support ======
         private void OnWindowDragOver(object sender, DragEventArgs e)
         {
             e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
@@ -2633,34 +2992,18 @@ namespace LumiNote
             if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
             string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
             if (files == null || files.Length == 0) return;
-
             List<string> imgs = new List<string>();
             int importedNotes = 0;
             foreach (string f in files)
             {
                 string ext = Path.GetExtension(f).ToLowerInvariant();
-                if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" || ext == ".bmp" || ext == ".gif")
-                {
-                    imgs.Add(f);
-                }
-                else if (ext == ".txt" || ext == ".md")
-                {
-                    NoteItem ni = _storage.ImportTextFile(f, _selectedFolderId);
-                    _store.Notes.Insert(0, ni);
-                    _selectedNoteId = ni.Id;
-                    importedNotes++;
-                }
+                if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" || ext == ".bmp" || ext == ".gif") imgs.Add(f);
+                else if (ext == ".txt" || ext == ".md") { NoteItem ni = _storage.ImportTextFile(f, _selectedFolderId); _store.Notes.Insert(0, ni); _selectedNoteId = ni.Id; importedNotes++; }
             }
             if (imgs.Count > 0) AddImageFilesToActiveNote(imgs.ToArray());
-            if (importedNotes > 0)
-            {
-                SaveStoreAndMaybeSync();
-                RefreshNotesView();
-                ShowToast(string.Format(Loc.T("Импортировано заметок: {0}", "Imported notes: {0}"), importedNotes), "#30D158");
-            }
+            if (importedNotes > 0) { SaveStoreAndMaybeSync(); RefreshNotesView(); ShowToast(string.Format(Loc.T("Импортировано заметок: {0}", "Imported notes: {0}"), importedNotes), "#30D158"); }
         }
 
-        // ====== Keyboard Shortcuts ======
         private void BindGlobalShortcuts()
         {
             PreviewKeyDown += delegate(object s, KeyEventArgs e)
@@ -2682,18 +3025,13 @@ namespace LumiNote
             };
         }
 
-        // ====== Timers, Reminders & Tray ======
         private void SetupTimers()
         {
             _autosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
             _autosaveTimer.Tick += delegate { FlushActiveNoteIfDirty(); };
 
             _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
-            _toastTimer.Tick += delegate
-            {
-                _toastTimer.Stop();
-                _toastBorder.Visibility = Visibility.Collapsed;
-            };
+            _toastTimer.Tick += delegate { _toastTimer.Stop(); _toastBorder.Visibility = Visibility.Collapsed; };
 
             _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
             _reminderTimer.Tick += delegate { CheckDueReminders(); };
@@ -2704,7 +3042,6 @@ namespace LumiNote
         {
             DateTime nowUtc = DateTime.UtcNow;
             bool changed = false;
-
             foreach (NoteItem n in _store.Notes)
             {
                 if (n.IsTrashed || !n.ReminderUtcTicks.HasValue || n.ReminderNotified) continue;
@@ -2713,11 +3050,12 @@ namespace LumiNote
                 {
                     string title = n.IsHidden ? Loc.T("Скрытое напоминание", "Hidden Reminder") : (string.IsNullOrEmpty(n.Title) ? Loc.T("Напоминание LumiNote", "LumiNote Reminder") : n.Title);
                     NotifyReminder(title, Loc.T("Нажмите на LumiNote, чтобы открыть заметку", "Open LumiNote to view note"));
-                    AdvanceOrMarkReminder(n);
+                    DateTime? next = ComputeNextRepeat(due.ToLocalTime(), n.ReminderRepeat);
+                    if (next.HasValue) { n.ReminderUtcTicks = next.Value.ToUniversalTime().Ticks; n.ReminderNotified = false; }
+                    else n.ReminderNotified = true;
                     changed = true;
                 }
             }
-
             foreach (TaskItem t in _store.Tasks)
             {
                 if (t.IsCompleted || !t.DueUtcTicks.HasValue || t.ReminderNotified) continue;
@@ -2727,24 +3065,11 @@ namespace LumiNote
                     NotifyReminder(Loc.T("Задача: ", "Task: ") + t.Text, Loc.T("Пора выполнить запланированную задачу", "Scheduled task is due now"));
                     DateTime? next = ComputeNextRepeat(due.ToLocalTime(), t.Repeat);
                     if (next.HasValue) { t.DueUtcTicks = next.Value.ToUniversalTime().Ticks; t.ReminderNotified = false; }
-                    else { t.ReminderNotified = true; }
+                    else t.ReminderNotified = true;
                     changed = true;
                 }
             }
-
-            if (changed)
-            {
-                SaveStoreAndMaybeSync();
-                RefreshTasksView();
-            }
-        }
-
-        private void AdvanceOrMarkReminder(NoteItem n)
-        {
-            DateTime localDue = new DateTime(n.ReminderUtcTicks.Value, DateTimeKind.Utc).ToLocalTime();
-            DateTime? next = ComputeNextRepeat(localDue, n.ReminderRepeat);
-            if (next.HasValue) { n.ReminderUtcTicks = next.Value.ToUniversalTime().Ticks; n.ReminderNotified = false; }
-            else { n.ReminderNotified = true; }
+            if (changed) { SaveStoreAndMaybeSync(); RefreshTasksView(); }
         }
 
         private static DateTime? ComputeNextRepeat(DateTime fromLocal, string repeat)
@@ -2764,10 +3089,7 @@ namespace LumiNote
         private void NotifyReminder(string title, string body)
         {
             ShowToast("⏰ " + title, "#FF9F0A");
-            if (_trayIcon != null)
-            {
-                try { _trayIcon.ShowBalloonTip(6000, title, body, System.Windows.Forms.ToolTipIcon.Info); } catch { }
-            }
+            if (_trayIcon != null) { try { _trayIcon.ShowBalloonTip(6000, title, body, System.Windows.Forms.ToolTipIcon.Info); } catch { } }
         }
 
         private void SetupTray()
@@ -2786,11 +3108,9 @@ namespace LumiNote
                     if (File.Exists(icoPath)) _trayIcon.Icon = new System.Drawing.Icon(icoPath);
                     else _trayIcon.Icon = System.Drawing.SystemIcons.Application;
                 }
-
                 _trayIcon.Text = "LumiNote";
                 _trayIcon.Visible = true;
                 _trayIcon.DoubleClick += delegate { RestoreFromTray(); };
-
                 System.Windows.Forms.ContextMenuStrip cm = new System.Windows.Forms.ContextMenuStrip();
                 cm.Items.Add(Loc.T("Открыть LumiNote", "Open LumiNote"), null, delegate { RestoreFromTray(); });
                 cm.Items.Add(Loc.T("Новая заметка", "New Note"), null, delegate { RestoreFromTray(); CreateNewNote(); });
@@ -2801,30 +3121,20 @@ namespace LumiNote
             catch { }
         }
 
-        private void RestoreFromTray()
-        {
-            Show();
-            WindowState = WindowState.Normal;
-            Activate();
-        }
+        private void RestoreFromTray() { Show(); WindowState = WindowState.Normal; Activate(); }
 
         private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             FlushActiveNoteIfDirty();
+            if (_soundPlayer != null) { try { _soundPlayer.Stop(); _soundPlayer.Dispose(); } catch { } _soundPlayer = null; }
             if (!_demoMode && !_isExiting && _settings.minimizeToTray && _trayIcon != null)
             {
-                e.Cancel = true;
-                Hide();
+                e.Cancel = true; Hide();
                 if (_settings.autoLockVault && _vaultUnlocked) LockVault(false);
                 return;
             }
             if (!_demoMode) _storage.SaveSettings(_settings);
-            if (_trayIcon != null)
-            {
-                _trayIcon.Visible = false;
-                _trayIcon.Dispose();
-                _trayIcon = null;
-            }
+            if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); _trayIcon = null; }
         }
 
         private static string RuNoteWord(int n)

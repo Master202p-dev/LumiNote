@@ -1,51 +1,66 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-27",
+    "latest": true,
+    "title": "Крупный интерфейс, исправление установщика и новые функции",
+    "title_en": "Larger UI, Setup Clipping Fix & Rich Tools",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.1.0",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
+    "story": "Большой апдейт по живым отзывам: полностью убрали обрезание переключателей в окне установщика (теперь 680×668 с отдельным футером и без лишнего скроллбара), заметно увеличили все кнопки, шрифты, карточки и чек-листы, добавили подсказки в пустых полях, тёмные стеклянные подсказки (ToolTip) и принесли главные суперсилы Xiaomi Notes / HyperOS: Рисунок, Голосовые заметки, Карту мыслей, Шаблоны и #Теги.",
+    "story_en": "A major polish release driven by real screen feedback: fixed toggle clipping in the installer (spacious 680×668 window with a dedicated non-overlapping footer), enlarged toolbars, buttons, fonts, checklists, and cards, added clear placeholders and dark glass tooltips, and shipped signature Xiaomi Notes / HyperOS superpowers: Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
+    "highlights": [
+      {
+        "type": "fix",
+        "text": "Исправлено обрезание переключателей в LumiNoteSetup.exe (680×668, 2-строчный Grid с фиксированным футером и тёмным тонким скроллбаром). Увеличены все модальные окна.",
+        "text_en": "Fixed toggle clipping in LumiNoteSetup.exe (spacious 680×668 layout with fixed footer bar and slim dark scrollbar). Enlarged all modal dialogs."
+      },
+      {
+        "type": "design",
+        "text": "Крупнее и понятнее: выросли все иконки, шрифты, карточки заметок, папочные пилюли, док, кнопка «+» (56×56) и панель форматирования. Вместо белых системных ToolTip — тёмное стекло Apple.",
+        "text_en": "Bigger and easier to read: enlarged icons, typography, note cards, folder pills, dock, '+' FAB (56×56), and formatting bar. Replaced glaring white ToolTips with dark glass."
+      },
+      {
+        "type": "new",
+        "text": "Добавлена подписанная панель инструментов внутри заметки: Чек-лист, Фото, 🎨 Рисунок / Набросок (перо, маркер, ластик, цвета), 🎙 Голосовые заметки (запись с микрофона и шифрование в сейфе), 🧠 Карта мыслей (схема), 📑 Шаблоны (6 готовых) и #Теги.",
+        "text_en": "Added a labeled superpowers bar inside every note: Checklist, Photo, 🎨 Sketch Pad (pen, highlighter, eraser, colors), 🎙 Voice Memos (built-in mic recorder, vault-encrypted), 🧠 Mind Map Outline, 📑 Templates (6 presets), and #Tags."
+      },
+      {
+        "type": "new",
+        "text": "Видимые подсказки (placeholder) в заголовке, тексте и новых пунктах списка, а также расширенное форматирование: Undo/Redo, A−/A+, цитата, код, разделитель и дублирование заметок.",
+        "text_en": "Visible inline placeholders in empty titles, body text, and checklist items, plus expanded formatting: Undo/Redo, A−/A+, quote, code block, divider, and note duplication."
+      }
+    ]
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-26",
-    "latest": true,
+    "latest": false,
     "title": "Первый публичный релиз LumiNote",
     "title_en": "LumiNote Initial Public Release",
     "tag": "release",
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-    "story": "LumiNote переносит всё лучшее и привычное из приложения «Заметки» Xiaomi (MIUI / HyperOS) на Windows — в эстетике тёмного стекла macOS Sequoia и iOS 18. Нативный стек C# / WPF (.NET 4.x) даёт молниеносный запуск и крошечный вес без раздутого Electron: приложение весит ~418 КБ, а умный установщик со встроенной проверкой SHA-256 — ~680 КБ.",
-    "story_en": "LumiNote brings the familiar Xiaomi Notes (MIUI / HyperOS) workflow to Windows, reimagined in Apple macOS Sequoia and iOS 18 dark glass. Built natively on C# / WPF (.NET 4.x) with zero Electron bloat, it launches instantaneously and stays featherweight: ~418 KB for the app and ~680 KB for the smart SHA-256 verified installer.",
+    "story": "LumiNote переносит всё лучшее и привычное из приложения «Заметки» Xiaomi (MIUI / HyperOS) на Windows — в эстетике тёмного стекла macOS Sequoia и iOS 18. Нативный стек C# / WPF (.NET 4.x) даёт молниеносный запуск и крошечный вес без раздутого Electron.",
+    "story_en": "LumiNote brings the familiar Xiaomi Notes (MIUI / HyperOS) workflow to Windows, reimagined in Apple macOS Sequoia and iOS 18 dark glass. Built natively on C# / WPF (.NET 4.x) with zero Electron bloat.",
     "highlights": [
       {
         "type": "new",
-        "text": "Знакомый сценарий «Заметок» Xiaomi: вкладки «Заметки» и «Задачи», папки, переключатель вида «сетка / список», закрепление и корзина.",
-        "text_en": "Familiar Xiaomi Notes workflow: Notes & Tasks tabs, colored folders, grid/list view toggle, pinning, and Trash with restore."
+        "text": "Папки, сетка/список, вкладки «Заметки» и «Задачи», закрепление, корзина, 8 стеклянных тем и вставка фото (Ctrl+V).",
+        "text_en": "Folders, grid/list toggle, Notes & Tasks tabs, pinning, Trash, 8 glass themes, and Ctrl+V photo paste."
       },
       {
         "type": "new",
-        "text": "Редактор с форматированием (B / I / U / S / H1 / H2 / T / списки / цвет), интерактивными чек-листами, вставкой фото (Ctrl+V и Drag-and-Drop) и 8 стеклянными темами фона.",
-        "text_en": "Rich editor (B / I / U / S / H1 / H2 / T / lists / colors), interactive checklists, photo attachments (Ctrl+V & Drag-and-Drop), and 8 glass background themes."
+        "text": "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций).",
+        "text_en": "Private Hidden Vault with AES-256-CBC + HMAC-SHA256 and PBKDF2 (50,000 iterations)."
       },
       {
         "type": "new",
-        "text": "Приватный сейф «Скрытые»: защита паролем (PBKDF2 50 000 итераций) и настоящее шифрование AES-256-CBC + HMAC-SHA256 для заметок и вложений.",
-        "text_en": "Private Hidden Vault: password protection (PBKDF2 50,000 iterations) and real AES-256-CBC + HMAC-SHA256 encryption for notes and attachments."
-      },
-      {
-        "type": "new",
-        "text": "Перенос и бэкап (аналог Mi Mover / Mi Cloud): экспорт в .txt / .md / .html, полный .zip-архив с медиа, безопасный импорт-объединение и зеркалирование в папку облачного диска.",
-        "text_en": "Transfer & backup (Mi Mover / Mi Cloud analog): export to .txt / .md / .html, full .zip backup archive with media, safe merge import, and cloud folder mirroring."
-      },
-      {
-        "type": "perf",
-        "text": "Нативный лёгкий .exe (418 КБ), атомарное сохранение без потери данных, системный трей и фоновые напоминания с повтором.",
-        "text_en": "Featherweight native .exe (418 KB), atomic crash-safe saves, system tray integration, and repeating background reminders."
-      },
-      {
-        "type": "new",
-        "text": "Полная двуязычность RU (по умолчанию) + EN: экран выбора языка в установщике, живой переключатель RU | EN в приложении и сайте, двуязычные релизы.",
-        "text_en": "Full bilingual RU (default) + EN experience: Step 0 language picker in installer, live RU | EN switch in app and website, and bilingual releases."
-      },
-      {
-        "type": "fix",
-        "text": "Умный установщик проверяет SHA-256, защищает личные файлы/папки/медиа и безопасно очищает только устаревшие артефакты LumiNote.",
-        "text_en": "Smart installer verifies SHA-256, protects all personal files/folders/media, and only removes obsolete LumiNote artifacts."
+        "text": "Перенос и бэкап .zip (аналог Mi Mover), экспорт в .txt/.md/.html, облачная папка и полная двуязычность RU + EN.",
+        "text_en": "Full .zip transfer & backup (Mi Mover analog), .txt/.md/.html export, cloud folder mirror, and full RU + EN localization."
       }
     ]
   }

@@ -120,6 +120,46 @@ namespace LumiNote
                 resources[typeof(ScrollBar)] = st;
             }
             catch { }
+
+            // Sleek Apple Dark Glass ToolTip (replaces bright glaring white Windows tooltip!)
+            string tipXaml =
+                "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ToolTip}'>" +
+                "<Setter Property='OverridesDefaultStyle' Value='True'/>" +
+                "<Setter Property='HasDropShadow' Value='True'/>" +
+                "<Setter Property='Placement' Value='Bottom'/>" +
+                "<Setter Property='VerticalOffset' Value='6'/>" +
+                "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ToolTip}'>" +
+                "<Border CornerRadius='9' Background='#F0181C2B' BorderBrush='#38FFFFFF' BorderThickness='1' Padding='10,6'>" +
+                "<TextBlock Text='{TemplateBinding Content}' Foreground='#F5F5F7' FontSize='12.2' FontFamily='SF Pro Display, Segoe UI'/>" +
+                "</Border></ControlTemplate></Setter.Value></Setter></Style>";
+            try { resources[typeof(ToolTip)] = (Style)XamlReader.Parse(tipXaml); } catch { }
+
+            // Dark Glass ContextMenu & MenuItem
+            string cmXaml =
+                "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ContextMenu}'>" +
+                "<Setter Property='OverridesDefaultStyle' Value='True'/>" +
+                "<Setter Property='HasDropShadow' Value='True'/>" +
+                "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ContextMenu}'>" +
+                "<Border CornerRadius='12' Background='#F2161926' BorderBrush='#34FFFFFF' BorderThickness='1' Padding='5'>" +
+                "<StackPanel IsItemsHost='True'/></Border></ControlTemplate></Setter.Value></Setter></Style>";
+            try { resources[typeof(ContextMenu)] = (Style)XamlReader.Parse(cmXaml); } catch { }
+
+            string miXaml =
+                "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type MenuItem}'>" +
+                "<Setter Property='Foreground' Value='#F0FFFFFF'/>" +
+                "<Setter Property='FontSize' Value='13'/>" +
+                "<Setter Property='Padding' Value='12,7'/>" +
+                "<Setter Property='Cursor' Value='Hand'/>" +
+                "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type MenuItem}'>" +
+                "<Border x:Name='bd' CornerRadius='8' Background='Transparent' Padding='{TemplateBinding Padding}'>" +
+                "<ContentPresenter ContentSource='Header' RecognizesAccessKey='True'/></Border>" +
+                "<ControlTemplate.Triggers><Trigger Property='IsHighlighted' Value='True'>" +
+                "<Setter TargetName='bd' Property='Background' Value='#380A84FF'/></Trigger></ControlTemplate.Triggers>" +
+                "</ControlTemplate></Setter.Value></Setter></Style>";
+            try { resources[typeof(MenuItem)] = (Style)XamlReader.Parse(miXaml); } catch { }
         }
 
         public static Button MakePillButton(string text, Brush bg, Brush fg, Brush border, Thickness padding, double fontSize)
@@ -608,7 +648,7 @@ namespace LumiNote
                 mode == Mode.Setup ? Loc.T("Создать пароль сейфа", "Create Vault Password")
                 : mode == Mode.Change ? Loc.T("Сменить пароль сейфа", "Change Vault Password")
                 : Loc.T("Открыть сейф «Скрытые»", "Unlock Hidden Vault"),
-                430, mode == Mode.Change ? 378 : (mode == Mode.Setup ? 336 : 276))
+                460, mode == Mode.Change ? 450 : (mode == Mode.Setup ? 392 : 318))
         {
             StackPanel sp = new StackPanel();
             sp.Children.Add(new TextBlock
@@ -749,7 +789,7 @@ namespace LumiNote
         public FolderDialog(Window owner, FolderItem existing)
             : base(owner,
                 existing == null ? Loc.T("Новая папка", "New Folder") : Loc.T("Редактировать папку", "Edit Folder"),
-                420, 326)
+                460, 388)
         {
             SelectedIcon = existing != null ? existing.Icon : "📁";
             SelectedColor = existing != null ? existing.ColorHex : "#0A84FF";
@@ -860,7 +900,7 @@ namespace LumiNote
         public string SelectedRepeat { get; private set; }
 
         public ReminderDialog(Window owner, DateTime? currentLocal, string currentRepeat)
-            : base(owner, Loc.T("Напоминание", "Reminder"), 430, 340)
+            : base(owner, Loc.T("Напоминание", "Reminder"), 470, 405)
         {
             DateTime def = currentLocal.HasValue ? currentLocal.Value : DateTime.Now.AddHours(1);
             SelectedRepeat = string.IsNullOrEmpty(currentRepeat) ? "none" : currentRepeat;
@@ -988,7 +1028,7 @@ namespace LumiNote
         public TransferBackupDialog(Window owner, StorageService storage, AppDataStore store, AppSettings settings,
             NoteItem activeNote, NotePayload activePayload, string activeFolderName,
             Action<string> onToast, Action onDataImported)
-            : base(owner, Loc.T("Перенос, экспорт и облако", "Transfer, Export & Cloud"), 560, 520)
+            : base(owner, Loc.T("Перенос, экспорт и облако", "Transfer, Export & Cloud"), 620, 595)
         {
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             StackPanel sp = new StackPanel();
@@ -1243,7 +1283,7 @@ namespace LumiNote
     {
         public SettingsAboutDialog(Window owner, StorageService storage, AppSettings settings,
             Action onSettingsChanged, Action onChangeVaultPassword, Action<string> onToast)
-            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 520, 500)
+            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 580, 575)
         {
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             StackPanel sp = new StackPanel();

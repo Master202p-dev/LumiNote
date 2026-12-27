@@ -87,8 +87,8 @@ namespace LumiNote
                 MainWindow win = new MainWindow(storage, store, settings, demoMode);
                 if (demoMode)
                 {
-                    win.Width = 1240;
-                    win.Height = 760;
+                    win.Width = 1360;
+                    win.Height = 840;
                     win.ShowInTaskbar = false;
                     win.WindowStartupLocation = WindowStartupLocation.Manual;
                     win.Left = -2400;

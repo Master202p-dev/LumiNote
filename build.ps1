@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [switch]$RegenIcons
 )
 
@@ -53,6 +53,7 @@ $sources = @(
     "$root\src\Win32Helper.cs",
     "$root\src\Storage.cs",
     "$root\src\Dialogs.cs",
+    "$root\src\RichFeatures.cs",
     "$root\src\MainWindow.cs",
     "$root\src\Program.cs"
 )
@@ -82,18 +83,18 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Первый публичный релиз LumiNote в стиле тёмного стекла Apple (macOS Sequoia / iOS 18)",
-        "Полный набор функций по мотивам «Заметок» Xiaomi: папки, сетка/список, темы, чек-листы, фото, напоминания",
-        "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC и PBKDF2",
-        "Перенос и бэкап .zip (аналог Mi Mover), экспорт в .txt/.md/.html и папка облачной синхронизации",
-        "Полная двуязычность RU (по умолчанию) + EN на всех уровнях и умный установщик с проверкой SHA-256"
+        "Крупнее и удобнее: увеличены все панели, шрифты, кнопки, чек-листы, карточки и док; исправлено обрезание переключателей в LumiNoteSetup.exe",
+        "Добавлены фирменные функции Xiaomi Notes: Рисунок / Набросок (перо, маркер, ластик), Голосовые заметки (запись с микрофона и шифрование в сейфе), Карты мыслей (схемы), Шаблоны и #Теги",
+        "Подсказки (placeholder) в заголовке, тексте и пунктах чек-листа — сразу видно, куда писать в новой заметке",
+        "Расширена панель форматирования: Undo/Redo, A−/A+, цитата, код, разделитель, выравнивание и тёмные стеклянные ToolTip / ContextMenu",
+        "Дублирование заметок и более просторный мастер-установщик 656×590 с фиксированным футером (ничего не перекрывается при 125–150% DPI)"
     )
     notes_en = @(
-        "First public release of LumiNote in Apple dark glass aesthetic (macOS Sequoia / iOS 18)",
-        "Complete Xiaomi Notes-inspired workflow: folders, grid/list toggle, themes, checklists, photos, reminders",
-        "Private Hidden Vault with AES-256-CBC + HMAC and PBKDF2 password derivation",
-        "Full .zip transfer & backup (Mi Mover analog), .txt/.md/.html export, and cloud sync folder mirror",
-        "Full bilingual RU (default) + EN experience and smart SHA-256 verified installer/updater"
+        "Bigger, clearer UI everywhere: enlarged toolbars, buttons, fonts, checklists, note cards, and dock; fixed toggle clipping in LumiNoteSetup.exe",
+        "Added signature Xiaomi Notes superpowers: Sketch / Drawing pad, Voice Memos (built-in mic recorder, vault-encrypted), Mind Maps, Templates, and #Tags",
+        "Clear inline placeholders for empty note titles, body text, and checklist items",
+        "Expanded formatting toolbar: Undo/Redo, A−/A+, quote, code, divider, alignment, plus dark glass ToolTip and ContextMenu styles",
+        "Note duplication and spacious 656×590 installer layout with a non-overlapping footer bar safe at 125–150% DPI scaling"
     )
     files = @(
         [ordered]@{
