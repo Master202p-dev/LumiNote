@@ -1,36 +1,61 @@
 [
   {
-    "version": "1.1.0",
+    "version": "2.0.0",
     "date": "2026-12-27",
     "latest": true,
+    "title": "Переработка 1:1 под Xiaomi Notes, светлая/тёмная темы и анимации macOS",
+    "title_en": "1:1 Xiaomi Notes Redesign, Light/Dark Themes & macOS Motion",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.0.0",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
+    "story": "Полная визуальная и анимационная переработка по обратной связи и гайду Neon Extra: вместо «разноцветного дашборда» — точная 1:1 эстетика и логика Xiaomi Notes (MIUI / HyperOS) с единственным янтарным акцентом #FF9F0A, спокойной светлой темой (бумага) и тёмным графитом, плавающей нижней панелью редактора, настоящим светофором macOS и физически выверенными пружинными анимациями.",
+    "story_en": "Complete visual and motion overhaul guided by real feedback and the Neon Extra UI guide: replaced the colorful dashboard with a faithful 1:1 Xiaomi Notes (MIUI / HyperOS) layout using a single amber accent (#FF9F0A), authentic Light Paper & calm Dark themes, a floating bottom editor toolbar, real macOS traffic lights, and interruptible spring animations.",
+    "highlights": [
+      {
+        "type": "design",
+        "text": "1:1 раскладка Xiaomi Notes: минималистичные вкладки «Заметки | Задачи» с янтарным индикатором, выпадающее меню папок, чистые бумажные карточки (8 спокойных тем), плавающая нижняя панель редактора (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими поповерами и круглая янтарная кнопка «+».",
+        "text_en": "1:1 Xiaomi Notes layout: minimalist Notes | Tasks tabs with spring amber indicator, folder dropdown heading, calm paper cards (8 skins), floating bottom editor toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with popovers, and the signature round amber '+' FAB."
+      },
+      {
+        "type": "new",
+        "text": "Две родные темы с мгновенным переключателем ☀ / ☾ в шапке: светлая «Бумага Xiaomi» (#F5F5F7 / #FFFFFF) и спокойный тёмный графит (#111113 / #1C1C1F). Контрастность WCAG AA проверена скриптом.",
+        "text_en": "Dual native themes with a live ☀ / ☾ header toggle: classic Xiaomi Light Paper (#F5F5F7 / #FFFFFF) and calm Dark Graphite (#111113 / #1C1C1F). WCAG AA contrast verified via script."
+      },
+      {
+        "type": "perf",
+        "text": "Полная реализация гайда анимаций macOS: прерываемые пружинные анимации (from=null), асимметрия появления/исчезновения, каскадное появление карточек, верхний HUD-тост, значки светофора при наведении и серый цвет в неактивном окне, верхний блик стекла (specular rim), табличные цифры и уважение Reduced Motion.",
+        "text_en": "Full macOS motion spec: interruptible spring animations (from=null), asymmetric open/close curves, staggered card reveals, top-sliding HUD toast, hover-glyph macOS traffic lights with inactive grey state, specular top rims, tabular numerals, and Reduced Motion support."
+      },
+      {
+        "type": "fix",
+        "text": "Централизованное логирование ошибок (без пустых catch), скрытый аккуратный горизонтальный скролл в ленте папок, выверенная высота полотна редактора и обновлённый спокойный дизайн установщика LumiNoteSetup.exe.",
+        "text_en": "Centralized error logging (no silent catches), clean hidden horizontal scroll on the folder strip, balanced editor height, and a calm single-amber LumiNoteSetup.exe installer."
+      }
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-27",
+    "latest": false,
     "title": "Крупный интерфейс, исправление установщика и новые функции",
     "title_en": "Larger UI, Setup Clipping Fix & Rich Tools",
     "tag": "release",
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.1.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
-    "story": "Большой апдейт по живым отзывам: полностью убрали обрезание переключателей в окне установщика (теперь 680×668 с отдельным футером и без лишнего скроллбара), заметно увеличили все кнопки, шрифты, карточки и чек-листы, добавили подсказки в пустых полях, тёмные стеклянные подсказки (ToolTip) и принесли главные суперсилы Xiaomi Notes / HyperOS: Рисунок, Голосовые заметки, Карту мыслей, Шаблоны и #Теги.",
-    "story_en": "A major polish release driven by real screen feedback: fixed toggle clipping in the installer (spacious 680×668 window with a dedicated non-overlapping footer), enlarged toolbars, buttons, fonts, checklists, and cards, added clear placeholders and dark glass tooltips, and shipped signature Xiaomi Notes / HyperOS superpowers: Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
+    "story": "Исправили обрезание переключателей в установщике (680×668 с фиксированным футером), увеличили кнопки и шрифты, добавили Рисунок, Голосовые заметки, Карту мыслей, Шаблоны и #Теги.",
+    "story_en": "Fixed installer toggle clipping (680×668 with fixed footer), enlarged buttons and typography, and added Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
     "highlights": [
       {
         "type": "fix",
-        "text": "Исправлено обрезание переключателей в LumiNoteSetup.exe (680×668, 2-строчный Grid с фиксированным футером и тёмным тонким скроллбаром). Увеличены все модальные окна.",
-        "text_en": "Fixed toggle clipping in LumiNoteSetup.exe (spacious 680×668 layout with fixed footer bar and slim dark scrollbar). Enlarged all modal dialogs."
-      },
-      {
-        "type": "design",
-        "text": "Крупнее и понятнее: выросли все иконки, шрифты, карточки заметок, папочные пилюли, док, кнопка «+» (56×56) и панель форматирования. Вместо белых системных ToolTip — тёмное стекло Apple.",
-        "text_en": "Bigger and easier to read: enlarged icons, typography, note cards, folder pills, dock, '+' FAB (56×56), and formatting bar. Replaced glaring white ToolTips with dark glass."
+        "text": "Установщик LumiNoteSetup.exe больше не обрезает переключатели при 125–150% DPI.",
+        "text_en": "LumiNoteSetup.exe no longer clips toggles at 125–150% DPI."
       },
       {
         "type": "new",
-        "text": "Добавлена подписанная панель инструментов внутри заметки: Чек-лист, Фото, 🎨 Рисунок / Набросок (перо, маркер, ластик, цвета), 🎙 Голосовые заметки (запись с микрофона и шифрование в сейфе), 🧠 Карта мыслей (схема), 📑 Шаблоны (6 готовых) и #Теги.",
-        "text_en": "Added a labeled superpowers bar inside every note: Checklist, Photo, 🎨 Sketch Pad (pen, highlighter, eraser, colors), 🎙 Voice Memos (built-in mic recorder, vault-encrypted), 🧠 Mind Map Outline, 📑 Templates (6 presets), and #Tags."
-      },
-      {
-        "type": "new",
-        "text": "Видимые подсказки (placeholder) в заголовке, тексте и новых пунктах списка, а также расширенное форматирование: Undo/Redo, A−/A+, цитата, код, разделитель и дублирование заметок.",
-        "text_en": "Visible inline placeholders in empty titles, body text, and checklist items, plus expanded formatting: Undo/Redo, A−/A+, quote, code block, divider, and note duplication."
+        "text": "Добавлены 🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны (6 готовых) и #Теги.",
+        "text_en": "Added 🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates (6 presets), and #Tags."
       }
     ]
   },
@@ -44,23 +69,13 @@
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-    "story": "LumiNote переносит всё лучшее и привычное из приложения «Заметки» Xiaomi (MIUI / HyperOS) на Windows — в эстетике тёмного стекла macOS Sequoia и iOS 18. Нативный стек C# / WPF (.NET 4.x) даёт молниеносный запуск и крошечный вес без раздутого Electron.",
-    "story_en": "LumiNote brings the familiar Xiaomi Notes (MIUI / HyperOS) workflow to Windows, reimagined in Apple macOS Sequoia and iOS 18 dark glass. Built natively on C# / WPF (.NET 4.x) with zero Electron bloat.",
+    "story": "Первый выпуск нативного приложения заметок для Windows с папками, чек-листами, напоминаниями, сейфом AES-256 и переносом .zip.",
+    "story_en": "Initial release of native Windows notes app with folders, checklists, reminders, AES-256 vault, and .zip transfer.",
     "highlights": [
       {
         "type": "new",
-        "text": "Папки, сетка/список, вкладки «Заметки» и «Задачи», закрепление, корзина, 8 стеклянных тем и вставка фото (Ctrl+V).",
-        "text_en": "Folders, grid/list toggle, Notes & Tasks tabs, pinning, Trash, 8 glass themes, and Ctrl+V photo paste."
-      },
-      {
-        "type": "new",
-        "text": "Приватный сейф «Скрытые» с шифрованием AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций).",
-        "text_en": "Private Hidden Vault with AES-256-CBC + HMAC-SHA256 and PBKDF2 (50,000 iterations)."
-      },
-      {
-        "type": "new",
-        "text": "Перенос и бэкап .zip (аналог Mi Mover), экспорт в .txt/.md/.html, облачная папка и полная двуязычность RU + EN.",
-        "text_en": "Full .zip transfer & backup (Mi Mover analog), .txt/.md/.html export, cloud folder mirror, and full RU + EN localization."
+        "text": "Папки, сетка/список, вкладки «Заметки» и «Задачи», сейф AES-256-CBC + HMAC и полный .zip-бэкап.",
+        "text_en": "Folders, grid/list toggle, Notes & Tasks tabs, AES-256-CBC + HMAC vault, and full .zip backup."
       }
     ]
   }

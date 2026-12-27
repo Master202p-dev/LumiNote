@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -11,6 +12,7 @@ namespace LumiNote
     {
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
         private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
         private const int DWMWCP_ROUND = 2;
 
         [DllImport("dwmapi.dll", PreserveSig = true)]
@@ -25,21 +27,42 @@ namespace LumiNote
             {
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls;
             }
-            catch { }
+            catch (Exception ex) { LogError("EnableTls12", ex); }
         }
 
         public static void ApplyModernChrome(Window window)
+        {
+            ApplyModernChrome(window, true);
+        }
+
+        public static void ApplyModernChrome(Window window, bool isDark)
         {
             try
             {
                 IntPtr hwnd = new WindowInteropHelper(window).EnsureHandle();
                 if (hwnd == IntPtr.Zero) return;
 
-                int dark = 1;
+                int dark = isDark ? 1 : 0;
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
 
                 int roundPref = DWMWCP_ROUND;
                 DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref roundPref, sizeof(int));
+
+                // Windows 11 subtle Acrylic backdrop hint (gracefully ignored on Windows 10)
+                int backdrop = 1; // Auto/None keeping custom painted crisp surface
+                DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
+            }
+            catch { }
+        }
+
+        public static void LogError(string context, Exception ex)
+        {
+            try
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LumiNote");
+                Directory.CreateDirectory(dir);
+                string line = DateTime.Now.ToString("o") + " [" + context + "] " + (ex != null ? ex.ToString() : "null") + Environment.NewLine;
+                File.AppendAllText(Path.Combine(dir, "error.log"), line, new UTF8Encoding(false));
             }
             catch { }
         }
@@ -55,7 +78,7 @@ namespace LumiNote
                 int r2 = mciSendString("record luminote_rec", null, 0, IntPtr.Zero);
                 return r2 == 0;
             }
-            catch { return false; }
+            catch (Exception ex) { LogError("StartVoiceRecording", ex); return false; }
         }
 
         public static bool StopAndSaveVoiceRecording(string wavPath)
@@ -67,8 +90,9 @@ namespace LumiNote
                 mciSendString("close luminote_rec", null, 0, IntPtr.Zero);
                 return r == 0;
             }
-            catch
+            catch (Exception ex)
             {
+                LogError("StopAndSaveVoiceRecording", ex);
                 try { mciSendString("close luminote_rec", null, 0, IntPtr.Zero); } catch { }
                 return false;
             }

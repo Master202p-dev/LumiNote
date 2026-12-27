@@ -16,6 +16,7 @@ namespace LumiNote
             Win32Helper.EnableTls12();
 
             string langArg = null;
+            string themeArg = null;
             string screenshotOut = null;
             bool selfTest = false;
 
@@ -25,6 +26,10 @@ namespace LumiNote
                 if (string.Equals(a, "--lang", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     langArg = args[++i];
+                }
+                else if (string.Equals(a, "--theme", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    themeArg = args[++i];
                 }
                 else if (string.Equals(a, "--screenshot-out", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
@@ -64,6 +69,10 @@ namespace LumiNote
                     settings.lang = string.Equals(langArg, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
                     if (!demoMode) storage.SaveSettings(settings);
                 }
+                if (!string.IsNullOrEmpty(themeArg))
+                {
+                    settings.theme = string.Equals(themeArg, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "dark";
+                }
                 Loc.SetLang(settings.lang);
 
                 AppDataStore store = demoMode
@@ -87,8 +96,8 @@ namespace LumiNote
                 MainWindow win = new MainWindow(storage, store, settings, demoMode);
                 if (demoMode)
                 {
-                    win.Width = 1360;
-                    win.Height = 840;
+                    win.Width = 1280;
+                    win.Height = 800;
                     win.ShowInTaskbar = false;
                     win.WindowStartupLocation = WindowStartupLocation.Manual;
                     win.Left = -2400;

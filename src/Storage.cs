@@ -57,6 +57,7 @@ namespace LumiNote
                 AppSettings s = _json.Deserialize<AppSettings>(text);
                 if (s == null) return new AppSettings();
                 if (string.IsNullOrEmpty(s.lang)) s.lang = "ru";
+                if (string.IsNullOrEmpty(s.theme)) s.theme = "dark";
                 if (string.IsNullOrEmpty(s.viewMode)) s.viewMode = "grid";
                 if (string.IsNullOrEmpty(s.sortMode)) s.sortMode = "updated";
                 if (s.windowWidth < 820) s.windowWidth = 1180;
@@ -217,30 +218,28 @@ namespace LumiNote
             {
                 Id = "demo-1",
                 FolderId = "ideas",
-                ThemeId = "amber",
+                ThemeId = "cream",
                 IsPinned = true,
                 CreatedUtcTicks = now.AddDays(-2).Ticks,
                 UpdatedUtcTicks = now.AddMinutes(-12).Ticks,
                 ReminderUtcTicks = DateTime.Now.AddHours(3).ToUniversalTime().Ticks,
                 ReminderRepeat = "daily",
-                Title = english ? "Product Launch Checklist ✨" : "Запуск проекта ✨",
+                Title = english ? "Product Launch Notes" : "План запуска",
                 BodyText = english
-                    ? "Everything feels super snappy in LumiNote. Key milestones before shipping v1.0 to friends and GitHub users — keep the glass aesthetic crisp and make backups effortless.\n\nPress Ctrl+V anytime to paste screenshots straight into a note without modifying your originals."
-                    : "Интерфейс LumiNote работает мгновенно и без задержек. Ключевые шаги перед релизом v1.0 — сохраняем чистоту тёмного стекла, проверяем шифрование сейфа и готовим перенос через .zip.\n\nНажмите Ctrl+V в любой момент, чтобы вставить снимок экрана прямо в заметку без изменения исходного файла.",
-                Tags = new List<string> { english ? "launch" : "релиз", english ? "design" : "дизайн" },
+                    ? "Clean, calm, and unmistakably familiar — every folder, checklist, sketch, voice memo, and reminder lives right where you expect it.\n\nPress Ctrl+V anytime to paste screenshots straight into your note without modifying the originals."
+                    : "Спокойный, чистый и максимально знакомый интерфейс — папки, списки дел, рисунки, голосовые заметки и напоминания находятся ровно там, где их ждёшь.\n\nНажмите Ctrl+V, чтобы вставить снимок экрана прямо в заметку без изменения исходного файла.",
+                Tags = new List<string> { english ? "launch" : "запуск", english ? "notes" : "заметки" },
                 MindMap = new List<MindMapNode>
                 {
-                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote v1.1" : "LumiNote v1.1", ColorHex = "#FF9F0A" },
-                    new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Drawing & Voice Notes" : "Рисунки и голос", ColorHex = "#0A84FF" },
-                    new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Mind Maps & Templates" : "Схемы и шаблоны", ColorHex = "#BF5AF2" },
-                    new MindMapNode { Id = "mm-3", ParentId = "mm-root", Text = english ? "AES-256 Hidden Vault" : "Сейф AES-256", ColorHex = "#30D158" }
+                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote 2.0" : "LumiNote 2.0", ColorHex = "#FF9F0A" },
+                    new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Light & Dark Themes" : "Светлая и тёмная темы", ColorHex = "#FF9F0A" },
+                    new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Sketch & Voice Notes" : "Рисунки и голос", ColorHex = "#FF9F0A" }
                 },
                 Checklist = new List<ChecklistItem>
                 {
-                    new ChecklistItem { Text = english ? "Organize notes into color folders" : "Разложить заметки по папкам", IsChecked = true },
-                    new ChecklistItem { Text = english ? "Test AES-256 encrypted Hidden Vault" : "Проверить шифрование сейфа AES-256", IsChecked = true },
-                    new ChecklistItem { Text = english ? "Export full .zip backup archive" : "Сохранить полный .zip бэкап", IsChecked = false },
-                    new ChecklistItem { Text = english ? "Set reminder for release review" : "Поставить напоминание на ревью", IsChecked = false }
+                    new ChecklistItem { Text = english ? "Organize notes into folders" : "Разложить записи по папкам", IsChecked = true },
+                    new ChecklistItem { Text = english ? "Test AES-256 Hidden Vault" : "Проверить сейф AES-256", IsChecked = true },
+                    new ChecklistItem { Text = english ? "Export full .zip backup" : "Сделать полный .zip бэкап", IsChecked = false }
                 }
             };
 
@@ -248,19 +247,19 @@ namespace LumiNote
             {
                 Id = "demo-2",
                 FolderId = "shopping",
-                ThemeId = "emerald",
+                ThemeId = "default",
                 IsPinned = true,
                 CreatedUtcTicks = now.AddDays(-1).Ticks,
                 UpdatedUtcTicks = now.AddMinutes(-44).Ticks,
-                Title = english ? "Weekend Market List" : "Список на выходные",
+                Title = english ? "Weekend Groceries" : "Список покупок",
                 BodyText = english
-                    ? "Fresh picks for Sunday dinner and coffee beans for the desk."
-                    : "Заехать на рынок к обеду и взять любимые зёрна кофе.",
+                    ? "Pick up on the way home before Sunday dinner."
+                    : "Заехать по дороге домой к вечеру.",
                 Checklist = new List<ChecklistItem>
                 {
-                    new ChecklistItem { Text = english ? "Whole bean Ethiopian coffee" : "Эфиопский кофе в зёрнах", IsChecked = true },
-                    new ChecklistItem { Text = english ? "Avocados & sourdough bread" : "Авокадо и хлеб на закваске", IsChecked = true },
-                    new ChecklistItem { Text = english ? "Blueberries & Greek yogurt" : "Голубика и греческий йогурт", IsChecked = false }
+                    new ChecklistItem { Text = english ? "Whole bean coffee" : "Кофе в зёрнах", IsChecked = true },
+                    new ChecklistItem { Text = english ? "Avocados & sourdough" : "Авокадо и хлеб", IsChecked = true },
+                    new ChecklistItem { Text = english ? "Greek yogurt & berries" : "Йогурт и ягоды", IsChecked = false }
                 }
             };
 
@@ -268,41 +267,41 @@ namespace LumiNote
             {
                 Id = "demo-3",
                 FolderId = "work",
-                ThemeId = "sapphire",
+                ThemeId = "amber",
                 CreatedUtcTicks = now.AddDays(-3).Ticks,
                 UpdatedUtcTicks = now.AddHours(-3).Ticks,
-                Title = english ? "Architecture Notes" : "План архитектуры",
+                Title = english ? "Meeting Summary" : "Итоги встречи",
                 BodyText = english
-                    ? "Native WPF .NET 4.x stack compiles in under 2 seconds with zero Electron bloat. Atomic saves prevent data loss even on sudden power cuts."
-                    : "Нативный WPF / .NET 4.x собирается за пару секунд без раздутого Electron. Атомарное сохранение защищает заметки даже при внезапном выключении ПК."
+                    ? "Agreed on shipping both classic light paper and calm dark charcoal themes with one amber accent."
+                    : "Договорились оставить спокойную светлую бумагу и тёмный графит с одним янтарным акцентом."
             };
 
             NoteItem n4 = new NoteItem
             {
                 Id = "demo-4",
                 FolderId = "personal",
-                ThemeId = "lavender",
+                ThemeId = "mint",
                 CreatedUtcTicks = now.AddDays(-5).Ticks,
                 UpdatedUtcTicks = now.AddDays(-1).Ticks,
-                Title = english ? "Autumn Kyoto Trip" : "Идеи для поездки",
+                Title = english ? "Trip Ideas" : "Идеи для поездки",
                 BodyText = english
-                    ? "Morning walk through Arashiyama bamboo grove, small matcha cafés near Uji, and sunset view from Kiyomizu-dera."
-                    : "Утренняя прогулка по набережной, уютная кофейня в центре и список лучших смотровых точек на закате."
+                    ? "Morning walk, cozy coffee spot, and sunset viewpoint by the river."
+                    : "Утренняя прогулка, уютная кофейня и смотровая точка на закате."
             };
 
             NoteItem n5 = new NoteItem
             {
                 Id = "demo-5",
                 FolderId = "personal",
-                ThemeId = "rose",
+                ThemeId = "sky",
                 CreatedUtcTicks = now.AddDays(-6).Ticks,
                 UpdatedUtcTicks = now.AddDays(-2).Ticks,
                 ReminderUtcTicks = DateTime.Now.AddDays(1).ToUniversalTime().Ticks,
                 ReminderRepeat = "none",
-                Title = english ? "Book Highlights" : "Цитаты из книг",
+                Title = english ? "Book Quotes" : "Цитаты из книг",
                 BodyText = english
-                    ? "Simplicity is about subtracting the obvious and adding the meaningful. Great tools disappear while you think."
-                    : "Простота — это искусство убирать лишнее и оставлять главное. Хорошие инструменты не отвлекают от мысли."
+                    ? "Simplicity is about subtracting the obvious and adding the meaningful."
+                    : "Простота — это искусство убирать лишнее и оставлять главное."
             };
 
             NoteItem n6 = new NoteItem
@@ -792,7 +791,7 @@ namespace LumiNote
             }
             return "<!doctype html><html lang=\"" + Loc.CurrentLang + "\"><head><meta charset=\"utf-8\"/><title>" + title + "</title>"
                 + "<style>body{margin:0;padding:48px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0b0c12;color:#f5f5f7}"
-                + ".card{max-width:740px;margin:0 auto;padding:36px 40px;border-radius:24px;background:" + theme.EditorTintHex + ";border:1px solid rgba(255,255,255,.14);box-shadow:0 28px 80px rgba(0,0,0,.55)}"
+                + ".card{max-width:740px;margin:0 auto;padding:36px 40px;border-radius:24px;background:" + theme.DarkEditorBg + ";border:1px solid rgba(255,255,255,.12);box-shadow:0 28px 80px rgba(0,0,0,.55)}"
                 + "h1{margin:0 0 10px;font-size:28px;color:#fff}.meta{font-size:13px;color:rgba(255,255,255,.55);margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}"
                 + ".body{line-height:1.7;font-size:15.5px;color:rgba(255,255,255,.88)}.cl{list-style:none;padding:0;margin:24px 0 0}"
                 + ".cl li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}"

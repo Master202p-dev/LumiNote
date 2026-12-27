@@ -234,9 +234,10 @@ namespace LumiNote
             TextBlock timeLbl = new TextBlock
             {
                 Text = "00:00",
-                Foreground = Brushes.White, FontSize = 34, FontWeight = FontWeights.Bold,
+                Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 34, FontWeight = FontWeights.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
+            System.Windows.Documents.Typography.SetNumeralAlignment(timeLbl, FontNumeralAlignment.Tabular);
             TextBlock statusLbl = new TextBlock
             {
                 Text = Loc.T("Нажмите «Начать запись», чтобы записать голосовую заметку.", "Click Start Recording to capture a voice memo."),
@@ -417,19 +418,19 @@ namespace LumiNote
                 Border card = new Border
                 {
                     CornerRadius = new CornerRadius(14),
-                    Background = UiTheme.B(th.CardBgHex),
-                    BorderBrush = UiTheme.B(th.CardBorderHex),
+                    Background = UiTheme.B(UiTheme.IsLight ? th.LightCardBg : th.DarkCardBg),
+                    BorderBrush = UiTheme.B(UiTheme.IsLight ? th.LightBorder : th.DarkBorder),
                     BorderThickness = new Thickness(1.2),
                     Padding = new Thickness(16, 15, 16, 15),
                     Margin = new Thickness(0, 0, 10, 10),
                     Cursor = Cursors.Hand
                 };
                 StackPanel sp = new StackPanel();
-                sp.Children.Add(new TextBlock { Text = cap.Icon + "  " + Loc.T(cap.NameRu, cap.NameEn), Foreground = Brushes.White, FontSize = 15, FontWeight = FontWeights.SemiBold });
-                sp.Children.Add(new TextBlock { Text = Loc.T(cap.DescRu, cap.DescEn), Foreground = UiTheme.B("#B8FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+                sp.Children.Add(new TextBlock { Text = cap.Icon + "  " + Loc.T(cap.NameRu, cap.NameEn), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 15, FontWeight = FontWeights.SemiBold });
+                sp.Children.Add(new TextBlock { Text = Loc.T(cap.DescRu, cap.DescEn), Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
                 card.Child = sp;
-                card.MouseEnter += delegate { card.BorderBrush = UiTheme.B(th.AccentHex); };
-                card.MouseLeave += delegate { card.BorderBrush = UiTheme.B(th.CardBorderHex); };
+                card.MouseEnter += delegate { card.BorderBrush = UiTheme.B(UiTheme.AccentAmber); };
+                card.MouseLeave += delegate { card.BorderBrush = UiTheme.B(UiTheme.IsLight ? th.LightBorder : th.DarkBorder); };
                 card.MouseLeftButtonDown += delegate { SelectedTemplate = cap; DialogResult = true; Close(); };
                 ug.Children.Add(card);
             }

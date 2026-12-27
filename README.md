@@ -2,12 +2,12 @@
 
 # LumiNote
 
-**Знакомые «Заметки» в духе Xiaomi (MIUI / HyperOS) для Windows — переосмысленные в эстетике тёмного стекла Apple (macOS Sequoia / iOS 18).**
+**«Заметки» Xiaomi (MIUI / HyperOS) 1:1 для Windows — с плавностью macOS, светлой («Бумага») и тёмной темами.**
 
 Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~418 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
 
 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/LumiNote/  
-⬇️ **Последний релиз:** [LumiNoteSetup.exe v1.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.0.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **История изменений:** [CHANGELOG.md](CHANGELOG.md)
 
 ![LumiNote Screenshot RU](docs/assets/preview-app.png)

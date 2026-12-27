@@ -2,6 +2,15 @@
 
 # LumiNote Changelog
 
+## [2.0.0] — 2026-12-27
+
+### 1:1 Xiaomi Notes Redesign & macOS Motion Overhaul
+- **Faithful 1:1 Xiaomi Notes (MIUI / HyperOS) UI:** replaced multi-color chrome with a **single amber accent (`#FF9F0A`)**, clean `Notes | Tasks` tabs with a sliding amber underline, folder dropdown header, calm paper cards (8 subtle skins), and the iconic round amber `+` FAB.
+- **Signature floating bottom editor toolbar:** clean distraction-free paper canvas + compact bottom bar (`Checklist`, `Voice`, `Photo`, `Sketch`, `Aa Format`, `Map`, `Theme`) with spring popovers.
+- **Light Paper & Dark Graphite themes:** live `☀ / ☾` switcher in the header (persisted in `settings.json`), WCAG AA contrast verified by script.
+- **macOS motion polish:** interruptible spring curves (`from = null`), asymmetric open/close timing, staggered card reveals, top-sliding HUD toast, **authentic macOS traffic lights** (hover glyphs, muted when inactive), specular top rims, tabular numerals, and Reduced Motion support.
+- **Reliability:** centralized error logging (`%APPDATA%\LumiNote\error.log`), calm single-amber `LumiNoteSetup.exe`, and live window launch verification.
+
 ## [1.1.0] — 2026-12-27
 
 ### Fixed & Improved

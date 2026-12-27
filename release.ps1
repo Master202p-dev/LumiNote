@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "2.0.0",
     [string]$RepoName = "LumiNote",
     [switch]$SkipBuild,
     [switch]$SkipTests
@@ -76,7 +76,8 @@ $whitelist = @(
     "docs/changelog.json",
     "docs/assets/icon.png",
     "docs/assets/preview-app.png",
-    "docs/assets/preview-app-en.png"
+    "docs/assets/preview-app-en.png",
+    "docs/assets/preview-app-light.png"
 )
 
 foreach ($rel in $whitelist) {
@@ -172,8 +173,8 @@ $bilingualNotes = @'
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
-- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~452 КБ), `LumiNoteSetup.exe` (~714 КБ), без прав администратора (UAC)
-- ✨ **Новое в v1.1.0:** исправлено обрезание установщика, увеличен весь интерфейс и добавлены 🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны и #Теги
+- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~450 КБ), `LumiNoteSetup.exe` (~711 КБ), без прав администратора (UAC)
+- ✨ **Новое в v2.0.0:** 1:1 переработка под Xiaomi Notes (единый янтарный акцент, плавающая нижняя панель редактора, 8 спокойных бумажных тем), светлая и тёмная темы (`☀/☾`), настоящие кнопки-светофор macOS, прерываемые пружины и Reduced Motion
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
 - 📦 **Перенос и бэкап:** `.zip`-архив (аналог Mi Mover), экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
@@ -186,8 +187,8 @@ $bilingualNotes = @'
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
-- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~452 KB), `LumiNoteSetup.exe` (~714 KB), zero UAC required
-- ✨ **New in v1.1.0:** fixed installer toggle clipping, enlarged UI across the board, and added 🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates, and #Tags
+- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~450 KB), `LumiNoteSetup.exe` (~711 KB), zero UAC required
+- ✨ **New in v2.0.0:** faithful 1:1 Xiaomi Notes redesign (single amber accent, floating bottom editor toolbar, 8 calm paper skins), Light Paper & Dark Graphite themes (`☀/☾`), authentic macOS traffic lights, interruptible springs & Reduced Motion support
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
 - 📦 **Transfer & backup:** `.zip` archive (Mi Mover analog), `.txt` / `.md` / `.html` export, and cloud sync folder mirror
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer

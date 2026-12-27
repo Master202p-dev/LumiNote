@@ -1,412 +1,331 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>LumiNote — Заметки в стиле тёмного стекла Apple</title>
+  <title>LumiNote — 1:1 Заметки Xiaomi для Windows</title>
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <style>
     :root {
-      --bg: #08090f;
-      --glass: rgba(20, 22, 34, 0.72);
-      --glass-strong: rgba(16, 18, 28, 0.88);
-      --border: rgba(255, 255, 255, 0.14);
-      --border-soft: rgba(255, 255, 255, 0.08);
-      --text: #f5f5f7;
-      --muted: rgba(255, 255, 255, 0.64);
-      --dim: rgba(255, 255, 255, 0.42);
-      --blue: #0A84FF;
-      --purple: #BF5AF2;
-      --amber: #FF9F0A;
-      --green: #30D158;
-      --red: #FF453A;
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --spring: cubic-bezier(0.34, 1.48, 0.64, 1);
+      --accent: #FF9F0A;
+      --accent-soft: rgba(255, 159, 10, 0.16);
+      --accent-border: rgba(255, 159, 10, 0.42);
+      --accent-ink: #1C1202;
+      --ok: #30D158;
+      --err: #FF453A;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111113;
+      --surface: #1C1C1F;
+      --surface-hi: #242428;
+      --surface-in: #232327;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-top: rgba(255, 255, 255, 0.22);
+      --divider: rgba(255, 255, 255, 0.08);
+      --text: #F5F5F7;
+      --muted: #A8A8B0;
+      --dim: #767680;
+      --accent-text: #FFAD1F;
+      --nav-bg: rgba(17, 17, 19, 0.78);
+      --orb: rgba(255, 159, 10, 0.09);
+      --shadow: 0 28px 68px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    :root[data-theme="light"] {
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
+      --surface-hi: #FFFFFF;
+      --surface-in: #ECECEF;
+      --border: rgba(0, 0, 0, 0.09);
+      --border-top: rgba(255, 255, 255, 0.9);
+      --divider: rgba(0, 0, 0, 0.07);
+      --text: #1A1A1C;
+      --muted: #5E5E66;
+      --dim: #8A8A92;
+      --accent-text: #A35B00;
+      --nav-bg: rgba(245, 245, 247, 0.84);
+      --orb: rgba(255, 158, 0, 0.08);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.09), 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 260ms var(--ease-out), color 220ms var(--ease-out);
     }
 
-    /* Ambient parallax radial glow spheres */
     .orb {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(95px);
-      pointer-events: none;
-      z-index: 0;
-      transition: transform 0.6s var(--spring);
+      position: fixed; width: 620px; height: 620px; border-radius: 50%;
+      background: radial-gradient(circle, var(--orb) 0%, transparent 70%);
+      pointer-events: none; z-index: 0; top: -220px; right: -160px;
+      transition: transform 600ms var(--ease-out);
     }
-    .orb-blue { width: 520px; height: 520px; background: rgba(10, 132, 255, 0.24); top: -180px; left: -160px; }
-    .orb-purple { width: 560px; height: 560px; background: rgba(191, 90, 242, 0.20); bottom: -220px; right: -180px; }
-    .orb-amber { width: 400px; height: 400px; background: rgba(255, 159, 10, 0.16); top: 140px; right: -80px; }
-
-    .wrap { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+    .wrap { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+    .num-live { font-variant-numeric: tabular-nums; }
 
     /* Sticky glass nav */
     nav {
       position: sticky; top: 0; z-index: 40;
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      background: rgba(10, 11, 18, 0.68);
-      border-bottom: 1px solid var(--border-soft);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--divider);
     }
     .nav-in {
-      max-width: 1160px; margin: 0 auto; padding: 12px 22px;
+      max-width: 1160px; margin: 0 auto; padding: 12px 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 700; font-size: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 700; font-size: 16px; }
     .brand img { width: 32px; height: 32px; border-radius: 8px; }
     .ver-pill {
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: rgba(255, 159, 10, 0.16); border: 1px solid rgba(255, 159, 10, 0.42); color: #ffd17d;
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text);
     }
-    .nav-links { display: flex; align-items: center; gap: 18px; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 0.2s; }
-    .nav-links a:hover { color: #fff; }
-    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 160ms var(--ease-out); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-in); color: var(--text); font-size: 15px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 320ms var(--spring), background-color 160ms var(--ease-out);
+    }
+    .icon-btn:active { transform: scale(0.94); transition-duration: 80ms; }
 
     /* Segmented RU|EN switcher */
     .lang-seg {
       position: relative; display: inline-grid; grid-template-columns: 1fr 1fr;
-      padding: 3px; border-radius: 10px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      padding: 3px; border-radius: 10px; background: var(--surface-in); border: 1px solid var(--border);
     }
     .lang-seg .pill {
       position: absolute; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px);
-      border-radius: 7px; background: rgba(10, 132, 255, 0.55); border: 1px solid rgba(255,255,255,0.22);
-      transition: transform 0.34s var(--spring);
+      border-radius: 7px; background: var(--accent-soft); border: 1px solid var(--accent-border);
+      transition: transform 320ms var(--spring);
     }
     .lang-seg.is-en .pill { transform: translateX(100%); }
     .lang-seg button {
-      position: relative; z-index: 1; background: none; border: 0; color: rgba(255,255,255,0.68);
+      position: relative; z-index: 1; background: none; border: 0; color: var(--muted);
       font: inherit; font-size: 11.5px; font-weight: 700; padding: 4px 10px; cursor: pointer;
     }
-    .lang-seg button.active { color: #fff; }
+    .lang-seg button.active { color: var(--accent-text); }
 
     /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 12px 22px; border-radius: 13px; text-decoration: none; border: 1px solid var(--border);
-      font-size: 14px; font-weight: 600; cursor: pointer; color: #fff;
-      background: rgba(255,255,255,0.09); backdrop-filter: blur(12px);
-      transition: transform 0.28s var(--spring), background 0.2s, box-shadow 0.25s;
+      padding: 11px 20px; border-radius: 12px; text-decoration: none;
+      border: 1px solid var(--border); font-size: 14px; font-weight: 600; cursor: pointer;
+      color: var(--text); background: var(--surface-in);
+      transition: transform 350ms var(--spring), background-color 160ms var(--ease-out), box-shadow 200ms var(--ease-out);
     }
-    .btn:hover { transform: translateY(-2px); background: rgba(255,255,255,0.14); }
-    .btn:active { transform: scale(0.97); }
+    .btn:hover { background: var(--surface-hi); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.96); transition-duration: 80ms; }
     .btn-amber {
-      background: linear-gradient(135deg, #FFC542, #FF8C00);
-      color: #1c1203; border-color: rgba(255,255,255,0.45);
-      box-shadow: 0 12px 30px rgba(255, 159, 10, 0.28);
+      background: linear-gradient(180deg, #FFB833, #FF9500);
+      color: var(--accent-ink); border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 24px rgba(255, 149, 0, 0.25);
     }
-    .btn-amber:hover { background: linear-gradient(135deg, #FFD066, #FF991A); box-shadow: 0 16px 36px rgba(255, 159, 10, 0.36); }
+    .btn-amber:hover { background: linear-gradient(180deg, #FFC34D, #FFA014); box-shadow: 0 14px 30px rgba(255, 149, 0, 0.32); }
     .btn-sm { padding: 7px 14px; border-radius: 10px; font-size: 12.5px; }
 
     /* Hero */
-    .hero { text-align: center; padding: 66px 0 42px; }
+    .hero { text-align: center; padding: 62px 0 36px; }
     .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      font-size: 12.5px; color: var(--muted); margin-bottom: 22px;
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); border-top-color: var(--border-top);
+      font-size: 12.5px; color: var(--muted); margin-bottom: 20px;
     }
-    .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
-    .hero-icon { width: 92px; height: 92px; border-radius: 22px; margin: 0 auto 20px; display: block; filter: drop-shadow(0 20px 38px rgba(0,0,0,0.55)); }
-    h1 {
-      margin: 0 auto; max-width: 820px; font-size: clamp(36px, 5.4vw, 60px); line-height: 1.07; letter-spacing: -0.03em;
-      background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,0.72) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero p.lead {
-      max-width: 680px; margin: 18px auto 30px; font-size: clamp(15.5px, 2vw, 18px); line-height: 1.62; color: var(--muted);
-    }
-    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
-    .meta-strip {
-      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px;
-      font-size: 12.5px; color: var(--dim);
-    }
+    .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .hero-icon { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 18px; display: block; box-shadow: var(--shadow); }
+    h1 { margin: 0 auto; max-width: 820px; font-size: clamp(34px, 5vw, 56px); line-height: 1.08; letter-spacing: -0.03em; color: var(--text); }
+    .hero p.lead { max-width: 660px; margin: 16px auto 28px; font-size: clamp(15px, 1.9vw, 17.5px); line-height: 1.6; color: var(--muted); }
+    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 16px; }
+    .meta-strip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; font-size: 12.5px; color: var(--dim); }
     .sha-chip {
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 8px;
-      background: rgba(255,255,255,0.05); border: 1px solid var(--border-soft);
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: rgba(255,255,255,0.72);
-      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+      background: var(--surface-in); border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; color: var(--muted);
+      cursor: pointer; transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out);
     }
-    .sha-chip:hover { border-color: rgba(10,132,255,0.55); background: rgba(10,132,255,0.12); color: #fff; }
+    .sha-chip:hover { border-color: var(--accent-border); color: var(--text); }
 
-    /* Showcase switcher (Interactive Mockup vs Live Screenshot) */
-    .showcase-head { display: flex; justify-content: center; margin: 22px 0 18px; }
-    .mode-seg {
-      display: inline-flex; gap: 4px; padding: 4px; border-radius: 13px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-    }
+    /* Showcase switcher */
+    .showcase-head { display: flex; justify-content: center; margin: 20px 0 18px; }
+    .mode-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-in); border: 1px solid var(--border); }
     .mode-seg button {
       border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
-      padding: 7px 16px; border-radius: 9px; cursor: pointer; transition: all 0.25s var(--spring);
+      padding: 7px 15px; border-radius: 8px; cursor: pointer; transition: all 220ms var(--ease-out);
     }
-    .mode-seg button.active { background: rgba(255,255,255,0.14); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-
-    /* Interactive LumiNote Window Mockup */
-    .mock-shell {
-      border-radius: 22px; overflow: hidden;
-      background: linear-gradient(145deg, rgba(16,18,28,0.92), rgba(10,11,18,0.96));
-      border: 1px solid rgba(255,255,255,0.18);
-      box-shadow: 0 42px 100px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.05) inset;
-    }
-    .mock-top {
-      height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
-      background: rgba(255,255,255,0.05); border-bottom: 1px solid var(--border-soft);
-    }
-    .traffic { display: flex; align-items: center; gap: 7px; }
-    .traffic i { width: 11.5px; height: 11.5px; border-radius: 50%; display: block; }
-    .traffic .r { background: #FF5F57; } .traffic .y { background: #FEBC2E; } .traffic .g { background: #28C840; }
-    .mock-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(0,0,0,0.35); border: 1px solid var(--border-soft); }
-    .mock-tabs button {
-      border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600;
-      padding: 4px 16px; border-radius: 7px; cursor: pointer; transition: all 0.22s;
-    }
-    .mock-tabs button.active { background: rgba(255,255,255,0.18); color: #fff; }
-    .mock-body { padding: 14px; display: grid; grid-template-columns: 340px 1fr; gap: 12px; min-height: 430px; }
-    .mock-pane {
-      background: rgba(18, 20, 32, 0.72); border: 1px solid rgba(255,255,255,0.11); border-radius: 15px; padding: 12px;
-      display: flex; flex-direction: column;
-    }
-    .mock-search {
-      width: 100%; border: 1px solid rgba(255,255,255,0.12); background: rgba(10,11,18,0.75); color: #fff;
-      border-radius: 9px; padding: 7px 11px; font: inherit; font-size: 12px; margin-bottom: 9px; outline: none;
-    }
-    .mock-search:focus { border-color: rgba(10,132,255,0.7); }
-    .mock-folders { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 8px; }
-    .fpill {
-      border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.06); color: var(--muted);
-      border-radius: 8px; padding: 4px 8px; font-size: 11px; white-space: nowrap; cursor: pointer;
-    }
-    .fpill.active { background: rgba(10,132,255,0.28); border-color: rgba(10,132,255,0.65); color: #fff; font-weight: 600; }
-    .mock-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; color: var(--dim); }
-    .view-btns { display: flex; gap: 2px; background: rgba(255,255,255,0.07); padding: 2px; border-radius: 7px; }
-    .view-btns button { border: 0; background: none; color: var(--muted); padding: 2px 7px; border-radius: 5px; cursor: pointer; font-size: 11px; }
-    .view-btns button.active { background: rgba(255,159,10,0.38); color: #fff; }
-    .mock-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .mock-cards.list { grid-template-columns: 1fr; }
-    .mcard {
-      text-align: left; border-radius: 11px; padding: 10px; cursor: pointer;
-      border: 1px solid rgba(255,255,255,0.14); transition: transform 0.2s, border-color 0.2s;
-    }
-    .mcard:hover { transform: translateY(-1px); }
-    .mcard.active { border-width: 1.5px; }
-    .mcard h4 { margin: 0 0 4px; font-size: 12.2px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mcard p { margin: 0; font-size: 10.8px; color: rgba(255,255,255,0.65); line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .mcard .meta { margin-top: 6px; font-size: 10px; color: rgba(255,255,255,0.48); display: flex; gap: 6px; align-items: center; }
-
-    .mock-editor {
-      border-radius: 15px; border: 1px solid rgba(255,255,255,0.14); padding: 16px 20px;
-      display: flex; flex-direction: column; transition: background 0.3s, border-color 0.3s;
-    }
-    .ed-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
-    .swatches { display: flex; gap: 6px; align-items: center; }
-    .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); cursor: pointer; transition: transform 0.2s; }
-    .sw:hover { transform: scale(1.18); }
-    .sw.active { border: 2px solid #fff; transform: scale(1.15); }
-    .ed-title { font-size: 22px; font-weight: 700; margin: 0 0 6px; color: #fff; }
-    .ed-meta { font-size: 11.5px; color: rgba(255,255,255,0.5); margin-bottom: 12px; }
-    .ed-text { font-size: 13.5px; line-height: 1.62; color: rgba(255,255,255,0.86); margin: 0 0 14px; }
-    .cl-item { display: flex; align-items: center; gap: 9px; padding: 6px 0; cursor: pointer; font-size: 13px; color: rgba(255,255,255,0.9); }
-    .cl-item .chk {
-      width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid rgba(255,255,255,0.45);
-      display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; flex-shrink: 0;
-    }
-    .cl-item.done { color: rgba(255,255,255,0.42); text-decoration: line-through; }
-    .cl-item.done .chk { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 700; }
-
-    .mock-tasks { padding: 18px; grid-column: 1 / -1; max-width: 680px; width: 100%; margin: 0 auto; }
-    .shot-frame { border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 38px 90px rgba(0,0,0,0.62); }
+    .mode-seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+    .shot-frame { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); border-top-color: var(--border-top); box-shadow: var(--shadow); }
     .shot-frame img { width: 100%; display: block; }
 
     /* Sections */
-    section { padding: 72px 0; }
-    .sec-head { text-align: center; max-width: 660px; margin: 0 auto 42px; }
-    .sec-head h2 { margin: 0 0 10px; font-size: clamp(26px, 3.6vw, 38px); letter-spacing: -0.02em; }
-    .sec-head p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
+    section { padding: 68px 0; }
+    .sec-head { text-align: center; max-width: 640px; margin: 0 auto 38px; }
+    .sec-head h2 { margin: 0 0 10px; font-size: clamp(25px, 3.4vw, 36px); letter-spacing: -0.02em; }
+    .sec-head p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
 
     .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .fcard {
-      background: var(--glass); border: 1px solid var(--border-soft); border-radius: 20px; padding: 24px;
-      backdrop-filter: blur(14px); transition: transform 0.35s var(--spring), border-color 0.25s;
+      background: var(--surface); border: 1px solid var(--border); border-top-color: var(--border-top);
+      border-radius: 18px; padding: 22px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      transition: transform 320ms var(--spring), border-color 200ms var(--ease-out);
     }
-    .fcard:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.24); }
+    .fcard:hover { transform: translateY(-3px); border-color: var(--accent-border); }
     .ficon {
-      width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
-      font-size: 21px; margin-bottom: 14px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; margin-bottom: 14px; background: var(--accent-soft); border: 1px solid var(--accent-border);
     }
-    .fcard h3 { margin: 0 0 8px; font-size: 16.5px; }
-    .fcard p { margin: 0; font-size: 13.6px; color: var(--muted); line-height: 1.56; }
+    .fcard h3 { margin: 0 0 7px; font-size: 16px; }
+    .fcard p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.56; }
 
-    /* Devlog (#vlog) */
-    .vlog-controls {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 20px;
-    }
+    /* Devlog */
+    .vlog-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
     .vlog-pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .vpill {
-      padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-soft);
-      background: rgba(255,255,255,0.05); color: var(--muted); font-size: 12.5px; font-weight: 600;
-      cursor: pointer; text-decoration: none; transition: all 0.2s;
+      padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: all 180ms var(--ease-out);
     }
-    .vpill:hover, .vpill.active { background: rgba(10,132,255,0.24); border-color: rgba(10,132,255,0.6); color: #fff; }
+    .vpill:hover, .vpill.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
     .vlog-card {
-      background: var(--glass); border: 1px solid var(--border); border-radius: 22px; padding: 28px; margin-bottom: 18px;
-      backdrop-filter: blur(14px);
+      background: var(--surface); border: 1px solid var(--border); border-top-color: var(--border-top);
+      border-radius: 20px; padding: 26px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
-    .vlog-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .vlog-ver { display: flex; align-items: center; gap: 10px; }
+    .vlog-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .vlog-ver { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .vlog-ver strong { font-size: 20px; }
     .badge-latest {
       font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: rgba(48, 209, 88, 0.18); border: 1px solid rgba(48, 209, 88, 0.5); color: #6ef094;
+      background: rgba(48, 209, 88, 0.16); border: 1px solid rgba(48, 209, 88, 0.45); color: var(--ok);
     }
     .vlog-date { font-size: 12.5px; color: var(--dim); }
-    .vlog-story { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; line-height: 1.62; }
-    .hl-list { display: grid; gap: 9px; margin-bottom: 20px; }
-    .hl-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13.8px; line-height: 1.5; color: rgba(255,255,255,0.9); }
+    .vlog-story { margin: 0 0 16px; color: var(--muted); font-size: 14.2px; line-height: 1.62; }
+    .hl-list { display: grid; gap: 9px; margin-bottom: 18px; }
+    .hl-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13.6px; line-height: 1.5; color: var(--text); }
     .tag {
       font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
       padding: 2px 8px; border-radius: 6px; flex-shrink: 0; margin-top: 2px;
+      background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-border);
     }
-    .tag-new { background: rgba(10,132,255,0.22); color: #75baff; border: 1px solid rgba(10,132,255,0.45); }
-    .tag-perf { background: rgba(255,159,10,0.2); color: #ffcb6b; border: 1px solid rgba(255,159,10,0.45); }
-    .tag-fix { background: rgba(48,209,88,0.2); color: #79f29c; border: 1px solid rgba(48,209,88,0.45); }
+    .tag-fix { background: rgba(48,209,88,0.14); color: var(--ok); border-color: rgba(48,209,88,0.4); }
 
-    /* Footer */
-    footer {
-      border-top: 1px solid var(--border-soft); padding: 34px 0 48px; text-align: center;
-      color: var(--dim); font-size: 13px;
-    }
+    footer { border-top: 1px solid var(--divider); padding: 32px 0 44px; text-align: center; color: var(--dim); font-size: 13px; }
     footer a { color: var(--muted); text-decoration: none; }
-    footer a:hover { color: #fff; }
+    footer a:hover { color: var(--text); }
 
-    /* Scroll reveal */
-    .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.65s var(--spring), transform 0.65s var(--spring); }
-    .reveal.in { opacity: 1; transform: translateY(0); }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity 550ms var(--ease-out), transform 620ms var(--ease-out); }
+    .reveal.in { opacity: 1; transform: none; }
 
-    /* Toast */
     .toast {
-      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: rgba(24, 27, 42, 0.94); border: 1px solid rgba(255,255,255,0.22);
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      background: var(--surface-hi); border: 1px solid var(--border); color: var(--text);
       padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
-      opacity: 0; pointer-events: none; z-index: 90; transition: all 0.28s var(--spring);
-      box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+      opacity: 0; pointer-events: none; z-index: 90; transition: all 240ms var(--spring);
+      box-shadow: var(--shadow);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 900px) {
-      .features-grid { grid-template-columns: repeat(2, 1fr); }
-      .mock-body { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
     }
-    @media (max-width: 580px) {
-      .features-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 900px) { .features-grid { grid-template-columns: repeat(2, 1fr); } .nav-links { display: none; } }
+    @media (max-width: 580px) { .features-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="orb orb-blue" id="orb1"></div>
-  <div class="orb orb-purple" id="orb2"></div>
-  <div class="orb orb-amber" id="orb3"></div>
+  <div class="orb" id="orb1"></div>
 
   <nav>
     <div class="nav-in">
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill" id="navVer">v1.1.0</span>
+        <span class="ver-pill num-live" id="navVer">v2.0.0</span>
       </a>
       <div class="nav-links">
-        <a href="#preview" data-i18n="nav_preview">Интерфейс</a>
+        <a href="#preview" data-i18n="nav_preview">Скриншоты</a>
         <a href="#features" data-i18n="nav_features">Возможности</a>
         <a href="#vlog" data-i18n="nav_vlog">Влог обновлений</a>
       </div>
       <div class="nav-right">
+        <button class="icon-btn" id="themeBtn" title="Theme">☀</button>
         <div class="lang-seg" id="langSeg">
           <div class="pill"></div>
           <button id="btnRu" class="active">RU</button>
           <button id="btnEn">EN</button>
         </div>
-        <a id="navDownload" class="btn btn-amber btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="btn btn-amber btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
 
   <main class="wrap">
     <header class="hero reveal">
-      <div class="hero-badge"><span class="dot"></span><span data-i18n="hero_badge">Open Source · MIT · Windows 10 / 11 · Нативный WPF</span></div>
+      <div class="hero-badge"><span class="dot"></span><span data-i18n="hero_badge">1:1 Xiaomi Notes · Open Source MIT · Windows 10 / 11</span></div>
       <img src="assets/icon.png" alt="LumiNote Icon" class="hero-icon" />
-      <h1 data-i18n="hero_title">Знакомые «Заметки» в стиле тёмного стекла Apple</h1>
-      <p class="lead" data-i18n="hero_sub">LumiNote объединяет удобство «Заметок» Xiaomi (папки, сетка/список, чек-листы, темы, скрытый сейф, напоминания и перенос) с эстетикой macOS Sequoia / iOS 18. Мгновенный запуск без Electron.</p>
+      <h1 data-i18n="hero_title">«Заметки» Xiaomi 1:1 для Windows — с плавностью macOS</h1>
+      <p class="lead" data-i18n="hero_sub">LumiNote точно повторяет спокойный минимализм и логику Xiaomi Notes (MIUI / HyperOS): вкладки «Заметки | Задачи», единый янтарный акцент, светлая и тёмная темы, плавающая панель редактора, рисунки, голос, схемы и шифрованный сейф AES-256.</p>
       <div class="hero-cta">
-        <a id="heroDownload" class="btn btn-amber" href="https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe">
-          <span id="heroDlText">↓ Скачать LumiNoteSetup.exe (v1.1.0)</span>
+        <a id="heroDownload" class="btn btn-amber" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe">
+          <span id="heroDlText">↓ Скачать LumiNoteSetup.exe (v2.0.0)</span>
         </a>
         <a class="btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
-      <div class="meta-strip">
-        <span id="heroSize">714 КБ</span>
+      <div class="meta-strip num-live">
+        <span id="heroSize">711 КБ</span>
         <span>·</span>
         <span data-i18n="meta_uac">Без прав администратора (UAC)</span>
         <span>·</span>
         <button class="sha-chip" id="shaChip" title="Copy SHA-256">
-          <span>SHA-256:</span><span id="shaShort">32acaa82…d24ad</span><span>⧉</span>
+          <span>SHA-256:</span><span id="shaShort">007b804d…455f1</span><span>⧉</span>
         </button>
       </div>
     </header>
 
-    <section id="preview" class="reveal" style="padding-top:18px">
+    <section id="preview" class="reveal" style="padding-top:14px">
       <div class="showcase-head">
         <div class="mode-seg">
-          <button id="modeMock" class="active" data-i18n="tab_mock">Интерактивное демо</button>
-          <button id="modeShot" data-i18n="tab_shot">Живой скриншот</button>
+          <button id="shotDark" class="active" data-i18n="tab_dark">Тёмная тема</button>
+          <button id="shotLight" data-i18n="tab_light">Светлая тема (Бумага)</button>
         </div>
       </div>
-
-      <div id="mockWrap" class="mock-shell">
-        <div class="mock-top">
-          <div class="traffic"><i class="r"></i><i class="y"></i><i class="g"></i><span style="margin-left:8px;font-size:12.5px;font-weight:600">LumiNote</span></div>
-          <div class="mock-tabs">
-            <button id="mtNotes" class="active" data-i18n="m_notes">📝 Заметки</button>
-            <button id="mtTasks" data-i18n="m_tasks">✓ Задачи</button>
-          </div>
-          <div style="font-size:11px;color:var(--dim)" data-i18n="m_interactive">Можно кликать!</div>
-        </div>
-        <div class="mock-body" id="mockBody"></div>
-      </div>
-
-      <div id="shotWrap" class="shot-frame" style="display:none">
-        <img id="liveShot" src="assets/preview-app.png" alt="LumiNote Preview" />
+      <div class="shot-frame">
+        <img id="liveShot" src="assets/preview-app.png" alt="LumiNote Screenshot" />
       </div>
     </section>
 
     <section id="features" class="reveal">
       <div class="sec-head">
-        <h2 data-i18n="feat_title">Всё как в «Заметках» Xiaomi — только быстрее и красивее</h2>
-        <p data-i18n="feat_sub">Продумано до мелочей: плавные пружинные анимации, локальное хранение, шифрование личных записей и перенос на другой ПК в один клик.</p>
+        <h2 data-i18n="feat_title">Максимально знакомо — всё на своих местах</h2>
+        <p data-i18n="feat_sub">Перенесена сама философия Xiaomi Notes: ничего лишнего, один янтарный акцент, быстрые пружинные анимации и полная локальная приватность.</p>
       </div>
       <div class="features-grid">
-        <article class="fcard"><div class="ficon">🗂</div><h3 data-i18n="f1_t">Папки и сетка / список</h3><p data-i18n="f1_d">Создавайте цветные папки, закрепляйте важные заметки сверху и переключайтесь между плиткой и списком одним кликом.</p></article>
-        <article class="fcard"><div class="ficon">🎨</div><h3 data-i18n="f2_t">8 стеклянных тем и форматирование</h3><p data-i18n="f2_d">Жирный, курсив, заголовки, маркеры, цвета текста и фоновая палитра для каждой заметки: от графита до янтаря и лаванды.</p></article>
-        <article class="fcard"><div class="ficon">☑</div><h3 data-i18n="f3_t">Интерактивные чек-листы и фото</h3><p data-i18n="f3_d">Списки с вычёркиванием пунктов и вставка снимков через Ctrl+V или Drag-and-Drop. Исходные файлы никогда не меняются.</p></article>
-        <article class="fcard"><div class="ficon">🔐</div><h3 data-i18n="f4_t">Сейф «Скрытые» (AES-256)</h3><p data-i18n="f4_d">Реальное шифрование AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций) защищает скрытые заметки и фото прямо на диске.</p></article>
-        <article class="fcard"><div class="ficon">⏰</div><h3 data-i18n="f5_t">Задачи и напоминания в трее</h3><p data-i18n="f5_d">Дата, время и повторы (ежедневно, по будням, еженедельно, ежемесячно) с уведомлениями в системном трее Windows.</p></article>
-        <article class="fcard"><div class="ficon">📦</div><h3 data-i18n="f6_t">Перенос .zip и облачная папка</h3><p data-i18n="f6_d">Аналог Mi Mover / Mi Cloud без серверов: полный архив .zip, экспорт в .txt/.md/.html и зеркалирование в OneDrive, Google Drive или USB.</p></article>
+        <article class="fcard"><div class="ficon">📝</div><h3 data-i18n="f1_t">Чистые вкладки и папки</h3><p data-i18n="f1_d">«Заметки» и «Задачи» с янтарным индикатором, выпадающее меню папок, сетка/список, закрепление и корзина.</p></article>
+        <article class="fcard"><div class="ficon">☀</div><h3 data-i18n="f2_t">Светлая бумага и тёмный графит</h3><p data-i18n="f2_d">Мгновенный переключатель ☀/☾ и 8 спокойных фоновых оформлений заметок с проверенным контрастом WCAG AA.</p></article>
+        <article class="fcard"><div class="ficon">✎</div><h3 data-i18n="f3_t">Нижняя панель Xiaomi</h3><p data-i18n="f3_d">Список, Запись с микрофона, Фото (Ctrl+V), Рисунок, всплывающий формат Aa, Карта мыслей и Фон — ровно как в телефоне.</p></article>
+        <article class="fcard"><div class="ficon">🔒</div><h3 data-i18n="f4_t">Сейф «Скрытые» (AES-256)</h3><p data-i18n="f4_d">Шифрование AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций) для текста, фото и голосовых заметок прямо на диске.</p></article>
+        <article class="fcard"><div class="ficon">⏰</div><h3 data-i18n="f5_t">Задачи и напоминания</h3><p data-i18n="f5_d">Круглые янтарные чекбоксы, повторы (ежедневно, по будням, еженедельно, ежемесячно) и уведомления в системном трее.</p></article>
+        <article class="fcard"><div class="ficon">⇄</div><h3 data-i18n="f6_t">Перенос .zip и облако</h3><p data-i18n="f6_d">Аналог Mi Mover без серверов: полный архив .zip с медиа, экспорт в .txt/.md/.html и зеркалирование в облачную папку.</p></article>
       </div>
     </section>
 
     <section id="vlog" class="reveal">
       <div class="sec-head">
         <h2 data-i18n="vlog_title">Влог обновлений</h2>
-        <p data-i18n="vlog_sub">Полная история развития LumiNote — каждый выпуск с описанием, категориями и прямыми ссылками на скачивание.</p>
+        <p data-i18n="vlog_sub">Полная история развития LumiNote — каждый выпуск с описанием, категориями и прямыми ссылками.</p>
       </div>
       <div class="vlog-controls">
         <div class="vlog-pills" id="vlogFilters">
@@ -415,7 +334,7 @@
           <button class="vpill" data-cat="perf" data-i18n="vf_perf">Скорость</button>
           <button class="vpill" data-cat="fix" data-i18n="vf_fix">Исправления</button>
         </div>
-        <div class="vlog-pills" id="vlogAnchors"></div>
+        <div class="vlog-pills num-live" id="vlogAnchors"></div>
       </div>
       <div id="vlogList"></div>
     </section>
@@ -424,7 +343,7 @@
   <footer>
     <div class="wrap">
       <p>© 2026 <strong>Master202p</strong> · MIT License · <a href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Master202p-dev/LumiNote/releases" target="_blank" rel="noopener">Releases</a></p>
-      <p style="margin-top:6px" id="footMeta" data-i18n="foot_meta">Чистая статика без трекеров · Данные приложения хранятся только на вашем ПК.</p>
+      <p style="margin-top:6px" data-i18n="foot_meta">Чистая статика без трекеров · Данные приложения хранятся только на вашем ПК.</p>
     </div>
   </footer>
 
@@ -433,470 +352,203 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "1.1.0",
+      version: "2.0.0",
       released: "2026-12-27",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
-      installerSize: 730624,
-      installerSha256: "32acaa82caf9ca56374f9e0fbabab8b0d85e311a06d9aa9a12b2830d99ed24ad"
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
+      installerSize: 727552,
+      installerSha256: "007b804d433a0b7f40c17d87f7f7f5311eb080fa17c8228dd0471ad4115455f1"
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "1.1.0",
-        date: "2026-12-27",
-        latest: true,
+        version: "2.0.0", date: "2026-12-27", latest: true,
+        title: "Переработка 1:1 под Xiaomi Notes, светлая/тёмная темы и анимации macOS",
+        title_en: "1:1 Xiaomi Notes Redesign, Light/Dark Themes & macOS Motion",
+        categories: ["design", "perf", "fix"],
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.0.0",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
+        story: "Полная переработка 1:1 под Xiaomi Notes с единственным янтарным акцентом #FF9F0A, светлой темой (бумага) и тёмным графитом, плавающей нижней панелью и пружинными анимациями macOS.",
+        story_en: "Complete 1:1 Xiaomi Notes overhaul with a single amber accent (#FF9F0A), Light Paper & calm Dark themes, floating bottom editor toolbar, and interruptible macOS springs.",
+        highlights: [
+          { type: "design", text: "1:1 раскладка Xiaomi Notes + плавающая нижняя панель и 8 бумажных тем.", text_en: "1:1 Xiaomi Notes layout + floating bottom toolbar and 8 calm paper skins." },
+          { type: "new", text: "Светлая и тёмная темы с живым переключателем ☀/☾ и проверкой WCAG AA.", text_en: "Light & Dark themes with live ☀/☾ toggle and WCAG AA contrast check." },
+          { type: "perf", text: "Светофор macOS, прерываемые пружины, табличные цифры и Reduced Motion.", text_en: "macOS traffic lights, interruptible springs, tabular numbers & Reduced Motion." }
+        ]
+      },
+      {
+        version: "1.1.0", date: "2026-12-27", latest: false,
         title: "Крупный интерфейс, исправление установщика и новые функции",
         title_en: "Larger UI, Setup Clipping Fix & Rich Tools",
         categories: ["design", "perf", "fix"],
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.1.0",
         downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
-        story: "Исправили обрезание переключателей в установщике (680×668 с фиксированным футером), увеличили все кнопки, шрифты и панели, добавили placeholder-подсказки, тёмные ToolTip и фирменные инструменты: Рисунок, Голос, Схему, Шаблоны и #Теги.",
-        story_en: "Fixed installer toggle clipping (680×668 with fixed footer), enlarged all buttons, fonts, and toolbars, added placeholders, dark glass tooltips, and signature tools: Sketch, Voice Memos, Mind Maps, Templates, and #Tags.",
-        highlights: [
-          { type: "fix", text: "Установщик LumiNoteSetup.exe больше не обрезает переключатели при 125–150% DPI.", text_en: "LumiNoteSetup.exe no longer clips toggles at 125–150% DPI." },
-          { type: "design", text: "Увеличенный интерфейс, тёмные стеклянные ToolTip и видимые подсказки в пустых полях.", text_en: "Enlarged UI, dark glass tooltips, and visible inline placeholders." },
-          { type: "new", text: "🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны, #Теги и расширенное форматирование.", text_en: "🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates, #Tags, and expanded formatting." }
-        ]
+        story: "Исправили обрезание переключателей в установщике и добавили Рисунок, Голос, Карту мыслей, Шаблоны и #Теги.",
+        story_en: "Fixed installer toggle clipping and added Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
+        highlights: [{ type: "fix", text: "Установщик 680×668 с фиксированным футером.", text_en: "Spacious 680×668 installer with fixed footer." }]
       },
       {
-        version: "1.0.0",
-        date: "2026-12-26",
-        latest: false,
+        version: "1.0.0", date: "2026-12-26", latest: false,
         title: "Первый публичный релиз LumiNote",
         title_en: "LumiNote Initial Public Release",
         categories: ["design", "perf", "fix"],
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.0.0",
         downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-        story: "Первый выпуск LumiNote в стиле тёмного стекла Apple с привычными сценариями «Заметок» Xiaomi, сейфом AES-256 и переносом .zip.",
-        story_en: "Initial LumiNote release in Apple dark glass with Xiaomi Notes workflows, AES-256 vault, and .zip transfer.",
-        highlights: [
-          { type: "new", text: "Папки, сетка/список, вкладки «Заметки» и «Задачи», 8 тем, сейф AES-256 и бэкап .zip.", text_en: "Folders, grid/list toggle, Notes & Tasks tabs, 8 themes, AES-256 vault, and .zip backup." }
-        ]
+        story: "Первый выпуск нативного приложения заметок для Windows с сейфом AES-256 и переносом .zip.",
+        story_en: "Initial native Windows notes release with AES-256 vault and .zip transfer.",
+        highlights: [{ type: "new", text: "Папки, чек-листы, задачи и бэкап .zip.", text_en: "Folders, checklists, tasks & .zip backup." }]
       }
     ];
 
     const I18N = {
       ru: {
-        nav_preview: "Интерфейс", nav_features: "Возможности", nav_vlog: "Влог обновлений", nav_dl: "Скачать",
-        hero_badge: "Open Source · MIT · Windows 10 / 11 · Нативный WPF",
-        hero_title: "Знакомые «Заметки» в стиле тёмного стекла Apple",
-        hero_sub: "LumiNote объединяет удобство «Заметок» Xiaomi (папки, сетка/список, чек-листы, темы, скрытый сейф, напоминания и перенос) с эстетикой macOS Sequoia / iOS 18. Мгновенный запуск без Electron.",
-        meta_uac: "Без прав администратора (UAC)",
-        tab_mock: "Интерактивное демо", tab_shot: "Живой скриншот",
-        m_notes: "📝 Заметки", m_tasks: "✓ Задачи", m_interactive: "Можно кликать!",
-        feat_title: "Всё как в «Заметках» Xiaomi — только быстрее и красивее",
-        feat_sub: "Продумано до мелочей: плавные пружинные анимации, локальное хранение, шифрование личных записей и перенос на другой ПК в один клик.",
-        f1_t: "Папки и сетка / список", f1_d: "Создавайте цветные папки, закрепляйте важные заметки сверху и переключайтесь между плиткой и списком одним кликом.",
-        f2_t: "8 стеклянных тем и форматирование", f2_d: "Жирный, курсив, заголовки, маркеры, цвета текста и фоновая палитра для каждой заметки: от графита до янтаря и лаванды.",
-        f3_t: "Интерактивные чек-листы и фото", f3_d: "Списки с вычёркиванием пунктов и вставка снимков через Ctrl+V или Drag-and-Drop. Исходные файлы никогда не меняются.",
-        f4_t: "Сейф «Скрытые» (AES-256)", f4_d: "Реальное шифрование AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций) защищает скрытые заметки и фото прямо на диске.",
-        f5_t: "Задачи и напоминания в трее", f5_d: "Дата, время и повторы (ежедневно, по будням, еженедельно, ежемесячно) с уведомлениями в системном трее Windows.",
-        f6_t: "Перенос .zip и облачная папка", f6_d: "Аналог Mi Mover / Mi Cloud без серверов: полный архив .zip, экспорт в .txt/.md/.html и зеркалирование в OneDrive, Google Drive или USB.",
-        vlog_title: "Влог обновлений", vlog_sub: "Полная история развития LumiNote — каждый выпуск с описанием, категориями и прямыми ссылками на скачивание.",
+        nav_preview: "Скриншоты", nav_features: "Возможности", nav_vlog: "Влог обновлений", nav_dl: "Скачать",
+        hero_badge: "1:1 Xiaomi Notes · Open Source MIT · Windows 10 / 11",
+        hero_title: "«Заметки» Xiaomi 1:1 для Windows — с плавностью macOS",
+        hero_sub: "LumiNote точно повторяет спокойный минимализм и логику Xiaomi Notes (MIUI / HyperOS): вкладки «Заметки | Задачи», единый янтарный акцент, светлая и тёмная темы, плавающая панель редактора, рисунки, голос, схемы и шифрованный сейф AES-256.",
+        meta_uac: "Без прав администратора (UAC)", tab_dark: "Тёмная тема", tab_light: "Светлая тема (Бумага)",
+        feat_title: "Максимально знакомо — всё на своих местах",
+        feat_sub: "Перенесена сама философия Xiaomi Notes: ничего лишнего, один янтарный акцент, быстрые пружинные анимации и полная локальная приватность.",
+        f1_t: "Чистые вкладки и папки", f1_d: "«Заметки» и «Задачи» с янтарным индикатором, выпадающее меню папок, сетка/список, закрепление и корзина.",
+        f2_t: "Светлая бумага и тёмный графит", f2_d: "Мгновенный переключатель ☀/☾ и 8 спокойных фоновых оформлений заметок с проверенным контрастом WCAG AA.",
+        f3_t: "Нижняя панель Xiaomi", f3_d: "Список, Запись с микрофона, Фото (Ctrl+V), Рисунок, всплывающий формат Aa, Карта мыслей и Фон — ровно как в телефоне.",
+        f4_t: "Сейф «Скрытые» (AES-256)", f4_d: "Шифрование AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций) для текста, фото и голосовых заметок прямо на диске.",
+        f5_t: "Задачи и напоминания", f5_d: "Круглые янтарные чекбоксы, повторы (ежедневно, по будням, еженедельно, ежемесячно) и уведомления в системном трее.",
+        f6_t: "Перенос .zip и облако", f6_d: "Аналог Mi Mover без серверов: полный архив .zip с медиа, экспорт в .txt/.md/.html и зеркалирование в облачную папку.",
+        vlog_title: "Влог обновлений", vlog_sub: "Полная история развития LumiNote — каждый выпуск с описанием, категориями и прямыми ссылками.",
         vf_all: "Все выпуски", vf_design: "Дизайн", vf_perf: "Скорость", vf_fix: "Исправления",
         latest: "Актуальная", dl_btn: "↓ Скачать", gh_btn: "Релиз на GitHub ↗",
-        tag_new: "Новое", tag_perf: "Скорость", tag_fix: "Исправлено",
-        sha_copied: "SHA-256 скопирован в буфер ✓",
-        foot_meta: "Чистая статика без трекеров · Данные приложения хранятся только на вашем ПК.",
-        search_ph: "Поиск заметок…",
-        vault_locked: "Сейф «Скрытые» зашифрован AES-256",
-        vault_hint: "В реальном приложении здесь ввод пароля и мгновенная расшифровка ваших скрытых заметок и фото."
+        tag_new: "Новое", tag_design: "Дизайн", tag_perf: "Скорость", tag_fix: "Исправлено",
+        sha_copied: "SHA-256 скопирован ✓",
+        foot_meta: "Чистая статика без трекеров · Данные приложения хранятся только на вашем ПК."
       },
       en: {
-        nav_preview: "Preview", nav_features: "Features", nav_vlog: "Devlog", nav_dl: "Download",
-        hero_badge: "Open Source · MIT · Windows 10 / 11 · Native WPF",
-        hero_title: "Familiar Notes Reimagined in Apple Dark Glass",
-        hero_sub: "LumiNote combines everything you love in Xiaomi Notes (folders, grid/list toggle, checklists, themes, private vault, reminders, and transfer) with macOS Sequoia / iOS 18 aesthetics. Zero Electron bloat.",
-        meta_uac: "No Admin / UAC Required",
-        tab_mock: "Interactive Demo", tab_shot: "Live Screenshot",
-        m_notes: "📝 Notes", m_tasks: "✓ Tasks", m_interactive: "Try clicking!",
-        feat_title: "Everything from Xiaomi Notes — faster and sleeker",
-        feat_sub: "Engineered with spring animations, crash-safe local storage, AES-256 vault encryption, and one-click PC transfer.",
-        f1_t: "Folders & Grid / List", f1_d: "Organize with colored folders, pin key notes at the top, and toggle between grid cards and compact list view.",
-        f2_t: "8 Glass Themes & Formatting", f2_d: "Bold, italic, headings, lists, text colors, and per-note background themes from obsidian graphite to warm amber.",
-        f3_t: "Checklists & Photo Paste", f3_d: "Interactive strikethrough checklists and instant photo paste via Ctrl+V or Drag-and-Drop. Originals are never modified.",
-        f4_t: "Hidden Vault (AES-256)", f4_d: "Real AES-256-CBC + HMAC-SHA256 encryption with PBKDF2 (50,000 iterations) protects private notes and photos on disk.",
-        f5_t: "Tasks & Tray Reminders", f5_d: "Dates, times, and repeat schedules (daily, weekdays, weekly, monthly) with Windows system tray notifications.",
-        f6_t: ".zip Transfer & Cloud Folder", f6_d: "Serverless Mi Mover / Mi Cloud equivalent: full .zip backup, .txt/.md/.html export, and OneDrive / Drive / USB mirror.",
-        vlog_title: "Release Devlog", vlog_sub: "Complete version history of LumiNote — every release with engineering notes, filters, and direct downloads.",
+        nav_preview: "Screenshots", nav_features: "Features", nav_vlog: "Devlog", nav_dl: "Download",
+        hero_badge: "1:1 Xiaomi Notes · Open Source MIT · Windows 10 / 11",
+        hero_title: "1:1 Xiaomi Notes for Windows — with macOS Fluidity",
+        hero_sub: "LumiNote mirrors the calm minimalism of Xiaomi Notes (MIUI / HyperOS): Notes | Tasks tabs, a single amber accent, Light Paper & Dark Graphite themes, floating bottom editor toolbar, sketches, voice memos, mind maps, and AES-256 Hidden Vault.",
+        meta_uac: "No Admin / UAC Required", tab_dark: "Dark Theme", tab_light: "Light Theme (Paper)",
+        feat_title: "Unmistakably Familiar — Everything Right Where It Belongs",
+        feat_sub: "Built around the Xiaomi Notes philosophy: zero clutter, one amber accent, snappy spring motion, and 100% local privacy.",
+        f1_t: "Clean Tabs & Folders", f1_d: "Notes & Tasks with an amber sliding indicator, folder dropdown menu, grid/list toggle, pinning, and Trash.",
+        f2_t: "Light Paper & Dark Graphite", f2_d: "Instant ☀/☾ switcher and 8 calm note paper skins checked against WCAG AA contrast.",
+        f3_t: "Xiaomi Bottom Toolbar", f3_d: "Checklist, Voice Recorder, Photo (Ctrl+V), Sketch Pad, Aa Format popover, Mind Map, and Theme — right where you expect them.",
+        f4_t: "Hidden Vault (AES-256)", f4_d: "Real AES-256-CBC + HMAC-SHA256 and PBKDF2 (50,000 iterations) encryption for text, photos, and voice memos on disk.",
+        f5_t: "Tasks & Tray Reminders", f5_d: "Circular amber checkboxes, repeat schedules (daily, weekdays, weekly, monthly), and Windows system tray alerts.",
+        f6_t: ".zip Transfer & Cloud", f6_d: "Serverless Mi Mover analog: full .zip backup archive with media, .txt/.md/.html export, and cloud folder mirroring.",
+        vlog_title: "Release Devlog", vlog_sub: "Complete version history of LumiNote — every release with notes, filters, and direct downloads.",
         vf_all: "All releases", vf_design: "Design", vf_perf: "Speed", vf_fix: "Fixes",
         latest: "Latest", dl_btn: "↓ Download", gh_btn: "GitHub Release ↗",
-        tag_new: "New", tag_perf: "Speed", tag_fix: "Fixed",
-        sha_copied: "SHA-256 copied to clipboard ✓",
-        foot_meta: "Zero-build static site with no trackers · App data stays locally on your PC.",
-        search_ph: "Search notes…",
-        vault_locked: "Hidden Vault is AES-256 Encrypted",
-        vault_hint: "In the desktop app, enter your password here to decrypt private notes and attached photos in memory."
+        tag_new: "New", tag_design: "Design", tag_perf: "Speed", tag_fix: "Fixed",
+        sha_copied: "SHA-256 copied ✓",
+        foot_meta: "Zero-build static site with no trackers · App data stays locally on your PC."
       }
     };
-
-    const THEMES = {
-      amber: { bg: "rgba(59,43,20,0.52)", bd: "rgba(255,159,10,0.5)", ac: "#FF9F0A", ed: "rgba(31,25,16,0.92)" },
-      emerald: { bg: "rgba(16,51,38,0.52)", bd: "rgba(48,209,88,0.45)", ac: "#30D158", ed: "rgba(16,31,26,0.92)" },
-      sapphire: { bg: "rgba(16,40,71,0.52)", bd: "rgba(10,132,255,0.48)", ac: "#0A84FF", ed: "rgba(16,26,41,0.92)" },
-      lavender: { bg: "rgba(45,24,69,0.52)", bd: "rgba(191,90,242,0.48)", ac: "#BF5AF2", ed: "rgba(27,19,38,0.92)" },
-      rose: { bg: "rgba(59,22,38,0.52)", bd: "rgba(255,55,95,0.45)", ac: "#FF375F", ed: "rgba(33,18,26,0.92)" }
-    };
-
-    const DEMO_NOTES = [
-      {
-        id: "n1", folder: "ideas", theme: "amber", date_ru: "12 мин назад", date_en: "12 min ago",
-        title_ru: "Запуск проекта ✨", title_en: "Product Launch Checklist ✨",
-        body_ru: "Ключевые шаги перед релизом v1.0: сохраняем чистоту тёмного стекла, проверяем шифрование сейфа и готовим перенос через .zip.",
-        body_en: "Key milestones before shipping v1.0: keep the dark glass crisp, verify vault encryption, and prepare .zip backup transfer.",
-        items: [
-          { ru: "Разложить заметки по папкам", en: "Organize notes into folders", done: true },
-          { ru: "Проверить шифрование AES-256", en: "Verify AES-256 vault encryption", done: true },
-          { ru: "Экспортировать .zip бэкап", en: "Export full .zip backup", done: false }
-        ]
-      },
-      {
-        id: "n2", folder: "shopping", theme: "emerald", date_ru: "44 мин назад", date_en: "44 min ago",
-        title_ru: "Список на выходные", title_en: "Weekend Market List",
-        body_ru: "Заехать на рынок к обеду и взять любимые зёрна кофе.",
-        body_en: "Pick up fresh ingredients and whole bean coffee for the desk.",
-        items: [
-          { ru: "Эфиопский кофе в зёрнах", en: "Whole bean Ethiopian coffee", done: true },
-          { ru: "Авокадо и хлеб на закваске", en: "Avocados & sourdough bread", done: false }
-        ]
-      },
-      {
-        id: "n3", folder: "work", theme: "sapphire", date_ru: "Сегодня, 16:50", date_en: "Today, 16:50",
-        title_ru: "План архитектуры", title_en: "Architecture Notes",
-        body_ru: "Нативный WPF / .NET 4.x собирается за пару секунд без раздутого Electron. Атомарное сохранение защищает заметки.",
-        body_en: "Native WPF / .NET 4.x compiles in 2 seconds with zero Electron bloat. Atomic saves prevent corruption.",
-        items: []
-      },
-      {
-        id: "n4", folder: "personal", theme: "lavender", date_ru: "Вчера, 19:50", date_en: "Yesterday, 19:50",
-        title_ru: "Идеи для поездки", title_en: "Autumn Kyoto Trip",
-        body_ru: "Утренняя прогулка по набережной, уютная кофейня и смотровая точка на закате.",
-        body_en: "Morning bamboo grove walk, matcha café stop, and sunset overlook.",
-        items: []
-      }
-    ];
-
-    const DEMO_TASKS = [
-      { id: "t1", ru: "Проверить SHA-256 установщика", en: "Check installer SHA-256", due_ru: "Сегодня, 22:00", due_en: "Today, 22:00", prio: "#FF453A", done: false },
-      { id: "t2", ru: "Сделать резервную копию в облако", en: "Sync backup to cloud folder", due_ru: "Завтра, 09:00 · Еженедельно", due_en: "Tomorrow, 09:00 · Weekly", prio: "#FF9F0A", done: false },
-      { id: "t3", ru: "Опубликовать релиз v1.0.0 на GitHub", en: "Publish v1.0.0 release on GitHub", due_ru: "", due_en: "", prio: "#30D158", done: true }
-    ];
 
     let lang = "ru";
+    let theme = localStorage.getItem("luminote_site_theme") || "dark";
+    let shotMode = theme;
     let manifest = FALLBACK_MANIFEST;
     let vlog = FALLBACK_VLOG;
     let activeCat = "all";
-    let mockTab = "notes";
-    let mockFolder = "all";
-    let mockView = "grid";
-    let mockSearch = "";
-    let selectedNoteId = "n1";
 
-    function fmtSize(bytes) {
-      if (!bytes) return "";
-      return lang === "ru" ? Math.round(bytes / 1024) + " КБ" : Math.round(bytes / 1024) + " KB";
+    function fmtSize(b) { return b ? Math.round(b / 1024) + (lang === "ru" ? " КБ" : " KB") : ""; }
+    function showToast(m) {
+      const t = document.getElementById("toast"); t.textContent = m; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
     }
 
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2200);
+    function updateShot() {
+      const img = document.getElementById("liveShot");
+      document.getElementById("shotDark").classList.toggle("active", shotMode === "dark");
+      document.getElementById("shotLight").classList.toggle("active", shotMode === "light");
+      img.onerror = () => { img.src = "assets/preview-app.png"; };
+      img.src = shotMode === "light" ? "assets/preview-app-light.png" : (lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png");
+    }
+
+    function applyTheme(next) {
+      theme = next === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("luminote_site_theme", theme);
+      document.getElementById("themeBtn").textContent = theme === "light" ? "☾" : "☀";
+      shotMode = theme;
+      updateShot();
     }
 
     function applyLang(next) {
       lang = next === "en" ? "en" : "ru";
       document.documentElement.lang = lang;
       localStorage.setItem("luminote_lang", lang);
-      const url = new URL(window.location);
-      url.searchParams.set("lang", lang);
-      window.history.replaceState({}, "", url);
-
+      const url = new URL(window.location); url.searchParams.set("lang", lang); window.history.replaceState({}, "", url);
       document.getElementById("langSeg").classList.toggle("is-en", lang === "en");
       document.getElementById("btnRu").classList.toggle("active", lang === "ru");
       document.getElementById("btnEn").classList.toggle("active", lang === "en");
-      document.title = lang === "ru"
-        ? "LumiNote — Заметки в стиле тёмного стекла Apple"
-        : "LumiNote — Notes Reimagined in Apple Dark Glass";
-
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const k = el.getAttribute("data-i18n");
-        if (I18N[lang][k]) el.textContent = I18N[lang][k];
-      });
-
-      const shot = document.getElementById("liveShot");
-      shot.onerror = () => { shot.src = "assets/preview-app.png"; };
-      shot.src = lang === "en" ? "assets/preview-app-en.png" : "assets/preview-app.png";
-
-      renderManifestUI();
-      renderMockup();
-      renderVlog();
+      document.title = lang === "ru" ? "LumiNote — 1:1 Заметки Xiaomi для Windows" : "LumiNote — 1:1 Xiaomi Notes for Windows";
+      document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); if (I18N[lang][k]) el.textContent = I18N[lang][k]; });
+      renderManifestUI(); updateShot(); renderVlog();
     }
 
     function renderManifestUI() {
-      const ver = manifest.version || "1.0.0";
-      document.getElementById("navVer").textContent = "v" + ver;
+      const v = manifest.version || "2.0.0";
+      document.getElementById("navVer").textContent = "v" + v;
       document.getElementById("navDownload").href = manifest.installerUrl;
       document.getElementById("heroDownload").href = manifest.installerUrl;
-      document.getElementById("heroDlText").textContent = lang === "ru"
-        ? `↓ Скачать LumiNoteSetup.exe (v${ver})`
-        : `↓ Download LumiNoteSetup.exe (v${ver})`;
+      document.getElementById("heroDlText").textContent = lang === "ru" ? `↓ Скачать LumiNoteSetup.exe (v${v})` : `↓ Download LumiNoteSetup.exe (v${v})`;
       document.getElementById("heroSize").textContent = fmtSize(manifest.installerSize);
-      const sha = manifest.installerSha256 || "";
-      document.getElementById("shaShort").textContent = sha ? sha.slice(0, 8) + "…" + sha.slice(-5) : "—";
-    }
-
-    function renderMockup() {
-      const body = document.getElementById("mockBody");
-      document.getElementById("mtNotes").classList.toggle("active", mockTab === "notes");
-      document.getElementById("mtTasks").classList.toggle("active", mockTab === "tasks");
-      body.innerHTML = "";
-
-      if (mockTab === "tasks") {
-        const wrap = document.createElement("div");
-        wrap.className = "mock-tasks";
-        DEMO_TASKS.forEach(t => {
-          const row = document.createElement("div");
-          row.className = "cl-item" + (t.done ? " done" : "");
-          row.style.cssText = "background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:11px 14px;margin-bottom:8px;";
-          const chk = document.createElement("span");
-          chk.className = "chk";
-          chk.style.borderColor = t.done ? "#30D158" : t.prio;
-          if (t.done) { chk.style.background = "#30D158"; chk.textContent = "✓"; }
-          const txt = document.createElement("div");
-          txt.innerHTML = `<div>${lang === "en" ? t.en : t.ru}</div>` +
-            ((t.due_ru || t.due_en) ? `<div style="font-size:11px;color:#FF9F0A;margin-top:2px">⏰ ${lang === "en" ? t.due_en : t.due_ru}</div>` : "");
-          row.appendChild(chk); row.appendChild(txt);
-          row.onclick = () => { t.done = !t.done; renderMockup(); };
-          wrap.appendChild(row);
-        });
-        body.appendChild(wrap);
-        return;
-      }
-
-      // Notes Split View
-      const left = document.createElement("div");
-      left.className = "mock-pane";
-
-      const search = document.createElement("input");
-      search.className = "mock-search";
-      search.placeholder = I18N[lang].search_ph;
-      search.value = mockSearch;
-      search.oninput = (e) => { mockSearch = e.target.value; renderMockup(); const s = left.querySelector("input"); if (s) { s.focus(); s.setSelectionRange(mockSearch.length, mockSearch.length); } };
-      left.appendChild(search);
-
-      const folders = document.createElement("div");
-      folders.className = "mock-folders";
-      const flist = [
-        ["all", lang === "en" ? "All" : "Все"],
-        ["ideas", lang === "en" ? "Ideas" : "Идеи"],
-        ["work", lang === "en" ? "Work" : "Работа"],
-        ["shopping", lang === "en" ? "Shopping" : "Покупки"],
-        ["hidden", lang === "en" ? "🔒 Hidden" : "🔒 Скрытые"]
-      ];
-      flist.forEach(([id, lbl]) => {
-        const b = document.createElement("button");
-        b.className = "fpill" + (mockFolder === id ? " active" : "");
-        b.textContent = lbl;
-        b.onclick = () => { mockFolder = id; renderMockup(); };
-        folders.appendChild(b);
-      });
-      left.appendChild(folders);
-
-      const bar = document.createElement("div");
-      bar.className = "mock-bar";
-      const filtered = mockFolder === "hidden" ? [] : DEMO_NOTES.filter(n => {
-        if (mockFolder !== "all" && n.folder !== mockFolder) return false;
-        if (mockSearch.trim()) {
-          const q = mockSearch.toLowerCase();
-          return (n.title_ru + " " + n.title_en + " " + n.body_ru + " " + n.body_en).toLowerCase().includes(q);
-        }
-        return true;
-      });
-      bar.innerHTML = `<span>${filtered.length} ${lang === "en" ? "notes" : "заметок"}</span>`;
-      const vb = document.createElement("div");
-      vb.className = "view-btns";
-      const bg = document.createElement("button"); bg.textContent = "▦"; bg.className = mockView === "grid" ? "active" : ""; bg.onclick = () => { mockView = "grid"; renderMockup(); };
-      const bl = document.createElement("button"); bl.textContent = "☰"; bl.className = mockView === "list" ? "active" : ""; bl.onclick = () => { mockView = "list"; renderMockup(); };
-      vb.appendChild(bg); vb.appendChild(bl); bar.appendChild(vb);
-      left.appendChild(bar);
-
-      if (mockFolder === "hidden") {
-        const lk = document.createElement("div");
-        lk.style.cssText = "padding:26px 14px;text-align:center;border:1px solid rgba(191,90,242,0.45);background:rgba(40,20,58,0.42);border-radius:14px;";
-        lk.innerHTML = `<div style="font-size:32px;margin-bottom:8px">🔐</div><div style="font-weight:600;font-size:13.5px;margin-bottom:6px">${I18N[lang].vault_locked}</div><div style="font-size:11.5px;color:rgba(255,255,255,0.6);line-height:1.45">${I18N[lang].vault_hint}</div>`;
-        left.appendChild(lk);
-      } else {
-        const cards = document.createElement("div");
-        cards.className = "mock-cards" + (mockView === "list" ? " list" : "");
-        filtered.forEach(n => {
-          const th = THEMES[n.theme];
-          const c = document.createElement("button");
-          c.className = "mcard" + (selectedNoteId === n.id ? " active" : "");
-          c.style.background = th.bg;
-          c.style.borderColor = selectedNoteId === n.id ? th.ac : th.bd;
-          const doneCnt = n.items.filter(x => x.done).length;
-          c.innerHTML = `<h4>${lang === "en" ? n.title_en : n.title_ru}</h4><p>${lang === "en" ? n.body_en : n.body_ru}</p><div class="meta"><span>${lang === "en" ? n.date_en : n.date_ru}</span>${n.items.length ? `<span style="color:${th.ac};font-weight:700">✓ ${doneCnt}/${n.items.length}</span>` : ""}</div>`;
-          c.onclick = () => { selectedNoteId = n.id; renderMockup(); };
-          cards.appendChild(c);
-        });
-        left.appendChild(cards);
-      }
-
-      const active = DEMO_NOTES.find(n => n.id === selectedNoteId) || DEMO_NOTES[0];
-      const th = THEMES[active.theme];
-      const ed = document.createElement("div");
-      ed.className = "mock-editor";
-      ed.style.background = th.ed;
-      ed.style.borderColor = th.bd;
-
-      const head = document.createElement("div");
-      head.className = "ed-head";
-      const sw = document.createElement("div");
-      sw.className = "swatches";
-      Object.keys(THEMES).forEach(k => {
-        const d = document.createElement("span");
-        d.className = "sw" + (active.theme === k ? " active" : "");
-        d.style.background = THEMES[k].ac;
-        d.onclick = () => { active.theme = k; renderMockup(); };
-        sw.appendChild(d);
-      });
-      head.appendChild(sw);
-      const pill = document.createElement("span");
-      pill.style.cssText = "font-size:11px;font-weight:600;padding:4px 11px;border-radius:8px;background:linear-gradient(135deg,#FFC542,#FF8C00);color:#1a1204;";
-      pill.textContent = lang === "en" ? "Done" : "Готово";
-      head.appendChild(pill);
-      ed.appendChild(head);
-
-      const t = document.createElement("div");
-      t.className = "ed-title"; t.textContent = lang === "en" ? active.title_en : active.title_ru;
-      const m = document.createElement("div");
-      m.className = "ed-meta"; m.textContent = (lang === "en" ? active.date_en : active.date_ru) + " · LumiNote";
-      const p = document.createElement("div");
-      p.className = "ed-text"; p.textContent = lang === "en" ? active.body_en : active.body_ru;
-      ed.appendChild(t); ed.appendChild(m); ed.appendChild(p);
-
-      if (active.items.length) {
-        active.items.forEach(it => {
-          const row = document.createElement("div");
-          row.className = "cl-item" + (it.done ? " done" : "");
-          const chk = document.createElement("span");
-          chk.className = "chk";
-          if (it.done) { chk.style.background = th.ac; chk.style.borderColor = th.ac; chk.textContent = "✓"; }
-          const tx = document.createElement("span");
-          tx.textContent = lang === "en" ? it.en : it.ru;
-          row.appendChild(chk); row.appendChild(tx);
-          row.onclick = () => { it.done = !it.done; renderMockup(); };
-          ed.appendChild(row);
-        });
-      }
-
-      body.appendChild(left);
-      body.appendChild(ed);
+      const s = manifest.installerSha256 || "";
+      document.getElementById("shaShort").textContent = s ? s.slice(0, 8) + "…" + s.slice(-5) : "—";
     }
 
     function renderVlog() {
-      const anchors = document.getElementById("vlogAnchors");
-      anchors.innerHTML = `<span style="font-size:12px;color:var(--dim);margin-right:4px">${vlog.length} ${lang === "en" ? (vlog.length === 1 ? "release" : "releases") : (vlog.length === 1 ? "версия" : "версии")}</span>`;
+      const anc = document.getElementById("vlogAnchors");
+      anc.innerHTML = `<span style="font-size:12px;color:var(--dim);margin-right:4px">${vlog.length} ${lang === "en" ? "releases" : "версии"}</span>`;
       vlog.forEach(r => {
-        const a = document.createElement("a");
-        a.className = "vpill";
-        a.href = "#rel-" + r.version.replace(/\./g, "-");
-        a.textContent = `v${r.version} · ${r.date}`;
-        anchors.appendChild(a);
+        const a = document.createElement("a"); a.className = "vpill"; a.href = "#rel-" + r.version.replace(/\./g, "-");
+        a.textContent = `v${r.version} · ${r.date}`; anc.appendChild(a);
       });
-
-      const host = document.getElementById("vlogList");
-      host.innerHTML = "";
-      const items = vlog.filter(r => activeCat === "all" || (r.categories || []).includes(activeCat));
-      items.forEach(r => {
-        const card = document.createElement("article");
-        card.className = "vlog-card";
-        card.id = "rel-" + r.version.replace(/\./g, "-");
+      const host = document.getElementById("vlogList"); host.innerHTML = "";
+      vlog.filter(r => activeCat === "all" || (r.categories || []).includes(activeCat)).forEach(r => {
+        const card = document.createElement("article"); card.className = "vlog-card"; card.id = "rel-" + r.version.replace(/\./g, "-");
         const title = lang === "en" ? (r.title_en || r.title) : r.title;
         const story = lang === "en" ? (r.story_en || r.story) : r.story;
         const hls = (r.highlights || []).map(h => {
-          const cls = h.type === "perf" ? "tag-perf" : (h.type === "fix" ? "tag-fix" : "tag-new");
-          const lbl = h.type === "perf" ? I18N[lang].tag_perf : (h.type === "fix" ? I18N[lang].tag_fix : I18N[lang].tag_new);
-          const tx = lang === "en" ? (h.text_en || h.text) : h.text;
-          return `<div class="hl-item"><span class="tag ${cls}">${lbl}</span><span>${tx}</span></div>`;
+          const isFix = h.type === "fix";
+          const lbl = isFix ? I18N[lang].tag_fix : (h.type === "perf" ? I18N[lang].tag_perf : (h.type === "design" ? I18N[lang].tag_design : I18N[lang].tag_new));
+          return `<div class="hl-item"><span class="tag ${isFix ? "tag-fix" : ""}">${lbl}</span><span>${lang === "en" ? (h.text_en || h.text) : h.text}</span></div>`;
         }).join("");
         card.innerHTML = `
-          <div class="vlog-top">
-            <div class="vlog-ver"><strong>v${r.version}</strong>${r.latest ? `<span class="badge-latest">${I18N[lang].latest}</span>` : ""}<span>— ${title}</span></div>
-            <span class="vlog-date">${r.date}</span>
-          </div>
-          <p class="vlog-story">${story}</p>
-          <div class="hl-list">${hls}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-amber btn-sm" href="${r.downloadUrl}">${I18N[lang].dl_btn} v${r.version}</a>
-            <a class="btn btn-sm" href="${r.releaseUrl}" target="_blank" rel="noopener">${I18N[lang].gh_btn}</a>
-          </div>`;
+          <div class="vlog-top"><div class="vlog-ver"><strong class="num-live">v${r.version}</strong>${r.latest ? `<span class="badge-latest">${I18N[lang].latest}</span>` : ""}<span>— ${title}</span></div><span class="vlog-date num-live">${r.date}</span></div>
+          <p class="vlog-story">${story}</p><div class="hl-list">${hls}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-amber btn-sm" href="${r.downloadUrl}">${I18N[lang].dl_btn} v${r.version}</a><a class="btn btn-sm" href="${r.releaseUrl}" target="_blank" rel="noopener">${I18N[lang].gh_btn}</a></div>`;
         host.appendChild(card);
       });
     }
 
-    // Event bindings
+    document.getElementById("themeBtn").onclick = () => applyTheme(theme === "light" ? "dark" : "light");
     document.getElementById("btnRu").onclick = () => applyLang("ru");
     document.getElementById("btnEn").onclick = () => applyLang("en");
-    document.getElementById("mtNotes").onclick = () => { mockTab = "notes"; renderMockup(); };
-    document.getElementById("mtTasks").onclick = () => { mockTab = "tasks"; renderMockup(); };
-    document.getElementById("modeMock").onclick = () => {
-      document.getElementById("modeMock").classList.add("active");
-      document.getElementById("modeShot").classList.remove("active");
-      document.getElementById("mockWrap").style.display = "block";
-      document.getElementById("shotWrap").style.display = "none";
-    };
-    document.getElementById("modeShot").onclick = () => {
-      document.getElementById("modeShot").classList.add("active");
-      document.getElementById("modeMock").classList.remove("active");
-      document.getElementById("mockWrap").style.display = "none";
-      document.getElementById("shotWrap").style.display = "block";
-    };
+    document.getElementById("shotDark").onclick = () => { shotMode = "dark"; updateShot(); };
+    document.getElementById("shotLight").onclick = () => { shotMode = "light"; updateShot(); };
     document.getElementById("shaChip").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(manifest.installerSha256 || "");
-        showToast(I18N[lang].sha_copied);
-      } catch {
-        showToast(manifest.installerSha256 || "");
-      }
+      try { await navigator.clipboard.writeText(manifest.installerSha256 || ""); showToast(I18N[lang].sha_copied); }
+      catch { showToast(manifest.installerSha256 || ""); }
     };
     document.querySelectorAll("#vlogFilters .vpill").forEach(btn => {
-      btn.onclick = () => {
-        activeCat = btn.getAttribute("data-cat");
-        document.querySelectorAll("#vlogFilters .vpill").forEach(x => x.classList.toggle("active", x === btn));
-        renderVlog();
-      };
+      btn.onclick = () => { activeCat = btn.getAttribute("data-cat"); document.querySelectorAll("#vlogFilters .vpill").forEach(x => x.classList.toggle("active", x === btn)); renderVlog(); };
     });
 
-    // Parallax orbs
     window.addEventListener("scroll", () => {
-      const y = window.scrollY || 0;
-      document.getElementById("orb1").style.transform = `translateY(${y * 0.08}px)`;
-      document.getElementById("orb2").style.transform = `translateY(${-y * 0.06}px)`;
-      document.getElementById("orb3").style.transform = `translateY(${y * 0.05}px)`;
+      document.getElementById("orb1").style.transform = `translateY(${(window.scrollY || 0) * 0.08}px)`;
     }, { passive: true });
-
-    // Scroll reveal
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach(en => { if (en.isIntersecting) en.target.classList.add("in"); });
-    }, { threshold: 0.12 });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.1 });
     document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
-    // Initial language detection + live manifest/changelog fetch
+    applyTheme(theme);
     const urlLang = new URLSearchParams(window.location.search).get("lang");
-    const savedLang = localStorage.getItem("luminote_lang");
-    applyLang(urlLang || savedLang || "ru");
+    applyLang(urlLang || localStorage.getItem("luminote_lang") || "ru");
 
     if (location.protocol.startsWith("http")) {
-      fetch("manifest.json?t=" + Date.now(), { cache: "no-store" })
-        .then(r => r.ok ? r.json() : null)
-        .then(d => { if (d && d.version) { manifest = d; renderManifestUI(); } })
-        .catch(() => {});
-      fetch("changelog.json?t=" + Date.now(), { cache: "no-store" })
-        .then(r => r.ok ? r.json() : null)
-        .then(d => { if (Array.isArray(d) && d.length) { vlog = d; renderVlog(); } })
-        .catch(() => {});
+      fetch("manifest.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.version) { manifest = d; renderManifestUI(); } }).catch(() => {});
+      fetch("changelog.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => { if (Array.isArray(d) && d.length) { vlog = d; renderVlog(); } }).catch(() => {});
     }
   </script>
 </body>

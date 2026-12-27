@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("LumiNote")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Master202p")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace LumiNoteSetup
 {
@@ -593,13 +593,11 @@ namespace LumiNoteSetup
                     BorderThickness = new Thickness(1),
                     ClipToBounds = true
                 };
-                LinearGradientBrush bg = new LinearGradientBrush(C("#10121C"), C("#0B0C12"), 45);
+                LinearGradientBrush bg = new LinearGradientBrush(C("#151518"), C("#111113"), 45);
                 root.Background = bg;
 
                 Grid g = new Grid();
-                g.Children.Add(Glow("#0A84FF", 65, 380, 380, HorizontalAlignment.Left, VerticalAlignment.Top, new Thickness(-140, -140, 0, 0)));
-                g.Children.Add(Glow("#BF5AF2", 55, 380, 380, HorizontalAlignment.Right, VerticalAlignment.Bottom, new Thickness(0, 0, -140, -140)));
-                g.Children.Add(Glow("#FF9F0A", 40, 280, 280, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -100, -60, 0)));
+                g.Children.Add(Glow("#FF9F0A", 28, 420, 420, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -140, -100, 0)));
 
                 DockPanel layout = new DockPanel();
 
@@ -657,8 +655,8 @@ namespace LumiNoteSetup
             private void RenderHeaderLangSwitch()
             {
                 _langSwitch.Children.Clear();
-                Button ru = Pill("RU", _lang == "ru" ? "#550A84FF" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
-                Button en = Pill("EN", _lang == "en" ? "#550A84FF" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
+                Button ru = Pill("RU", _lang == "ru" ? "#3BFF9F0A" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
+                Button en = Pill("EN", _lang == "en" ? "#3BFF9F0A" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
                 ru.Margin = new Thickness(0, 0, 4, 0);
                 ru.Click += delegate { _lang = "ru"; RenderHeaderLangSwitch(); if (_step != 2) RenderStep(); };
                 en.Click += delegate { _lang = "en"; RenderHeaderLangSwitch(); if (_step != 2) RenderStep(); };
@@ -725,8 +723,8 @@ namespace LumiNoteSetup
                     Padding = new Thickness(18, 22, 18, 22),
                     Cursor = Cursors.Hand,
                     BorderThickness = new Thickness(active ? 2 : 1),
-                    Background = B(active ? "#320A84FF" : "#16FFFFFF"),
-                    BorderBrush = B(active ? "#CC0A84FF" : "#24FFFFFF")
+                    Background = B(active ? "#26FF9F0A" : "#18FFFFFF"),
+                    BorderBrush = B(active ? "#AAFF9F0A" : "#22FFFFFF")
                 };
                 StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
                 sp.Children.Add(new TextBlock { Text = flag, FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
@@ -801,10 +799,10 @@ namespace LumiNoteSetup
                 StackPanel rv = new StackPanel();
                 rv.Children.Add(new TextBlock { Text = T("Предпросмотр ревизии папки", "Folder Revision Preview"), Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
                 UniformGridWrap stats = new UniformGridWrap();
-                stats.Add(MakeStatChip("↓ " + _plan.ToInstallOrUpdate.Count, T("Установится / обновится", "Install / update"), "#0A84FF"));
+                stats.Add(MakeStatChip("↓ " + _plan.ToInstallOrUpdate.Count, T("Установится / обновится", "Install / update"), "#FFAD1F"));
                 stats.Add(MakeStatChip("✓ " + _plan.UpToDate.Count, T("Уже актуально", "Already current"), "#30D158"));
-                stats.Add(MakeStatChip("🧹 " + _plan.ObsoleteToRemove.Count, T("Устаревших удалится", "Obsolete removed"), "#FF9F0A"));
-                stats.Add(MakeStatChip("🛡 " + (_plan.ProtectedFiles.Count + _plan.ProtectedSubdirs), T("Личных защищено", "Protected items"), "#BF5AF2"));
+                stats.Add(MakeStatChip("🧹 " + _plan.ObsoleteToRemove.Count, T("Устаревших удалится", "Obsolete removed"), "#A8A8B0"));
+                stats.Add(MakeStatChip("🛡 " + (_plan.ProtectedFiles.Count + _plan.ProtectedSubdirs), T("Личных защищено", "Protected items"), "#F5F5F7"));
                 rv.Children.Add(stats.Panel);
                 revCard.Child = rv;
                 sp.Children.Add(revCard);
@@ -857,7 +855,7 @@ namespace LumiNoteSetup
                 if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 14); sp.Children.Add(ico); }
                 TextBlock title = new TextBlock { Text = T("Установка LumiNote…", "Installing LumiNote…"), Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
                 TextBlock status = new TextBlock { Text = T("Проверка файлов и контрольных сумм SHA-256…", "Checking files and SHA-256 checksums…"), Foreground = B("#99FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
-                ProgressBar bar = new ProgressBar { Height = 7, Minimum = 0, Maximum = 100, Value = 10, Background = B("#24FFFFFF"), Foreground = B("#0A84FF"), BorderThickness = new Thickness(0) };
+                ProgressBar bar = new ProgressBar { Height = 7, Minimum = 0, Maximum = 100, Value = 10, Background = B("#24FFFFFF"), Foreground = B("#FF9F0A"), BorderThickness = new Thickness(0) };
                 sp.Children.Add(title);
                 sp.Children.Add(status);
                 sp.Children.Add(bar);

@@ -7,7 +7,7 @@ namespace LumiNote
     public static class AppMeta
     {
         public const string AppName = "LumiNote";
-        public const string Version = "1.1.0";
+        public const string Version = "2.0.0";
         public const string Author = "Master202p";
         public const string RepoUrl = "https://github.com/Master202p-dev/LumiNote";
         public const string SiteUrl = "https://master202p-dev.github.io/LumiNote/";
@@ -19,39 +19,55 @@ namespace LumiNote
         public string Id;
         public string NameRu;
         public string NameEn;
-        public string CardBgHex;
-        public string CardBorderHex;
+        public string DarkCardBg;
+        public string DarkEditorBg;
+        public string DarkBorder;
+        public string LightCardBg;
+        public string LightEditorBg;
+        public string LightBorder;
         public string AccentHex;
-        public string EditorTintHex;
         public string SwatchHex;
 
         public string DisplayName { get { return Loc.T(NameRu, NameEn); } }
-
-        public Color ToColor(string hex)
-        {
-            return (Color)ColorConverter.ConvertFromString(hex);
-        }
-
-        public SolidColorBrush Brush(string hex)
-        {
-            SolidColorBrush b = new SolidColorBrush(ToColor(hex));
-            b.Freeze();
-            return b;
-        }
     }
 
     public static class NoteThemes
     {
+        // Calm, authentic Xiaomi Notes paper skins (Light + Dark) — single amber hierarchy, zero neon boxes!
         public static readonly ThemeInfo[] All = new ThemeInfo[]
         {
-            new ThemeInfo { Id = "graphite", NameRu = "Графит", NameEn = "Graphite", CardBgHex = "#241E2230", CardBorderHex = "#2AFFFFFF", AccentHex = "#0A84FF", EditorTintHex = "#141620", SwatchHex = "#3A3F54" },
-            new ThemeInfo { Id = "amber", NameRu = "Янтарь", NameEn = "Amber", CardBgHex = "#2B3B2B14", CardBorderHex = "#52FF9F0A", AccentHex = "#FF9F0A", EditorTintHex = "#1F1910", SwatchHex = "#FF9F0A" },
-            new ThemeInfo { Id = "sapphire", NameRu = "Сапфир", NameEn = "Sapphire", CardBgHex = "#2B102847", CardBorderHex = "#520A84FF", AccentHex = "#0A84FF", EditorTintHex = "#101A29", SwatchHex = "#0A84FF" },
-            new ThemeInfo { Id = "lavender", NameRu = "Лаванда", NameEn = "Lavender", CardBgHex = "#2B2D1845", CardBorderHex = "#52BF5AF2", AccentHex = "#BF5AF2", EditorTintHex = "#1B1326", SwatchHex = "#BF5AF2" },
-            new ThemeInfo { Id = "emerald", NameRu = "Изумруд", NameEn = "Emerald", CardBgHex = "#2B103326", CardBorderHex = "#5230D158", AccentHex = "#30D158", EditorTintHex = "#101F1A", SwatchHex = "#30D158" },
-            new ThemeInfo { Id = "rose", NameRu = "Роза", NameEn = "Rose", CardBgHex = "#2B3B1626", CardBorderHex = "#52FF375F", AccentHex = "#FF375F", EditorTintHex = "#21121A", SwatchHex = "#FF375F" },
-            new ThemeInfo { Id = "sunset", NameRu = "Закат", NameEn = "Sunset", CardBgHex = "#2B3E1F14", CardBorderHex = "#52FF6961", AccentHex = "#FF6961", EditorTintHex = "#221512", SwatchHex = "#FF6961" },
-            new ThemeInfo { Id = "sage", NameRu = "Шалфей", NameEn = "Sage", CardBgHex = "#2B1A3336", CardBorderHex = "#5264D2FF", AccentHex = "#64D2FF", EditorTintHex = "#121E21", SwatchHex = "#64D2FF" }
+            new ThemeInfo { Id = "default",  NameRu = "Стандарт", NameEn = "Default",
+                DarkCardBg = "#1C1C1F", DarkEditorBg = "#161618", DarkBorder = "#1EFFFFFF",
+                LightCardBg = "#FFFFFF", LightEditorBg = "#FFFFFF", LightBorder = "#14000000",
+                AccentHex = "#FF9F0A", SwatchHex = "#8E8E93" },
+            new ThemeInfo { Id = "cream",    NameRu = "Бумага",   NameEn = "Paper",
+                DarkCardBg = "#24211A", DarkEditorBg = "#1D1B15", DarkBorder = "#2BFFE4A8",
+                LightCardBg = "#FFFBF0", LightEditorBg = "#FFFDF7", LightBorder = "#24C9A44C",
+                AccentHex = "#FF9F0A", SwatchHex = "#F5DFAD" },
+            new ThemeInfo { Id = "amber",    NameRu = "Янтарь",   NameEn = "Amber",
+                DarkCardBg = "#2A2115", DarkEditorBg = "#211A11", DarkBorder = "#3BFF9F0A",
+                LightCardBg = "#FFF3DC", LightEditorBg = "#FFF8EB", LightBorder = "#2EFF9F0A",
+                AccentHex = "#FF9F0A", SwatchHex = "#FFB84D" },
+            new ThemeInfo { Id = "mint",     NameRu = "Мята",     NameEn = "Mint",
+                DarkCardBg = "#182420", DarkEditorBg = "#141D1A", DarkBorder = "#2B7BD6AA",
+                LightCardBg = "#EEF8F3", LightEditorBg = "#F5FBF8", LightBorder = "#2246A678",
+                AccentHex = "#30B87A", SwatchHex = "#A7DFC4" },
+            new ThemeInfo { Id = "sky",      NameRu = "Небо",     NameEn = "Sky",
+                DarkCardBg = "#182029", DarkEditorBg = "#131921", DarkBorder = "#2B7BB4FF",
+                LightCardBg = "#EEF5FE", LightEditorBg = "#F5F9FF", LightBorder = "#224B89E0",
+                AccentHex = "#3B82F6", SwatchHex = "#A8C9F8" },
+            new ThemeInfo { Id = "lavender", NameRu = "Лаванда",  NameEn = "Lavender",
+                DarkCardBg = "#211C28", DarkEditorBg = "#1A1620", DarkBorder = "#2BC49AF2",
+                LightCardBg = "#F5F0FC", LightEditorBg = "#F9F6FE", LightBorder = "#228E5FD6",
+                AccentHex = "#A870E8", SwatchHex = "#CDB4F0" },
+            new ThemeInfo { Id = "rose",     NameRu = "Персик",   NameEn = "Blush",
+                DarkCardBg = "#291C1F", DarkEditorBg = "#201618", DarkBorder = "#2BFF9AAA",
+                LightCardBg = "#FEF1F3", LightEditorBg = "#FFF7F8", LightBorder = "#22D96B7F",
+                AccentHex = "#E86C82", SwatchHex = "#F5B8C3" },
+            new ThemeInfo { Id = "graphite", NameRu = "Сланец",   NameEn = "Slate",
+                DarkCardBg = "#1E2024", DarkEditorBg = "#17181B", DarkBorder = "#24FFFFFF",
+                LightCardBg = "#F0F2F5", LightEditorBg = "#F7F8FA", LightBorder = "#1C000000",
+                AccentHex = "#FF9F0A", SwatchHex = "#C2C8D1" }
         };
 
         public static ThemeInfo Get(string id)
@@ -62,6 +78,10 @@ namespace LumiNote
                 {
                     if (All[i].Id == id) return All[i];
                 }
+                if (id == "sapphire") return All[4];
+                if (id == "emerald") return All[3];
+                if (id == "sage") return All[3];
+                if (id == "sunset") return All[6];
             }
             return All[0];
         }
@@ -301,6 +321,7 @@ namespace LumiNote
     public class AppSettings
     {
         public string lang { get; set; }
+        public string theme { get; set; } // dark | light
         public string viewMode { get; set; } // grid | list
         public bool topMost { get; set; }
         public bool minimizeToTray { get; set; }
@@ -315,6 +336,7 @@ namespace LumiNote
         public AppSettings()
         {
             lang = "ru";
+            theme = "dark";
             viewMode = "grid";
             topMost = false;
             minimizeToTray = true;

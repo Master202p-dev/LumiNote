@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "1.1.0",
+    [string]$Version = "2.0.0",
     [switch]$RegenIcons
 )
 
@@ -83,18 +83,16 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Крупнее и удобнее: увеличены все панели, шрифты, кнопки, чек-листы, карточки и док; исправлено обрезание переключателей в LumiNoteSetup.exe",
-        "Добавлены фирменные функции Xiaomi Notes: Рисунок / Набросок (перо, маркер, ластик), Голосовые заметки (запись с микрофона и шифрование в сейфе), Карты мыслей (схемы), Шаблоны и #Теги",
-        "Подсказки (placeholder) в заголовке, тексте и пунктах чек-листа — сразу видно, куда писать в новой заметке",
-        "Расширена панель форматирования: Undo/Redo, A−/A+, цитата, код, разделитель, выравнивание и тёмные стеклянные ToolTip / ContextMenu",
-        "Дублирование заметок и более просторный мастер-установщик 656×590 с фиксированным футером (ничего не перекрывается при 125–150% DPI)"
+        "Переработка 1:1 под Xiaomi Notes (MIUI / HyperOS) по гайду анимаций macOS и цветовой иерархии: единый янтарный акцент #FF9F0A вместо радуги, чистая светлая тема (бумага) и спокойная тёмная тема с мгновенным переключателем ☀/☾",
+        "Классический интерфейс редактора Xiaomi: чистый лист без нагромождения кнопок сверху и фирменная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
+        "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации (from=null), табличные цифры, верхний блик стекла и поддержка уменьшения движения",
+        "Учёт всех 7 проверок качества: контрастность WCAG AA проверена скриптом, логирование ошибок без пустых catch, 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
     )
     notes_en = @(
-        "Bigger, clearer UI everywhere: enlarged toolbars, buttons, fonts, checklists, note cards, and dock; fixed toggle clipping in LumiNoteSetup.exe",
-        "Added signature Xiaomi Notes superpowers: Sketch / Drawing pad, Voice Memos (built-in mic recorder, vault-encrypted), Mind Maps, Templates, and #Tags",
-        "Clear inline placeholders for empty note titles, body text, and checklist items",
-        "Expanded formatting toolbar: Undo/Redo, A−/A+, quote, code, divider, alignment, plus dark glass ToolTip and ContextMenu styles",
-        "Note duplication and spacious 656×590 installer layout with a non-overlapping footer bar safe at 125–150% DPI scaling"
+        "1:1 Xiaomi Notes (MIUI / HyperOS) redesign guided by macOS motion & color hierarchy: single amber accent #FF9F0A, authentic Light Paper & calm Dark themes with live ☀/☾ toggle",
+        "Signature minimalist Xiaomi editor: clean paper canvas and floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with spring popovers",
+        "Authentic macOS traffic lights (hover glyphs, muted when inactive), interruptible spring animations, tabular numerals, specular top rims, and reduced-motion support",
+        "WCAG AA contrast verified via script, centralized error logging, and 3 real screenshots (RU Dark, EN Dark, Light Paper)"
     )
     files = @(
         [ordered]@{
