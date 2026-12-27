@@ -2,13 +2,22 @@
 
 # LumiNote Changelog
 
+## [2.1.0] — 2026-12-27
+
+### 144+ FPS Spring Follow Physics, Glass Circles & Editorial Devlog
+- **New:** right-aligned vector **Glass Circles** window controls (`28×28 px`, SVG/Path) across all windows (main app, dialogs, installer) with colored hover glow and inactive window dimming.
+- **New:** concentric 28 px neutral-glass **`RU | EN`** segmented switch (`9/7 px` radii) in the installer header synced two-way with Step 1 language cards. In the main app, language selection moved into **Settings** with automatic OS culture detection on first launch.
+- **Improved:** lifted the 60 FPS ceiling (native display refresh `≥ 144 Hz`), added `SmoothWindowPhysics.cs` with damped **Spring Follow** dragging (`1/240 s` substep, `0%` idle CPU), plus smooth open, minimize, close, and `WorkArea` maximize transitions.
+- **Improved:** every button across the app, installer, and website now uses a 5-phase spring lifecycle (`Specular Rim`, hover glow, `scale 0.955 / 0.90` press, spring release, focus ring) with cursor-tracking **Pointer Spotlight**.
+- **Fixed:** rebuilt the website with a 2-column hero (interactive demo + live screenshots), animated updater folder revision preview, and a clean Master-Detail editorial devlog showing one selected release at a time.
+
 ## [2.0.0] — 2026-12-27
 
-### Minimalist Redesign & macOS Motion Overhaul
+### Minimalist Redesign, Light/Dark Themes & Floating Toolbar
 - **Calm minimalist UI:** single amber accent (`#FF9F0A`), clean `Notes | Tasks` tabs with a sliding amber underline, folder dropdown header, calm paper cards (8 subtle skins), and a round amber `+` action button.
 - **Signature floating bottom editor toolbar:** clean distraction-free paper canvas + compact bottom bar (`Checklist`, `Voice`, `Photo`, `Sketch`, `Aa Format`, `Map`, `Theme`) with spring popovers.
 - **Light Paper & Dark Graphite themes:** live `☀ / ☾` switcher in the header (persisted in `settings.json`), WCAG AA contrast verified by script.
-- **macOS motion polish:** interruptible spring curves (`from = null`), asymmetric open/close timing, staggered card reveals, top-sliding HUD toast, **authentic macOS traffic lights** (hover glyphs, muted when inactive), specular top rims, tabular numerals, and Reduced Motion support.
+- **Fluid motion:** interruptible spring curves (`from = null`), asymmetric open/close timing, staggered card reveals, top-sliding HUD toast, specular top rims, tabular numerals, and Reduced Motion support.
 - **Reliability:** centralized error logging (`%APPDATA%\LumiNote\error.log`), calm single-amber `LumiNoteSetup.exe`, and live window launch verification.
 
 ## [1.1.0] — 2026-12-27
@@ -16,17 +25,17 @@
 ### Fixed & Improved
 - Fixed toggle clipping in `LumiNoteSetup.exe` (spacious `680×668` layout with a fixed non-overlapping footer bar and slim dark scrollbar). Enlarged all modal dialogs.
 - Scaled up the entire UI for much better legibility and click comfort: header, buttons, typography, note cards, folder pills, checklists (`24 px`), bottom dock, and `+` FAB (`56×56 px`).
-- Replaced bright default white system `ToolTip` and `ContextMenu` styling with Apple dark glass.
+- Replaced bright default white system `ToolTip` and `ContextMenu` styling with LumiNote dark glass.
 - Added visible inline placeholders for empty note titles, body text, and checklist items.
 
 ### Added
-- Labeled superpowers toolbar inside every note: **Checklist**, **Photo**, **🎨 Sketch Pad** (pen, highlighter, eraser, colors, widths, Undo), **🎙 Voice Memos** (built-in Windows MCI recorder with `.wav.enc` vault encryption), **🧠 Mind Map Outline**, **📑 Templates (6 presets)**, and **#Tags**.
-- Expanded formatting toolbar: `Undo / Redo`, `A− / A+`, quote snippet, code snippet, horizontal divider, and note duplication (`⧉`).
+- Labeled toolbar inside every note: **Checklist**, **Photo**, **Sketch Pad** (pen, highlighter, eraser, colors, widths, Undo), **Voice Memos** (built-in Windows MCI recorder with `.wav.enc` vault encryption), **Mind Map Outline**, **Templates (6 presets)**, and **#Tags**.
+- Expanded formatting toolbar: `Undo / Redo`, `A− / A+`, quote snippet, code snippet, divider, and note duplication (`⧉`).
 
 ## [1.0.0] — 2026-12-26
 
 ### Added
-- Initial public release of **LumiNote** — a native Windows notes app styled in Apple dark glass (macOS Sequoia / iOS 18).
+- Initial public release of **LumiNote** — a native Windows notes app styled in dark glass.
 - Clean workflow: `Notes` / `Tasks` segmented tabs, colored folders, `grid / list` view toggle, pinning, Trash with restore, and multi-select batch bar.
 - Rich editor (`B / I / U / S / H1 / H2 / T`, lists, text colors), interactive checklists, photo attachments (`Ctrl+V`, Drag-and-Drop, lightbox preview), and **8 glass note themes**.
 - Private **Hidden Vault**: password protection (`PBKDF2`, 50,000 iterations) and real **AES-256-CBC + HMAC-SHA256** encryption for notes and attached photos (`.enc`), with auto-lock on minimize.

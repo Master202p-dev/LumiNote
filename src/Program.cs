@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Windows;
@@ -14,6 +15,7 @@ namespace LumiNote
         public static int Main(string[] args)
         {
             Win32Helper.EnableTls12();
+            SmoothWindowPhysics.UnlockHighRefreshRate();
 
             string langArg = null;
             string themeArg = null;
@@ -62,7 +64,14 @@ namespace LumiNote
             try
             {
                 StorageService storage = new StorageService(demoMode);
+                bool hasSettingsFile = !demoMode && File.Exists(storage.SettingsPath);
                 AppSettings settings = demoMode ? new AppSettings() : storage.LoadSettings();
+
+                if (!hasSettingsFile && !demoMode && string.IsNullOrEmpty(langArg))
+                {
+                    string uiLang = CultureInfo.CurrentUICulture != null ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "ru";
+                    settings.lang = string.Equals(uiLang, "ru", StringComparison.OrdinalIgnoreCase) ? "ru" : "en";
+                }
 
                 if (!string.IsNullOrEmpty(langArg))
                 {

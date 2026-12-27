@@ -425,10 +425,18 @@ namespace LumiNote
                     Margin = new Thickness(0, 0, 10, 10),
                     Cursor = Cursors.Hand
                 };
+                Grid cardGrid = new Grid { ClipToBounds = true };
+                Border spot = new Border { CornerRadius = new CornerRadius(13), Opacity = 0, IsHitTestVisible = false };
                 StackPanel sp = new StackPanel();
                 sp.Children.Add(new TextBlock { Text = cap.Icon + "  " + Loc.T(cap.NameRu, cap.NameEn), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 15, FontWeight = FontWeights.SemiBold });
                 sp.Children.Add(new TextBlock { Text = Loc.T(cap.DescRu, cap.DescEn), Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
-                card.Child = sp;
+                cardGrid.Children.Add(spot);
+                cardGrid.Children.Add(sp);
+                card.Child = cardGrid;
+                card.RenderTransformOrigin = new Point(0.5, 0.5);
+                card.RenderTransform = new ScaleTransform(1.0, 1.0);
+                UiTheme.AttachPointerSpotlight(spot, card, 0.72);
+                UiTheme.AttachSpringPress(card, 0.985);
                 card.MouseEnter += delegate { card.BorderBrush = UiTheme.B(UiTheme.AccentAmber); };
                 card.MouseLeave += delegate { card.BorderBrush = UiTheme.B(UiTheme.IsLight ? th.LightBorder : th.DarkBorder); };
                 card.MouseLeftButtonDown += delegate { SelectedTemplate = cap; DialogResult = true; Close(); };

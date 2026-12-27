@@ -2,12 +2,12 @@
 
 # LumiNote
 
-**Быстрые, чистые и удобные заметки для Windows — с плавностью macOS, светлой («Бумага») и тёмной темами.**
+**Быстрые, чистые и удобные заметки для Windows — с пружинной физикой 144+ FPS, светлой («Бумага») и тёмной темами.**
 
-Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~418 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
+Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~470 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
 
 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/LumiNote/  
-⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.0.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **История изменений:** [CHANGELOG.md](CHANGELOG.md)
 
 ![LumiNote Screenshot RU](docs/assets/preview-app.png)
@@ -37,8 +37,8 @@
   - импорт `.txt` / `.md` файлов;
   - выбор папки облачного диска (OneDrive, Google Drive, Яндекс.Диск, Dropbox, USB) для автоматического зеркалирования снимка.
 - **Полная двуязычность (RU + EN):**
-  - выбор языка на первом экране установщика `LumiNoteSetup.exe`;
-  - живой переключатель **`RU | EN`** прямо в шапке приложения (перевод 100% интерфейса без перезапуска).
+  - крупные карточки выбора языка на шаге 1 и концентрический стеклянный переключатель **`RU | EN`** в шапке установщика `LumiNoteSetup.exe`;
+  - автоопределение языка системы при первом запуске и переключатель **`Русский | English`** в окне **Настроек** главного приложения.
 - **Умный установщик и апдейтер:**
   - проверка **SHA-256**, работа онлайн (TLS 1.2) и офлайн;
   - защита всех личных файлов, медиа и подпапок при обновлении;
@@ -60,7 +60,7 @@
 Сборка не требует Visual Studio, Node.js или NuGet — используется встроенный компилятор `csc.exe` из .NET Framework 4.x:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "1.0.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "2.1.0"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test-updater.ps1
 ```
 

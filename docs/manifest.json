@@ -1,30 +1,30 @@
 {
     "app":  "LumiNote",
-    "version":  "2.0.0",
+    "version":  "2.1.0",
     "released":  "2026-12-27",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
-    "installerSize":  727552,
-    "installerSha256":  "c70202fa27eb8a9e0bd099dc852a3fa4c889e65e65bb63f1cae6b428d43ad95f",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe",
+    "installerSize":  768000,
+    "installerSha256":  "dbf2a3dcd1b246b54cfa8d73c18d2be6310eb703c622ff25d3903129b2ed196a",
     "notes":  [
-                  "Полное обновление дизайна: минималистичный интерфейс с единым янтарным акцентом #FF9F0A, светлая тема («Бумага») и спокойная тёмная тема с мгновенным переключателем ☀/☾",
-                  "Новый чистый редактор: максимум пространства для текста и удобная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
-                  "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации, табличные цифры, верхний блик стекла и поддержка уменьшения движения",
-                  "Проверка контрастности WCAG AA, централизованное логирование ошибок и 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
+                  "Снят лимит 60 FPS (≥ 144 Гц) и добавлен модуль SmoothWindowPhysics с физикой Spring Follow (субшаг 1/240 с, 0% CPU в покое) и плавным разворотом по WorkArea",
+                  "Векторные кнопки управления окном Glass Circles (28×28 px, SVG/Path) справа во всех окнах: главном приложении, диалогах и установщике",
+                  "Концентрический стеклянный переключатель RU | EN (28 px, радиус 9/7 px) в шапке установщика с синхронизацией карточек шага 1; в главном окне язык перенесён в Настройки с автоопределением языка системы",
+                  "5-фазный пружинный отклик всех кнопок с эффектом Pointer Spotlight и обновлённый сайт с интерактивным демо и редакционным влогом"
               ],
     "notes_en":  [
-                     "Major design overhaul: calm minimalist interface with a single amber accent (#FF9F0A), Light Paper \u0026 Dark Graphite themes with a live ☀/☾ toggle",
-                     "Clean distraction-free editor: spacious paper canvas with a floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) and spring popovers",
-                     "Authentic macOS traffic lights (hover glyphs, muted when inactive), interruptible spring animations, tabular numerals, specular top rims, and reduced-motion support",
-                     "WCAG AA contrast verified via script, centralized error logging, and 3 real screenshots (RU Dark, EN Dark, Light Paper)"
+                     "Lifted the 60 FPS cap (≥ 144 Hz) and added SmoothWindowPhysics with Spring Follow dragging (1/240 s substep, 0% idle CPU) and smooth WorkArea maximize transitions",
+                     "Right-aligned vector Glass Circles window controls (28×28 px) across the main app, dialogs, and installer with colored hover glow and inactive dimming",
+                     "Concentric 28 px neutral-glass RU | EN segment (9/7 px radii) in the installer header synced with Step 1 cards; main app language selection moved into Settings with OS culture auto-detection",
+                     "5-phase spring button feedback with cursor-tracking Pointer Spotlight plus a rebuilt website featuring an interactive demo and editorial devlog"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "e7b6a3484e270d4b5f77d3b4d3544c606effbb6b7ffcc565b8b3894ad16a7a4d",
-                      "size":  460288,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNote.exe",
+                      "sha256":  "12e2282ef92dcd6412e6d14732ff66a3117a174cbf0af0c1860c4c4cad70b0b2",
+                      "size":  479232,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNote.exe",
                       "required":  true
                   }
               ],

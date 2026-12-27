@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "2.0.0",
+    [string]$Version = "2.1.0",
     [string]$RepoName = "LumiNote",
     [switch]$SkipBuild,
     [switch]$SkipTests
@@ -65,6 +65,7 @@ $whitelist = @(
     "src/Models.cs",
     "src/CryptoVault.cs",
     "src/Win32Helper.cs",
+    "src/SmoothWindowPhysics.cs",
     "src/Storage.cs",
     "src/Dialogs.cs",
     "src/RichFeatures.cs",
@@ -96,7 +97,7 @@ if (!$repoExists) {
     Write-Host "Creating public repository $owner/$RepoName..." -ForegroundColor Cyan
     $null = Invoke-GhJson -Method "POST" -Endpoint "user/repos" -BodyObj ([ordered]@{
         name = $RepoName
-        description = "LumiNote — Apple dark glass notes, checklists, reminders & AES-256 private vault for Windows"
+        description = "LumiNote — Clean native glass notes, checklists, reminders & AES-256 private vault for Windows"
         homepage = "https://master202p-dev.github.io/$RepoName/"
         private = $false
         auto_init = $true
@@ -137,7 +138,7 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
 $parents = New-Object System.Collections.ArrayList
 $null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
-    message = "Release v${Version}: LumiNote (Apple dark glass notes for Windows, RU+EN)"
+    message = "Release v${Version}: LumiNote (144+ FPS glass notes for Windows, RU+EN)"
     tree = $treeResp.sha
     parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
@@ -169,12 +170,12 @@ $notesTmp = [System.IO.Path]::GetTempFileName()
 $bilingualNotes = @'
 ### Русский
 
-**LumiNote v__VER__** — быстрые и чистые заметки для Windows с единым янтарным акцентом, светлой («Бумага») и тёмной темами и плавными анимациями в стиле macOS.
+**LumiNote v__VER__** — быстрые и чистые заметки для Windows с единым янтарным акцентом, светлой («Бумага») и тёмной темами, физикой Spring Follow 144+ FPS и стеклянными кнопками Glass Circles.
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
-- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~450 КБ), `LumiNoteSetup.exe` (~711 КБ), без прав администратора (UAC)
-- ✨ **Новое в v2.0.0:** новый минималистичный дизайн (единый янтарный акцент, плавающая нижняя панель редактора, 8 спокойных бумажных тем), светлая и тёмная темы (`☀/☾`), настоящие кнопки-светофор macOS, прерываемые пружины и Reduced Motion
+- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~470 КБ), `LumiNoteSetup.exe` (~725 КБ), без прав администратора (UAC)
+- ✨ **Новое в v__VER__:** снят лимит 60 FPS (≥ 144 Гц), физика перетаскивания Spring Follow (субшаг 1/240 с, 0% CPU в покое), векторные кнопки Glass Circles (28×28 px) справа во всех окнах, концентрический сегмент RU | EN в шапке установщика (перенос выбора языка главного окна в Настройки с автоопределением языка системы), 5-фазный пружинный отклик кнопок с Pointer Spotlight и редакционный влог обновлений на сайте
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
 - 📦 **Перенос и бэкап:** полный `.zip`-архив, экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
@@ -183,12 +184,12 @@ $bilingualNotes = @'
 
 ### English
 
-**LumiNote v__VER__** — clean, fast native notes app for Windows with a single amber accent, Light Paper & Dark Graphite themes, and fluid macOS-style motion.
+**LumiNote v__VER__** — clean, fast native notes app for Windows with a single amber accent, Light Paper & Dark Graphite themes, 144+ FPS Spring Follow physics, and vector Glass Circles window controls.
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
-- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~450 KB), `LumiNoteSetup.exe` (~711 KB), zero UAC required
-- ✨ **New in v2.0.0:** minimalist redesign (single amber accent, floating bottom editor toolbar, 8 calm paper skins), Light Paper & Dark Graphite themes (`☀/☾`), authentic macOS traffic lights, interruptible springs & Reduced Motion support
+- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~470 KB), `LumiNoteSetup.exe` (~725 KB), zero UAC required
+- ✨ **New in v__VER__:** lifted 60 FPS cap (≥ 144 Hz), damped Spring Follow dragging (1/240 s substep, 0% idle CPU), right-aligned vector Glass Circles (28×28 px) across all windows, concentric 28 px glass RU | EN segment in the installer header (language switcher moved into Settings in the main app with OS culture auto-detection), 5-phase spring button feedback with Pointer Spotlight, and a clean editorial devlog on the website
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
 - 📦 **Transfer & backup:** full `.zip` archive, `.txt` / `.md` / `.html` export, and cloud sync folder mirror
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer

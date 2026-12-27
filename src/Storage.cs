@@ -231,7 +231,7 @@ namespace LumiNote
                 Tags = new List<string> { english ? "launch" : "запуск", english ? "notes" : "заметки" },
                 MindMap = new List<MindMapNode>
                 {
-                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote 2.0" : "LumiNote 2.0", ColorHex = "#FF9F0A" },
+                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote 2.1" : "LumiNote 2.1", ColorHex = "#FF9F0A" },
                     new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Light & Dark Themes" : "Светлая и тёмная темы", ColorHex = "#FF9F0A" },
                     new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Sketch & Voice Notes" : "Рисунки и голос", ColorHex = "#FF9F0A" }
                 },
@@ -790,7 +790,7 @@ namespace LumiNote
                 list.AppendLine("</ul>");
             }
             return "<!doctype html><html lang=\"" + Loc.CurrentLang + "\"><head><meta charset=\"utf-8\"/><title>" + title + "</title>"
-                + "<style>body{margin:0;padding:48px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0b0c12;color:#f5f5f7}"
+                + "<style>body{margin:0;padding:48px 20px;font-family:system-ui,'Segoe UI Variable Text','Segoe UI',sans-serif;background:#0b0c12;color:#f5f5f7}"
                 + ".card{max-width:740px;margin:0 auto;padding:36px 40px;border-radius:24px;background:" + theme.DarkEditorBg + ";border:1px solid rgba(255,255,255,.12);box-shadow:0 28px 80px rgba(0,0,0,.55)}"
                 + "h1{margin:0 0 10px;font-size:28px;color:#fff}.meta{font-size:13px;color:rgba(255,255,255,.55);margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}"
                 + ".body{line-height:1.7;font-size:15.5px;color:rgba(255,255,255,.88)}.cl{list-style:none;padding:0;margin:24px 0 0}"

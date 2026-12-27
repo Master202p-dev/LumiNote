@@ -55,6 +55,11 @@ namespace LumiNote
         private System.Windows.Forms.NotifyIcon _trayIcon;
 
         // Layout hosts
+        private SmoothWindowPhysics _physics;
+        private bool _isMaximized = false;
+        private Rect _restoreBounds;
+        private bool _wasMinimized = false;
+        private bool _closingAnimated = false;
         private Grid _outerGrid;
         private Border _rootBorder;
         private DockPanel _mainLayout;
@@ -155,17 +160,26 @@ namespace LumiNote
             {
                 Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
                 RefreshAll();
-                UiTheme.AnimateFadeSlide(_contentArea, 12, 260);
+                SmoothWindowPhysics.PlayOpen(_rootBorder, _demoMode);
+                if (!_demoMode) UiTheme.AnimateFadeSlide(_contentArea, 12, 260);
             };
             StateChanged += delegate
             {
-                if (WindowState == WindowState.Minimized && _settings.autoLockVault && _vaultUnlocked)
-                    LockVault(false);
-                UpdateMaximizedMargin();
+                if (WindowState == WindowState.Minimized)
+                {
+                    _wasMinimized = true;
+                    if (_settings.autoLockVault && _vaultUnlocked)
+                        LockVault(false);
+                }
+                else if (WindowState == WindowState.Normal && _wasMinimized)
+                {
+                    _wasMinimized = false;
+                    SmoothWindowPhysics.PlayRestoreFromMinimize(_rootBorder);
+                }
             };
             SizeChanged += delegate
             {
-                if (!_demoMode && WindowState == WindowState.Normal)
+                if (!_demoMode && !_isMaximized && WindowState == WindowState.Normal)
                 {
                     _settings.windowWidth = ActualWidth;
                     _settings.windowHeight = ActualHeight;
@@ -176,18 +190,51 @@ namespace LumiNote
             Drop += OnWindowDrop;
         }
 
-        private void UpdateMaximizedMargin()
+        private void ToggleMaximizeWorkArea()
         {
-            if (WindowState == WindowState.Maximized)
+            if (_physics == null) return;
+            Rect work = SystemParameters.WorkArea;
+            if (!_isMaximized)
             {
+                _restoreBounds = new Rect(Left, Top, ActualWidth > 0 ? ActualWidth : Width, ActualHeight > 0 ? ActualHeight : Height);
+                _isMaximized = true;
                 _rootBorder.CornerRadius = new CornerRadius(0);
-                _rootBorder.Margin = new Thickness(6);
+                _rootBorder.BorderThickness = new Thickness(0);
+                _physics.AnimateBoundsTo(work);
             }
             else
             {
+                _isMaximized = false;
                 _rootBorder.CornerRadius = new CornerRadius(16);
-                _rootBorder.Margin = new Thickness(0);
+                _rootBorder.BorderThickness = new Thickness(1);
+                if (_restoreBounds.Width >= MinWidth && _restoreBounds.Height >= MinHeight)
+                    _physics.AnimateBoundsTo(_restoreBounds);
             }
+        }
+
+        private void MinimizeSmooth()
+        {
+            _wasMinimized = true;
+            SmoothWindowPhysics.PlayMinimize(this, _rootBorder);
+        }
+
+        private void RequestCloseSmooth()
+        {
+            if (_closingAnimated) return;
+            FlushActiveNoteIfDirty();
+            if (!_demoMode && !_isExiting && _settings.minimizeToTray && _trayIcon != null)
+            {
+                _closingAnimated = true;
+                SmoothWindowPhysics.PlayClose(_rootBorder, delegate
+                {
+                    _closingAnimated = false;
+                    Hide();
+                    if (_settings.autoLockVault && _vaultUnlocked) LockVault(false);
+                });
+                return;
+            }
+            _closingAnimated = true;
+            SmoothWindowPhysics.PlayClose(_rootBorder, delegate { Close(); });
         }
 
         private void BuildShell()
@@ -200,6 +247,7 @@ namespace LumiNote
                 CornerRadius = new CornerRadius(16),
                 ClipToBounds = true
             };
+            SmoothWindowPhysics.EnsureLifecycleTransforms(_rootBorder);
 
             _outerGrid = new Grid();
             _mainLayout = new DockPanel();
@@ -257,7 +305,7 @@ namespace LumiNote
             _headerBar = new Border
             {
                 Height = 56,
-                Padding = new Thickness(18, 0, 16, 0),
+                Padding = new Thickness(18, 0, 12, 0),
                 Background = UiTheme.B(UiTheme.IsLight ? "#F7F7F9" : "#151518"),
                 BorderBrush = UiTheme.B(UiTheme.Divider),
                 BorderThickness = new Thickness(0, 0, 0, 1)
@@ -266,27 +314,34 @@ namespace LumiNote
             {
                 if (e.ClickCount == 2)
                 {
-                    WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-                    return;
+                    ToggleMaximizeWorkArea();
+                    e.Handled = true;
                 }
-                if (e.ButtonState == MouseButtonState.Pressed) { try { DragMove(); } catch { } }
             };
+            _physics = new SmoothWindowPhysics(this, _headerBar, delegate { return !_isMaximized; });
 
             Grid row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // LEFT: macOS traffic lights (hover glyphs + grey when inactive) + Pin + LumiNote
+            // LEFT: LumiNote icon + title + Always-on-top pin
             StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            left.Children.Add(UiTheme.MakeTrafficLightsGroup(
-                this, true,
-                delegate { Close(); },
-                delegate { WindowState = WindowState.Minimized; },
-                delegate { WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; }));
+            BitmapImage ico = UiTheme.LoadAppIcon();
+            if (ico != null)
+            {
+                Image mini = new Image { Source = ico, Width = 24, Height = 24, Margin = new Thickness(0, 0, 9, 0) };
+                RenderOptions.SetBitmapScalingMode(mini, BitmapScalingMode.HighQuality);
+                left.Children.Add(mini);
+            }
+            left.Children.Add(new TextBlock
+            {
+                Text = "LumiNote", Foreground = UiTheme.B(UiTheme.TextPrimary),
+                FontSize = 15.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center
+            });
 
             Button pinWinBtn = UiTheme.MakeFlatIconButton("📌", Loc.T("Поверх всех окон", "Always on top"), 30, 13);
-            pinWinBtn.Margin = new Thickness(4, 0, 10, 0);
+            pinWinBtn.Margin = new Thickness(8, 0, 0, 0);
             pinWinBtn.Foreground = UiTheme.B(_settings.topMost ? UiTheme.AccentText : UiTheme.TextMuted);
             pinWinBtn.Click += delegate
             {
@@ -297,19 +352,6 @@ namespace LumiNote
                 ShowToast(_settings.topMost ? Loc.T("Окно закреплено поверх всех", "Pinned always on top") : Loc.T("Закрепление снято", "Unpinned"));
             };
             left.Children.Add(pinWinBtn);
-
-            BitmapImage ico = UiTheme.LoadAppIcon();
-            if (ico != null)
-            {
-                Image mini = new Image { Source = ico, Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0) };
-                RenderOptions.SetBitmapScalingMode(mini, BitmapScalingMode.HighQuality);
-                left.Children.Add(mini);
-            }
-            left.Children.Add(new TextBlock
-            {
-                Text = "LumiNote", Foreground = UiTheme.B(UiTheme.TextPrimary),
-                FontSize = 15.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center
-            });
             Grid.SetColumn(left, 0); row.Children.Add(left);
 
             // CENTER: Clean 2-tab switch with spring amber bar
@@ -338,11 +380,11 @@ namespace LumiNote
 
             Grid.SetColumn(tabHost, 1); row.Children.Add(tabHost);
 
-            // RIGHT: Theme Light/Dark + RU|EN + Menu
+            // RIGHT: Theme toggle + Menu (with Language inside Settings) | Glass Circles (Min -> Max -> Close)
             StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
 
-            Button themeBtn = UiTheme.MakeFlatIconButton(UiTheme.IsLight ? "☾" : "☀", Loc.T("Светлая / тёмная тема", "Light / Dark theme"), 34, 15.5);
-            themeBtn.Margin = new Thickness(0, 0, 8, 0);
+            Button themeBtn = UiTheme.MakeFlatIconButton(UiTheme.IsLight ? "☾" : "☀", Loc.T("Светлая / тёмная тема", "Light / Dark theme"), 32, 15);
+            themeBtn.Margin = new Thickness(0, 0, 4, 0);
             themeBtn.Click += delegate
             {
                 _settings.theme = UiTheme.IsLight ? "dark" : "light";
@@ -353,33 +395,21 @@ namespace LumiNote
             };
             right.Children.Add(themeBtn);
 
-            Border langWrap = new Border
-            {
-                Background = UiTheme.B(UiTheme.SurfaceInput),
-                BorderBrush = UiTheme.B(UiTheme.BorderSubtle),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(2),
-                Margin = new Thickness(0, 0, 8, 0)
-            };
-            StackPanel langStack = new StackPanel { Orientation = Orientation.Horizontal };
-            Button bRu = UiTheme.MakePillButton("RU",
-                UiTheme.B(!Loc.IsEnglish ? UiTheme.AccentSoftBg : Colors.Transparent),
-                UiTheme.B(!Loc.IsEnglish ? UiTheme.AccentText : UiTheme.TextSecondary),
-                Brushes.Transparent, new Thickness(10, 3, 10, 3), 11.8);
-            Button bEn = UiTheme.MakePillButton("EN",
-                UiTheme.B(Loc.IsEnglish ? UiTheme.AccentSoftBg : Colors.Transparent),
-                UiTheme.B(Loc.IsEnglish ? UiTheme.AccentText : UiTheme.TextSecondary),
-                Brushes.Transparent, new Thickness(10, 3, 10, 3), 11.8);
-            bRu.Click += delegate { SwitchLanguage("ru"); };
-            bEn.Click += delegate { SwitchLanguage("en"); };
-            langStack.Children.Add(bRu); langStack.Children.Add(bEn);
-            langWrap.Child = langStack;
-            right.Children.Add(langWrap);
-
-            Button menuBtn = UiTheme.MakeFlatIconButton("⋮", Loc.T("Меню и настройки", "Menu & Settings"), 34, 18);
+            Button menuBtn = UiTheme.MakeFlatIconButton("⋮", Loc.T("Меню и настройки", "Menu & Settings"), 32, 17.5);
             menuBtn.Click += delegate { ShowAppMenu(menuBtn); };
             right.Children.Add(menuBtn);
+
+            right.Children.Add(new Border
+            {
+                Width = 1, Height = 16, Margin = new Thickness(12, 0, 12, 0),
+                Background = UiTheme.B(UiTheme.Divider), VerticalAlignment = VerticalAlignment.Center
+            });
+
+            right.Children.Add(UiTheme.MakeGlassCircleControls(
+                this, true, true,
+                delegate { MinimizeSmooth(); },
+                delegate { ToggleMaximizeWorkArea(); },
+                delegate { RequestCloseSmooth(); }));
 
             Grid.SetColumn(right, 2); row.Children.Add(right);
             _headerBar.Child = row;
@@ -472,7 +502,7 @@ namespace LumiNote
         private void BuildNotesSplitView()
         {
             _notesSplitView = new Grid { Visibility = _activeTab == "notes" ? Visibility.Visible : Visibility.Collapsed };
-            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(408), MinWidth = 330, MaxWidth = 520 });
+            _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(436), MinWidth = 340, MaxWidth = 540 });
             _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -600,21 +630,33 @@ namespace LumiNote
 
         private Button MakeAmberFab(string tooltip, Action onClick)
         {
+            DropShadowEffect fabGlow = new DropShadowEffect { Color = UiTheme.ColorFrom("#FF9500"), BlurRadius = 22, ShadowDepth = 6, Opacity = UiTheme.IsLight ? 0.32 : 0.44 };
             Button fab = new Button
             {
                 Content = "+", Width = 56, Height = 56, FontSize = 30, FontWeight = FontWeights.Light,
                 Foreground = UiTheme.B(UiTheme.AccentOnBtn), Cursor = Cursors.Hand, ToolTip = tooltip,
+                FocusVisualStyle = null,
                 RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1),
-                Effect = new DropShadowEffect { Color = UiTheme.ColorFrom("#FF9500"), BlurRadius = 22, ShadowDepth = 6, Opacity = UiTheme.IsLight ? 0.36 : 0.48 }
+                Effect = fabGlow
             };
             fab.Template = (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
-                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
-                "<Border CornerRadius='28' BorderBrush='#40FFFFFF' BorderThickness='1'>" +
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Grid><Border x:Name='focusRing' Margin='-3' CornerRadius='31' BorderThickness='2' BorderBrush='#99FF9F0A' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border CornerRadius='28' BorderBrush='#52FFFFFF' BorderThickness='1'>" +
                 "<Border.Background><LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>" +
                 "<GradientStop Color='#FFB833' Offset='0'/><GradientStop Color='#FF9500' Offset='1'/>" +
                 "</LinearGradientBrush></Border.Background>" +
-                "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' Margin='0,-3,0,0'/></Border></ControlTemplate>");
-            UiTheme.AttachSpringPress(fab);
+                "<Grid ClipToBounds='True'><Border x:Name='spot' CornerRadius='27' Opacity='0' IsHitTestVisible='False'/>" +
+                "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center' Margin='0,-3,0,0'/></Grid></Border></Grid>" +
+                "<ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='focusRing' Property='Opacity' Value='1'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
+            fab.Loaded += delegate
+            {
+                Border spot = fab.Template.FindName("spot", fab) as Border;
+                if (spot != null) UiTheme.AttachPointerSpotlight(spot, fab, 0.85);
+            };
+            fab.MouseEnter += delegate { fabGlow.BeginAnimation(DropShadowEffect.OpacityProperty, UiTheme.MakeEase(null, UiTheme.IsLight ? 0.48 : 0.62, 160)); };
+            fab.MouseLeave += delegate { fabGlow.BeginAnimation(DropShadowEffect.OpacityProperty, UiTheme.MakeEase(null, UiTheme.IsLight ? 0.32 : 0.44, 240)); };
+            UiTheme.AttachSpringPress(fab, 0.90);
             fab.Click += delegate { onClick(); };
             return fab;
         }
@@ -1220,16 +1262,20 @@ namespace LumiNote
             bool active = _selectedFolderId == id;
             Border b = new Border
             {
-                CornerRadius = new CornerRadius(9), Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(0, 0, 6, 0),
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 4.5, 9, 4.5), Margin = new Thickness(0, 0, 5, 0),
                 Cursor = Cursors.Hand, BorderThickness = new Thickness(1),
                 Background = UiTheme.B(active ? UiTheme.AccentSoftBg : UiTheme.SurfaceInput),
-                BorderBrush = UiTheme.B(active ? UiTheme.AccentBorder : UiTheme.BorderSubtle)
+                BorderBrush = UiTheme.B(active ? UiTheme.AccentBorder : UiTheme.BorderSubtle),
+                RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1.0, 1.0)
             };
             b.Child = new TextBlock
             {
                 Text = label, Foreground = UiTheme.B(active ? UiTheme.AccentText : UiTheme.TextSecondary),
-                FontSize = 12.2, FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium
+                FontSize = 11.8, FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium
             };
+            b.MouseEnter += delegate { if (!active) b.BorderBrush = UiTheme.B(UiTheme.BorderStrong); };
+            b.MouseLeave += delegate { if (!active) b.BorderBrush = UiTheme.B(UiTheme.BorderSubtle); };
+            UiTheme.AttachSpringPress(b, 0.94);
             b.MouseLeftButtonDown += delegate { SelectFolder(id); };
             if (customFolder != null && !customFolder.IsSystem)
             {
@@ -1330,7 +1376,7 @@ namespace LumiNote
             {
                 Border tb = new Border { Background = UiTheme.B(UiTheme.IsLight ? "#12E53935" : "#22FF453A"), BorderBrush = UiTheme.B("#40FF453A"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(11), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 10) };
                 DockPanel td = new DockPanel();
-                td.Children.Add(new TextBlock { Text = Loc.T("Корзина", "Trash"), Foreground = UiTheme.B(UiTheme.AppleRed), FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                td.Children.Add(new TextBlock { Text = Loc.T("Корзина", "Trash"), Foreground = UiTheme.B(UiTheme.StatusRed), FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
                 Button em = UiTheme.MakeDangerButton(Loc.T("Очистить", "Empty"), 11.8); em.Padding = new Thickness(10, 4, 10, 4); em.HorizontalAlignment = HorizontalAlignment.Right;
                 em.Click += delegate
                 {
@@ -1471,6 +1517,9 @@ namespace LumiNote
             sp.Children.Add(metaRow);
 
             card.Child = sp;
+            card.RenderTransformOrigin = new Point(0.5, 0.5);
+            card.RenderTransform = new ScaleTransform(1.0, 1.0);
+            UiTheme.AttachSpringPress(card, 0.985);
             card.MouseEnter += delegate { if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B(UiTheme.BorderStrong); };
             card.MouseLeave += delegate { if (!isSelected && !isChecked) card.BorderBrush = UiTheme.B(bdHex); };
             card.MouseLeftButtonDown += delegate
@@ -2076,7 +2125,7 @@ namespace LumiNote
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Cursor = Cursors.Hand,
                 Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center,
                 Background = t.IsCompleted ? UiTheme.B(UiTheme.AccentAmber) : Brushes.Transparent,
-                BorderBrush = UiTheme.B(t.IsCompleted ? UiTheme.AccentAmber : (t.Priority == 2 ? UiTheme.AppleRed : UiTheme.TextMuted)), BorderThickness = new Thickness(1.8),
+                BorderBrush = UiTheme.B(t.IsCompleted ? UiTheme.AccentAmber : (t.Priority == 2 ? UiTheme.StatusRed : UiTheme.TextMuted)), BorderThickness = new Thickness(1.8),
                 Child = t.IsCompleted ? new TextBlock { Text = "✓", Foreground = UiTheme.B(UiTheme.AccentOnBtn), FontSize = 12, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) } : null
             };
             cb.MouseLeftButtonDown += delegate { t.IsCompleted = !t.IsCompleted; SaveStoreAndMaybeSync(); RefreshTasksView(); };
@@ -2099,7 +2148,7 @@ namespace LumiNote
             if (t.DueLocal.HasValue)
             {
                 bool overdue = !t.IsCompleted && t.DueLocal.Value < DateTime.Now;
-                mid.Children.Add(new TextBlock { Text = "⏰ " + Loc.FormatReminder(t.DueLocal.Value) + (t.Repeat != "none" ? " · " + Loc.RepeatLabel(t.Repeat) : ""), Foreground = UiTheme.B(overdue ? UiTheme.AppleRed : UiTheme.AccentText), FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
+                mid.Children.Add(new TextBlock { Text = "⏰ " + Loc.FormatReminder(t.DueLocal.Value) + (t.Repeat != "none" ? " · " + Loc.RepeatLabel(t.Repeat) : ""), Foreground = UiTheme.B(overdue ? UiTheme.StatusRed : UiTheme.AccentText), FontSize = 12, Margin = new Thickness(0, 3, 0, 0) });
             }
             row.Children.Add(mid); card.Child = row; return card;
         }
@@ -2253,7 +2302,13 @@ namespace LumiNote
             catch (Exception ex) { Win32Helper.LogError("SetupTray", ex); }
         }
 
-        private void RestoreFromTray() { Show(); WindowState = WindowState.Normal; Activate(); }
+        private void RestoreFromTray()
+        {
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+            SmoothWindowPhysics.PlayRestoreFromMinimize(_rootBorder);
+        }
 
         private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {

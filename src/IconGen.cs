@@ -96,7 +96,7 @@ namespace LumiNoteTools
                 {
                     g.SetClip(clip);
 
-                    // Deep obsidian macOS Sequoia background gradient
+                    // Deep obsidian squircle background gradient
                     using (LinearGradientBrush bg = new LinearGradientBrush(
                         new PointF(sq.Left, sq.Top),
                         new PointF(sq.Right, sq.Bottom),
@@ -106,7 +106,7 @@ namespace LumiNoteTools
                         g.FillRectangle(bg, sq);
                     }
 
-                    // Silky multi-stop ambient glows (Apple mesh aesthetic)
+                    // Silky multi-stop ambient glows (smooth mesh aesthetic)
                     DrawGlow(g, 115f * s, 105f * s, 320f * s, Color.FromArgb(155, 10, 132, 255));
                     DrawGlow(g, 415f * s, 410f * s, 340f * s, Color.FromArgb(160, 191, 90, 242));
                     DrawGlow(g, 385f * s, 100f * s, 260f * s, Color.FromArgb(135, 255, 159, 10));
@@ -210,7 +210,7 @@ namespace LumiNoteTools
                     DrawGlow(g, spX, spY, 70f * s, Color.FromArgb(150, 255, 214, 10));
                     DrawSparkle(g, spX, spY, 26f * s, Color.White);
 
-                    // If setup icon, add a crisp Apple-style blue/emerald download badge at bottom-right
+                    // If setup icon, add a crisp blue/emerald download badge at bottom-right
                     if (isSetup)
                     {
                         RectangleF badge = new RectangleF(314f * s, 314f * s, 126f * s, 126f * s);

@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "2.0.0",
+    [string]$Version = "2.1.0",
     [switch]$RegenIcons
 )
 
@@ -51,6 +51,7 @@ $sources = @(
     "$root\src\Models.cs",
     "$root\src\CryptoVault.cs",
     "$root\src\Win32Helper.cs",
+    "$root\src\SmoothWindowPhysics.cs",
     "$root\src\Storage.cs",
     "$root\src\Dialogs.cs",
     "$root\src\RichFeatures.cs",
@@ -83,16 +84,16 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полное обновление дизайна: минималистичный интерфейс с единым янтарным акцентом #FF9F0A, светлая тема («Бумага») и спокойная тёмная тема с мгновенным переключателем ☀/☾",
-        "Новый чистый редактор: максимум пространства для текста и удобная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
-        "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации, табличные цифры, верхний блик стекла и поддержка уменьшения движения",
-        "Проверка контрастности WCAG AA, централизованное логирование ошибок и 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
+        "Снят лимит 60 FPS (≥ 144 Гц) и добавлен модуль SmoothWindowPhysics с физикой Spring Follow (субшаг 1/240 с, 0% CPU в покое) и плавным разворотом по WorkArea",
+        "Векторные кнопки управления окном Glass Circles (28×28 px, SVG/Path) справа во всех окнах: главном приложении, диалогах и установщике",
+        "Концентрический стеклянный переключатель RU | EN (28 px, радиус 9/7 px) в шапке установщика с синхронизацией карточек шага 1; в главном окне язык перенесён в Настройки с автоопределением языка системы",
+        "5-фазный пружинный отклик всех кнопок с эффектом Pointer Spotlight и обновлённый сайт с интерактивным демо и редакционным влогом"
     )
     notes_en = @(
-        "Major design overhaul: calm minimalist interface with a single amber accent (#FF9F0A), Light Paper & Dark Graphite themes with a live ☀/☾ toggle",
-        "Clean distraction-free editor: spacious paper canvas with a floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) and spring popovers",
-        "Authentic macOS traffic lights (hover glyphs, muted when inactive), interruptible spring animations, tabular numerals, specular top rims, and reduced-motion support",
-        "WCAG AA contrast verified via script, centralized error logging, and 3 real screenshots (RU Dark, EN Dark, Light Paper)"
+        "Lifted the 60 FPS cap (≥ 144 Hz) and added SmoothWindowPhysics with Spring Follow dragging (1/240 s substep, 0% idle CPU) and smooth WorkArea maximize transitions",
+        "Right-aligned vector Glass Circles window controls (28×28 px) across the main app, dialogs, and installer with colored hover glow and inactive dimming",
+        "Concentric 28 px neutral-glass RU | EN segment (9/7 px radii) in the installer header synced with Step 1 cards; main app language selection moved into Settings with OS culture auto-detection",
+        "5-phase spring button feedback with cursor-tracking Pointer Spotlight plus a rebuilt website featuring an interactive demo and editorial devlog"
     )
     files = @(
         [ordered]@{
@@ -135,7 +136,7 @@ $setupRefs = @(
     "/resource:$appExe,LumiNote.exe" `
     "/resource:$buildDir\icon.ico,icon.ico" `
     "/resource:$manifestPath,manifest.json" `
-    $setupRefs "$root\src\Setup\SetupProgram.cs"
+    $setupRefs "$root\src\SmoothWindowPhysics.cs" "$root\src\Setup\SetupProgram.cs"
 if ($LASTEXITCODE -ne 0) { throw "LumiNoteSetup.exe compilation failed." }
 
 $setupSha = (Get-FileHash -Path $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()

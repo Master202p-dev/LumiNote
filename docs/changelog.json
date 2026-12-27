@@ -1,36 +1,76 @@
 [
   {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "date": "2026-12-27",
     "latest": true,
-    "title": "Новый минималистичный дизайн, светлая/тёмная темы и анимации macOS",
-    "title_en": "Minimalist Redesign, Light/Dark Themes & macOS Motion",
+    "title": "Физика Spring Follow 144+ FPS, кнопки Glass Circles и редакционный влог",
+    "title_en": "144+ FPS Spring Follow Physics, Glass Circles & Editorial Devlog",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.1.0",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe",
+    "story": "Довёл плавность окон и тактильный отклик до нативной частоты монитора: снял лимит 60 кадров, перевёл перетаскивание на затухающую пружину, обновил кнопки окна до матовых стеклянных кругов справа и пересобрал сайт с чистым редакционным влогом.",
+    "story_en": "Elevated window motion and tactile feedback to native display refresh rates: lifted the 60 FPS cap, introduced damped Spring Follow dragging, moved window controls to crisp right-aligned Glass Circles, and rebuilt the website around an editorial devlog.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Векторные кнопки управления окном Glass Circles (28×28 px, SVG/Path) справа во всех окнах: главном приложении, диалогах и установщике — с цветной подсветкой при наведении и затуханием в неактивном окне.",
+        "text_en": "Right-aligned vector Glass Circles window controls (28×28 px) across the main app, dialogs, and installer with colored hover glow and inactive dimming."
+      },
+      {
+        "type": "new",
+        "text": "Концентрический стеклянный переключатель RU | EN (высота 28 px, радиус 9/7 px) в шапке установщика с полной двусторонней синхронизацией с карточками первого шага. В главном окне выбор языка перенесён в Настройки, добавлено автоопределение языка системы при первом запуске.",
+        "text_en": "Concentric 28 px neutral-glass RU | EN segment (9/7 px radii) in the installer header synced two-way with Step 1 language cards. In the main app, language selection moved into Settings with automatic OS culture detection on first launch."
+      },
+      {
+        "type": "perf",
+        "text": "Снят лимит 60 FPS (≥ 144 Гц по частоте монитора), добавлен модуль SmoothWindowPhysics с физикой Spring Follow (субшаг 1/240 с, 0% CPU в покое), плавным открытием, сворачиванием, закрытием и разворотом по WorkArea без перекрытия панели задач.",
+        "text_en": "Unlocked the 60 FPS ceiling (≥ 144 Hz display sync) and added SmoothWindowPhysics with Spring Follow dragging (1/240 s substep, 0% idle CPU) plus smooth open, minimize, close, and WorkArea maximize transitions."
+      },
+      {
+        "type": "perf",
+        "text": "Все кнопки в приложении, установщике и на сайте переведены на 5-фазный пружинный отклик (Specular Rim, hover-блик, вдавливание scale 0.955/0.90, пружинный возврат, кольцо фокуса) с эффектом Pointer Spotlight за курсором.",
+        "text_en": "Every button in the app, installer, and website now follows a 5-phase spring lifecycle (Specular Rim, hover glow, scale 0.955/0.90 press, spring release, focus ring) with cursor-tracking Pointer Spotlight."
+      },
+      {
+        "type": "fix",
+        "text": "Пересобран сайт проекта: 2-колоночный первый экран с интерактивным демо и живыми скриншотами, анимированная ревизия папки апдейтера и чистый редакционный влог обновлений с показом одной выбранной версии.",
+        "text_en": "Rebuilt the website with a 2-column hero featuring an interactive demo and live screenshots, an animated updater folder revision preview, and a clean Master-Detail editorial devlog showing one selected release at a time."
+      }
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-12-27",
+    "latest": false,
+    "title": "Новый минималистичный дизайн, светлая/тёмная темы и плавающая панель",
+    "title_en": "Minimalist Redesign, Light/Dark Themes & Floating Toolbar",
     "tag": "release",
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
-    "story": "Большое обновление интерфейса и физики анимаций LumiNote: собрал чистый минималистичный дизайн с единым янтарным акцентом #FF9F0A, добавил спокойную светлую тему («Бумага») и тёмный графит, вынес инструменты редактора в компактную плавающую нижнюю панель и довёл анимации до уровня macOS.",
-    "story_en": "A major interface and motion overhaul for LumiNote: crafted a clean minimalist design around a single amber accent (#FF9F0A), added authentic Light Paper and calm Dark Graphite themes, moved editor tools into a sleek floating bottom toolbar, and refined animations to macOS standards.",
+    "story": "Большое обновление интерфейса LumiNote: собрал чистый минималистичный дизайн с единым янтарным акцентом #FF9F0A, добавил спокойную светлую тему («Бумага») и тёмный графит, вынес инструменты редактора в компактную плавающую нижнюю панель и внедрил пружинные анимации.",
+    "story_en": "A major interface overhaul for LumiNote: crafted a clean minimalist design around a single amber accent (#FF9F0A), added Light Paper and calm Dark Graphite themes, moved editor tools into a sleek floating bottom toolbar, and introduced interruptible spring motion.",
     "highlights": [
-      {
-        "type": "design",
-        "text": "Минималистичная раскладка: чистые вкладки «Заметки | Задачи» с янтарным индикатором, выпадающее меню папок, спокойные бумажные карточки (8 фоновых тем), плавающая нижняя панель редактора (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими поповерами и круглая янтарная кнопка «+».",
-        "text_en": "Minimalist layout: clean Notes | Tasks tabs with a spring amber indicator, folder dropdown menu, calm paper cards (8 background skins), floating bottom editor toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with popovers, and a round amber '+' action button."
-      },
       {
         "type": "new",
         "text": "Две родные темы с мгновенным переключателем ☀ / ☾ в шапке: светлая «Бумага» (#F5F5F7 / #FFFFFF) и спокойный тёмный графит (#111113 / #1C1C1F). Контрастность WCAG AA проверена скриптом.",
         "text_en": "Two native themes with a live ☀ / ☾ header toggle: Light Paper (#F5F5F7 / #FFFFFF) and calm Dark Graphite (#111113 / #1C1C1F). WCAG AA contrast verified by script."
       },
       {
+        "type": "new",
+        "text": "Минималистичная раскладка: чистые вкладки «Заметки | Задачи» с янтарным индикатором, выпадающее меню папок, 8 спокойных бумажных тем, плавающая нижняя панель редактора (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими поповерами и круглая янтарная кнопка «+».",
+        "text_en": "Minimalist layout: clean Notes | Tasks tabs with a spring amber indicator, folder dropdown menu, 8 calm paper skins, floating bottom editor toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with popovers, and a round amber '+' action button."
+      },
+      {
         "type": "perf",
-        "text": "Плавные анимации в стиле macOS: прерываемые пружины, асимметричное появление/исчезновение, каскадный показ карточек, верхний HUD-тост, значки светофора при наведении и серый цвет в неактивном окне, верхний блик стекла (specular rim), табличные цифры и поддержка Reduced Motion.",
-        "text_en": "Fluid macOS-style motion: interruptible spring physics, asymmetric open/close curves, staggered card reveals, top-sliding HUD toast, hover-glyph traffic lights with inactive grey state, specular top rims, tabular numerals, and Reduced Motion support."
+        "text": "Прерываемые пружинные анимации, асимметричное появление/исчезновение, каскадный показ карточек, верхний HUD-тост, верхний блик стекла (specular rim), табличные цифры и поддержка Reduced Motion.",
+        "text_en": "Interruptible spring physics, asymmetric open/close curves, staggered card reveals, top-sliding HUD toast, specular top rims, tabular numerals, and Reduced Motion support."
       },
       {
         "type": "fix",
-        "text": "Централизованное логирование ошибок, аккуратная лента папок без лишней полосы прокрутки, выверенная высота полотна редактора и обновлённый спокойный дизайн установщика LumiNoteSetup.exe.",
-        "text_en": "Centralized error logging, clean folder pill strip without a distracting scrollbar, balanced editor canvas height, and a refined single-amber LumiNoteSetup.exe installer."
+        "text": "Централизованное логирование ошибок в %APPDATA%\\LumiNote\\error.log, аккуратная лента папок без лишней полосы прокрутки и выверенная высота полотна редактора.",
+        "text_en": "Centralized error logging to %APPDATA%\\LumiNote\\error.log, clean folder pill strip without a distracting scrollbar, and balanced editor canvas height."
       }
     ]
   },
@@ -48,14 +88,14 @@
     "story_en": "Fixed installer toggle clipping (680×668 with fixed footer), enlarged buttons and typography, and added Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
     "highlights": [
       {
+        "type": "new",
+        "text": "Добавлены Рисунок / Набросок, Голосовые заметки с шифрованием в сейфе, Карта мыслей, 6 готовых шаблонов и #Теги.",
+        "text_en": "Added Sketch Pad, Voice Memos with vault encryption, Mind Maps, 6 ready templates, and #Tags."
+      },
+      {
         "type": "fix",
         "text": "Установщик LumiNoteSetup.exe больше не обрезает переключатели при 125–150% DPI.",
         "text_en": "LumiNoteSetup.exe no longer clips toggles at 125–150% DPI."
-      },
-      {
-        "type": "new",
-        "text": "Добавлены 🎨 Рисунок, 🎙 Голосовые заметки, 🧠 Карта мыслей, 📑 Шаблоны (6 готовых) и #Теги.",
-        "text_en": "Added 🎨 Sketch Pad, 🎙 Voice Memos, 🧠 Mind Maps, 📑 Templates (6 presets), and #Tags."
       }
     ]
   },

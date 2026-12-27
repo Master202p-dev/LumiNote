@@ -13,7 +13,8 @@ bin/
 temp/
 
 # Private & local workspace files
-AI_MASTER_PROFILE.md
+*_PROFILE.md
+*_GUIDE.md
 *_HANDOFF.md
 IDEAS.txt
 backup/

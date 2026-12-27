@@ -44,13 +44,8 @@ namespace LumiNote
         public static Color AccentOnBtn { get { return ColorFrom("#1C1202"); } }
 
         // Semantic states only
-        public static Color AppleGreen { get { return ColorFrom(IsLight ? "#28A745" : "#30D158"); } }
-        public static Color AppleRed { get { return ColorFrom(IsLight ? "#E53935" : "#FF453A"); } }
-
-        // Legacy aliases kept for compatibility
-        public static Color AppleBlue { get { return AccentAmber; } }
-        public static Color ApplePurple { get { return AccentAmber; } }
-        public static Color AppleYellow { get { return AccentAmber; } }
+        public static Color StatusGreen { get { return ColorFrom(IsLight ? "#28A745" : "#30D158"); } }
+        public static Color StatusRed { get { return ColorFrom(IsLight ? "#E53935" : "#FF453A"); } }
 
         public static bool ReducedMotion
         {
@@ -115,10 +110,10 @@ namespace LumiNote
 
         public static FontFamily AppFont()
         {
-            return new FontFamily("SF Pro Text, SF Pro Display, Segoe UI Variable Text, Segoe UI");
+            return new FontFamily("Segoe UI Variable Text, Segoe UI, Arial");
         }
 
-        // ====== Interruptible macOS Motion Engine (C# 5) ======
+        // ====== Interruptible Spring Motion Engine (144+ FPS, C# 5) ======
         public static DoubleAnimation MakeEase(double? from, double to, int ms)
         {
             DoubleAnimation a = new DoubleAnimation();
@@ -224,6 +219,12 @@ namespace LumiNote
 
         public static Button MakePillButton(string text, Brush bg, Brush fg, Brush border, Thickness padding, double fontSize)
         {
+            return MakeInteractiveButton(text, bg, fg, border, padding, fontSize, 10.0, false, false, false);
+        }
+
+        public static Button MakeInteractiveButton(string text, Brush bg, Brush fg, Brush border, Thickness padding,
+            double fontSize, double cornerRadius, bool isPrimary, bool isDanger, bool attachSpotlight)
+        {
             Button btn = new Button();
             btn.Content = text;
             btn.Foreground = fg;
@@ -236,34 +237,135 @@ namespace LumiNote
             btn.BorderBrush = border;
             btn.Background = bg;
             btn.FocusVisualStyle = null;
+            btn.SnapsToDevicePixels = true;
             btn.RenderTransformOrigin = new Point(0.5, 0.5);
-            btn.RenderTransform = new ScaleTransform(1.0, 1.0);
 
-            string hlColor = IsLight ? "#000000" : "#FFFFFF";
+            TransformGroup tg = new TransformGroup();
+            ScaleTransform sc = new ScaleTransform(1.0, 1.0);
+            TranslateTransform tr = new TranslateTransform(0.0, 0.0);
+            tg.Children.Add(sc);
+            tg.Children.Add(tr);
+            btn.RenderTransform = tg;
+
+            double innerR = Math.Max(4.0, cornerRadius - 1.0);
+            double focusR = cornerRadius + 2.0;
+            string hlHex = IsLight ? "#000000" : "#FFFFFF";
+            string rimTop = IsLight ? (isPrimary ? "#68FFFFFF" : "#D4FFFFFF") : (isPrimary ? "#5EFFFFFF" : "#3EFFFFFF");
+            string rimBot = IsLight ? "#18000000" : "#18FFFFFF";
+
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type Button}'>" +
-                "<Grid><Border x:Name='bd' CornerRadius='10' Background='{TemplateBinding Background}' " +
-                "BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'/>" +
-                "<Border x:Name='hl' CornerRadius='10' Background='" + hlColor + "' Opacity='0'/>" +
+                "<Grid Background='Transparent'>" +
+                "<Border x:Name='focusRing' Margin='-3' CornerRadius='" + focusR.ToString(System.Globalization.CultureInfo.InvariantCulture) + "' BorderThickness='2' BorderBrush='#99FF9F0A' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border x:Name='chrome' CornerRadius='" + cornerRadius.ToString(System.Globalization.CultureInfo.InvariantCulture) + "' Background='{TemplateBinding Background}' BorderThickness='{TemplateBinding BorderThickness}'>" +
+                "<Border.BorderBrush><LinearGradientBrush StartPoint='0,0' EndPoint='0,1'>" +
+                "<GradientStop Color='" + rimTop + "' Offset='0'/><GradientStop Color='" + rimBot + "' Offset='1'/>" +
+                "</LinearGradientBrush></Border.BorderBrush>" +
+                "<Grid ClipToBounds='True'>" +
+                "<Border x:Name='hoverGlow' CornerRadius='" + innerR.ToString(System.Globalization.CultureInfo.InvariantCulture) + "' Background='" + hlHex + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border x:Name='spotLayer' CornerRadius='" + innerR.ToString(System.Globalization.CultureInfo.InvariantCulture) + "' Opacity='0' IsHitTestVisible='False'/>" +
+                "<Border x:Name='pressShade' CornerRadius='" + innerR.ToString(System.Globalization.CultureInfo.InvariantCulture) + "' Background='#000000' Opacity='0' IsHitTestVisible='False'/>" +
                 "<ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
-                "</Grid>" +
+                "</Grid></Border></Grid>" +
                 "<ControlTemplate.Triggers>" +
-                "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='hl' Property='Opacity' Value='0.08'/></Trigger>" +
-                "<Trigger Property='IsEnabled' Value='False'><Setter TargetName='bd' Property='Opacity' Value='0.4'/></Trigger>" +
+                "<Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='focusRing' Property='Opacity' Value='1'/></Trigger>" +
+                "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.40'/><Setter Property='Cursor' Value='Arrow'/></Trigger>" +
                 "</ControlTemplate.Triggers></ControlTemplate>";
             btn.Template = (ControlTemplate)XamlReader.Parse(xaml);
-            AttachSpringPress(btn);
+
+            bool liftOnHover = isPrimary || isDanger;
+            if (isPrimary)
+                btn.Effect = new DropShadowEffect { Color = ColorFrom("#FF9500"), BlurRadius = 16, ShadowDepth = 4, Opacity = IsLight ? 0.22 : 0.28 };
+            else if (isDanger)
+                btn.Effect = new DropShadowEffect { Color = ColorFrom("#FF453A"), BlurRadius = 12, ShadowDepth = 3, Opacity = 0.0 };
+
+            btn.Loaded += delegate
+            {
+                Border hoverGlow = btn.Template.FindName("hoverGlow", btn) as Border;
+                Border spotLayer = btn.Template.FindName("spotLayer", btn) as Border;
+                Border pressShade = btn.Template.FindName("pressShade", btn) as Border;
+                if (attachSpotlight && spotLayer != null) AttachPointerSpotlight(spotLayer, btn, 0.78);
+
+                double targetGlow = IsLight ? 0.08 : 0.13;
+                btn.MouseEnter += delegate
+                {
+                    if (!btn.IsEnabled) return;
+                    if (hoverGlow != null) hoverGlow.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, targetGlow, 150));
+                    if (liftOnHover) tr.BeginAnimation(TranslateTransform.YProperty, MakeEase(null, -1.0, 160));
+                    if (isDanger && btn.Effect is DropShadowEffect)
+                        ((DropShadowEffect)btn.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, 0.34, 160));
+                    if (isPrimary && btn.Effect is DropShadowEffect)
+                        ((DropShadowEffect)btn.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, IsLight ? 0.34 : 0.44, 160));
+                };
+                btn.MouseLeave += delegate
+                {
+                    if (hoverGlow != null) hoverGlow.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.0, 240));
+                    if (pressShade != null) pressShade.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.0, 180));
+                    tr.BeginAnimation(TranslateTransform.YProperty, MakeEase(null, 0.0, 240));
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, 1.0, 220));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, 1.0, 220));
+                    if (isDanger && btn.Effect is DropShadowEffect)
+                        ((DropShadowEffect)btn.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, 0.0, 240));
+                    if (isPrimary && btn.Effect is DropShadowEffect)
+                        ((DropShadowEffect)btn.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, IsLight ? 0.22 : 0.28, 240));
+                };
+                btn.PreviewMouseLeftButtonDown += delegate
+                {
+                    if (!btn.IsEnabled) return;
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, 0.955, 75));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, 0.955, 75));
+                    tr.BeginAnimation(TranslateTransform.YProperty, MakeEase(null, 0.5, 75));
+                    if (pressShade != null) pressShade.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.12, 75));
+                };
+                btn.PreviewMouseLeftButtonUp += delegate
+                {
+                    if (!btn.IsEnabled) return;
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeSpring(null, 1.0, 320, 0.45));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeSpring(null, 1.0, 320, 0.45));
+                    tr.BeginAnimation(TranslateTransform.YProperty, MakeEase(null, btn.IsMouseOver && liftOnHover ? -1.0 : 0.0, 240));
+                    if (pressShade != null) pressShade.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.0, 180));
+                };
+            };
             return btn;
+        }
+
+        public static void AttachPointerSpotlight(Border overlayLayer, FrameworkElement host, double radius)
+        {
+            byte alpha = (byte)(IsLight ? 28 : 42);
+            RadialGradientBrush brush = new RadialGradientBrush(Color.FromArgb(alpha, 255, 255, 255), Color.FromArgb(0, 255, 255, 255));
+            brush.RadiusX = radius;
+            brush.RadiusY = radius;
+            overlayLayer.Background = brush;
+            overlayLayer.Opacity = 0;
+            overlayLayer.IsHitTestVisible = false;
+
+            host.MouseEnter += delegate
+            {
+                if (ReducedMotion) return;
+                overlayLayer.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 1.0, 150));
+            };
+            host.MouseLeave += delegate
+            {
+                overlayLayer.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.0, 240));
+            };
+            host.MouseMove += delegate(object s, MouseEventArgs e)
+            {
+                if (host.ActualWidth < 1 || host.ActualHeight < 1) return;
+                Point p = e.GetPosition(host);
+                Point rel = new Point(p.X / host.ActualWidth, p.Y / host.ActualHeight);
+                brush.Center = rel;
+                brush.GradientOrigin = rel;
+            };
         }
 
         public static Button MakeGlassButton(string text, double fontSize)
         {
-            return MakePillButton(text,
-                B(IsLight ? "#EBEBEF" : "#26262B"),
+            return MakeInteractiveButton(text,
+                B(IsLight ? "#EBEBEF" : "#1FFFFFFF"),
                 B(TextPrimary),
                 B(BorderSubtle),
-                new Thickness(13, 7, 13, 7), fontSize);
+                new Thickness(14, 7, 14, 7), fontSize, 11.0, false, false, false);
         }
 
         public static Button MakePrimaryButton(string text, double fontSize)
@@ -273,16 +375,17 @@ namespace LumiNote
 
         public static Button MakeAmberButton(string text, double fontSize)
         {
-            return MakePillButton(text, MakeAmberButtonBrush(), B(AccentOnBtn), B("#38FFFFFF"), new Thickness(16, 8, 16, 8), fontSize);
+            return MakeInteractiveButton(text, MakeAmberButtonBrush(), B(AccentOnBtn), B("#48FFFFFF"),
+                new Thickness(16, 8, 16, 8), fontSize, 12.0, true, false, true);
         }
 
         public static Button MakeDangerButton(string text, double fontSize)
         {
-            return MakePillButton(text,
-                B(IsLight ? "#1AE53935" : "#26FF453A"),
-                B(IsLight ? "#C62828" : "#FF6E66"),
+            return MakeInteractiveButton(text,
+                B(IsLight ? "#1AE53935" : "#24FF453A"),
+                B(IsLight ? "#C62828" : "#FF7B73"),
                 B(IsLight ? "#44E53935" : "#48FF453A"),
-                new Thickness(13, 7, 13, 7), fontSize);
+                new Thickness(14, 7, 14, 7), fontSize, 11.0, false, true, false);
         }
 
         public static Button MakeFlatIconButton(string glyph, string tooltip, double size, double fontSize)
@@ -303,41 +406,48 @@ namespace LumiNote
             btn.RenderTransformOrigin = new Point(0.5, 0.5);
             btn.RenderTransform = new ScaleTransform(1, 1);
 
-            string hoverBg = IsLight ? "#12000000" : "#18FFFFFF";
+            string hoverBg = IsLight ? "#14000000" : "#1CFFFFFF";
             string hoverFg = IsLight ? "#1A1A1C" : "#FFFFFF";
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type Button}'>" +
+                "<Grid><Border x:Name='focusRing' Margin='-2' CornerRadius='11' BorderThickness='2' BorderBrush='#99FF9F0A' Opacity='0' IsHitTestVisible='False'/>" +
                 "<Border x:Name='bd' CornerRadius='9' Background='{TemplateBinding Background}'>" +
                 "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
-                "</Border>" +
+                "</Border></Grid>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsMouseOver' Value='True'>" +
                 "<Setter TargetName='bd' Property='Background' Value='" + hoverBg + "'/>" +
                 "<Setter Property='Foreground' Value='" + hoverFg + "'/>" +
                 "</Trigger>" +
-                "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.32'/></Trigger>" +
+                "<Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='focusRing' Property='Opacity' Value='1'/></Trigger>" +
+                "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.35'/><Setter Property='Cursor' Value='Arrow'/></Trigger>" +
                 "</ControlTemplate.Triggers></ControlTemplate>";
             btn.Template = (ControlTemplate)XamlReader.Parse(xaml);
-            AttachSpringPress(btn);
+            AttachSpringPress(btn, 0.90);
             return btn;
         }
 
         public static void AttachSpringPress(FrameworkElement el)
         {
+            AttachSpringPress(el, 0.955);
+        }
+
+        public static void AttachSpringPress(FrameworkElement el, double pressedScale)
+        {
             el.PreviewMouseLeftButtonDown += delegate
             {
                 ScaleTransform st = el.RenderTransform as ScaleTransform;
                 if (st == null) return;
-                st.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, 0.955, 80));
-                st.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, 0.955, 80));
+                st.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, pressedScale, 75));
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, pressedScale, 75));
             };
             el.PreviewMouseLeftButtonUp += delegate
             {
                 ScaleTransform st = el.RenderTransform as ScaleTransform;
                 if (st == null) return;
-                st.BeginAnimation(ScaleTransform.ScaleXProperty, MakeSpring(null, 1.0, 340, 0.42));
-                st.BeginAnimation(ScaleTransform.ScaleYProperty, MakeSpring(null, 1.0, 340, 0.42));
+                st.BeginAnimation(ScaleTransform.ScaleXProperty, MakeSpring(null, 1.0, 320, 0.45));
+                st.BeginAnimation(ScaleTransform.ScaleYProperty, MakeSpring(null, 1.0, 320, 0.45));
             };
             el.MouseLeave += delegate
             {
@@ -442,7 +552,7 @@ namespace LumiNote
         {
             bool state = initial;
             Color offTrack = ColorFrom(IsLight ? "#D2D2D8" : "#3A3A40");
-            SolidColorBrush bgBrush = new SolidColorBrush(state ? AppleGreen : offTrack);
+            SolidColorBrush bgBrush = new SolidColorBrush(state ? StatusGreen : offTrack);
             Border track = new Border();
             track.Width = 44;
             track.Height = 25;
@@ -466,7 +576,7 @@ namespace LumiNote
             track.MouseLeftButtonDown += delegate
             {
                 state = !state;
-                ColorAnimation ca = new ColorAnimation(state ? AppleGreen : offTrack, TimeSpan.FromMilliseconds(Dur(220)));
+                ColorAnimation ca = new ColorAnimation(state ? StatusGreen : offTrack, TimeSpan.FromMilliseconds(Dur(220)));
                 bgBrush.BeginAnimation(SolidColorBrush.ColorProperty, ca);
                 tt.BeginAnimation(TranslateTransform.XProperty, MakeSpring(null, state ? 19 : 0, 290, 0.35));
                 if (onChanged != null) onChanged(state);
@@ -474,74 +584,185 @@ namespace LumiNote
             return track;
         }
 
-        // Authentic macOS Traffic Lights: glyphs show ONLY on hover over group, turn grey when window inactive!
-        public static StackPanel MakeTrafficLightsGroup(Window win, bool showMinMax, Action onClose, Action onMin, Action onMax)
+        // Glass Circles window controls: 28x28 px, pure vector Path, ALWAYS on the RIGHT (Min -> Max -> Close)
+        public static StackPanel MakeGlassCircleControls(Window win, bool showMin, bool showMax, Action onMin, Action onMax, Action onClose)
         {
             StackPanel group = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            List<KeyValuePair<Border, string>> dots = new List<KeyValuePair<Border, string>>();
-            List<TextBlock> glyphs = new List<TextBlock>();
-            bool isActive = true;
-
-            Action<bool> refreshDots = delegate(bool hovered)
+            if (showMin)
             {
-                for (int i = 0; i < dots.Count; i++)
-                {
-                    dots[i].Key.Background = B(isActive ? dots[i].Value : (IsLight ? "#C7C7CC" : "#4E4E52"));
-                    glyphs[i].Opacity = hovered ? 1.0 : 0.0;
-                }
-            };
-
-            Func<string, string, string, Action, Border> addDot = delegate(string hex, string glyphText, string tip, Action act)
-            {
-                Border d = new Border
-                {
-                    Width = 12.5, Height = 12.5, CornerRadius = new CornerRadius(6.25),
-                    Background = B(hex), Margin = new Thickness(0, 0, 8, 0),
-                    BorderBrush = B(IsLight ? "#18000000" : "#22FFFFFF"), BorderThickness = new Thickness(0.6),
-                    Cursor = Cursors.Hand, ToolTip = tip
-                };
-                TextBlock g = new TextBlock
-                {
-                    Text = glyphText, FontSize = 9, FontWeight = FontWeights.Bold,
-                    Foreground = B("#A8000000"), HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0), Opacity = 0
-                };
-                d.Child = g;
-                d.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; if (act != null) act(); };
-                dots.Add(new KeyValuePair<Border, string>(d, hex));
-                glyphs.Add(g);
-                return d;
-            };
-
-            group.Children.Add(addDot("#FF5F57", "×", Loc.T("Закрыть", "Close"), onClose));
-            if (showMinMax)
-            {
-                group.Children.Add(addDot("#FEBC2E", "−", Loc.T("Свернуть", "Minimize"), onMin));
-                group.Children.Add(addDot("#28C840", "+", Loc.T("Развернуть", "Maximize"), onMax));
+                Button bMin = MakeGlassCircleButton(
+                    "M 2.5,6 L 9.5,6",
+                    Loc.T("Свернуть", "Minimize"),
+                    "#FEBC2E", "#FFD56E", "#3D2800", 0.45, onMin);
+                bMin.Margin = new Thickness(0, 0, 6, 0);
+                group.Children.Add(bMin);
             }
+            if (showMax)
+            {
+                Button bMax = MakeGlassCircleButton(
+                    "M 2.5,6.5 L 2.5,9.5 L 5.5,9.5 M 9.5,5.5 L 9.5,2.5 L 6.5,2.5",
+                    Loc.T("Развернуть", "Maximize"),
+                    "#28C840", "#5CE470", "#05330D", 0.45, onMax);
+                bMax.Margin = new Thickness(0, 0, 6, 0);
+                group.Children.Add(bMax);
+            }
+            Button bCls = MakeGlassCircleButton(
+                "M 3.2,3.2 L 8.8,8.8 M 8.8,3.2 L 3.2,8.8",
+                Loc.T("Закрыть", "Close"),
+                "#FF5F57", "#FF8780", "#FFFFFF", 0.55, onClose);
+            group.Children.Add(bCls);
 
-            group.MouseEnter += delegate { refreshDots(true); };
-            group.MouseLeave += delegate { refreshDots(false); };
             if (win != null)
             {
-                win.Activated += delegate { isActive = true; refreshDots(group.IsMouseOver); };
-                win.Deactivated += delegate { isActive = false; refreshDots(false); };
+                win.Activated += delegate { group.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 1.0, 150)); };
+                win.Deactivated += delegate { group.BeginAnimation(UIElement.OpacityProperty, MakeEase(null, 0.45, 150)); };
             }
             return group;
         }
 
-        public static Button MakeTrafficDot(string colorHex, string tooltip, Action onClick)
+        private static Button MakeGlassCircleButton(string pathData, string tooltip,
+            string hoverBgHex, string hoverBorderHex, string hoverIconHex, double glowOpacity, Action onClick)
         {
+            Color restBgColor = IsLight ? ColorFrom("#0E000000") : ColorFrom("#14FFFFFF");
+            Color restIconColor = IsLight ? ColorFrom("#C41A1A1C") : ColorFrom("#D6F5F7FA");
+            Color hoverBgColor = ColorFrom(hoverBgHex);
+            Color hoverBorderColor = ColorFrom(hoverBorderHex);
+            Color hoverIconColor = ColorFrom(hoverIconHex);
+
+            SolidColorBrush bgBrush = new SolidColorBrush(restBgColor);
+            SolidColorBrush iconBrush = new SolidColorBrush(restIconColor);
+
+            LinearGradientBrush restRim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            restRim.GradientStops.Add(new GradientStop(IsLight ? ColorFrom("#2E000000") : ColorFrom("#38FFFFFF"), 0.0));
+            restRim.GradientStops.Add(new GradientStop(IsLight ? ColorFrom("#18000000") : ColorFrom("#1AFFFFFF"), 1.0));
+            restRim.Freeze();
+
+            SolidColorBrush hoverBorderBrush = B(hoverBorderColor);
+            DropShadowEffect glow = new DropShadowEffect { Color = hoverBgColor, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.0 };
+
+            Border bg = new Border
+            {
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(14),
+                Background = bgBrush, BorderThickness = new Thickness(1), BorderBrush = restRim,
+                Effect = glow
+            };
+
+            System.Windows.Shapes.Path glyph = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(pathData),
+                Stroke = iconBrush,
+                StrokeThickness = 1.4,
+                Stretch = Stretch.None,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+                Width = 12, Height = 12,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            bg.Child = glyph;
+
+            ScaleTransform sc = new ScaleTransform(1.0, 1.0);
             Button btn = new Button
             {
-                Width = 12.5, Height = 12.5, ToolTip = tooltip, Cursor = Cursors.Hand,
-                Margin = new Thickness(0, 0, 8, 0), FocusVisualStyle = null, Background = B(colorHex)
+                Width = 28, Height = 28, ToolTip = tooltip, Cursor = Cursors.Hand,
+                FocusVisualStyle = null, Background = Brushes.Transparent,
+                Content = bg, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = sc
             };
             btn.Template = (ControlTemplate)XamlReader.Parse(
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
-                "<Border Width='12.5' Height='12.5' CornerRadius='6.25' Background='{TemplateBinding Background}' BorderBrush='#28FFFFFF' BorderThickness='0.6'/></ControlTemplate>");
+                "<Grid Background='Transparent'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></ControlTemplate>");
+
+            btn.MouseEnter += delegate
+            {
+                bgBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hoverBgColor, TimeSpan.FromMilliseconds(Dur(160))));
+                iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hoverIconColor, TimeSpan.FromMilliseconds(Dur(160))));
+                bg.BorderBrush = hoverBorderBrush;
+                glow.BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, glowOpacity, 180));
+            };
+            btn.MouseLeave += delegate
+            {
+                bgBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(restBgColor, TimeSpan.FromMilliseconds(Dur(180))));
+                iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(restIconColor, TimeSpan.FromMilliseconds(Dur(180))));
+                bg.BorderBrush = restRim;
+                glow.BeginAnimation(DropShadowEffect.OpacityProperty, MakeEase(null, 0.0, 180));
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, 1.0, 200));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, 1.0, 200));
+            };
+            btn.PreviewMouseLeftButtonDown += delegate
+            {
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeEase(null, 0.88, 75));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeEase(null, 0.88, 75));
+            };
+            btn.PreviewMouseLeftButtonUp += delegate
+            {
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, MakeSpring(null, 1.0, 280, 0.45));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, MakeSpring(null, 1.0, 280, 0.45));
+            };
             btn.Click += delegate { if (onClick != null) onClick(); };
             return btn;
+        }
+
+        // Neutral-glass concentric segmented switch (28 px high, CornerRadius 9 / 7)
+        public static Border MakeSegmentedSwitch(string[] labels, int activeIndex, double itemWidth, Action<int> onChanged)
+        {
+            int cur = Math.Max(0, Math.Min(labels.Length - 1, activeIndex));
+            double innerH = 24;
+            Border shell = new Border
+            {
+                Height = 28,
+                CornerRadius = new CornerRadius(9),
+                Padding = new Thickness(2),
+                Background = B(IsLight ? "#14000000" : "#12FFFFFF"),
+                BorderThickness = new Thickness(1),
+                BorderBrush = B(IsLight ? "#1F000000" : "#22FFFFFF"),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid g = new Grid { Width = itemWidth * labels.Length, Height = innerH };
+            TranslateTransform thumbTt = new TranslateTransform(cur * itemWidth, 0);
+            Border thumb = new Border
+            {
+                Width = itemWidth, Height = innerH,
+                CornerRadius = new CornerRadius(7),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = B(IsLight ? "#FFFFFF" : "#2BFFFFFF"),
+                BorderThickness = new Thickness(1),
+                BorderBrush = B(IsLight ? "#24000000" : "#38FFFFFF"),
+                RenderTransform = thumbTt
+            };
+            g.Children.Add(thumb);
+
+            StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
+            List<Button> btns = new List<Button>();
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int idx = i;
+                Button b = new Button
+                {
+                    Content = labels[i], Width = itemWidth, Height = innerH,
+                    FontFamily = AppFont(), FontSize = 12, FontWeight = FontWeights.SemiBold,
+                    Foreground = B(idx == cur ? TextPrimary : TextSecondary),
+                    Background = Brushes.Transparent, BorderThickness = new Thickness(0),
+                    Cursor = Cursors.Hand, FocusVisualStyle = null
+                };
+                b.Template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
+                    "<Grid Background='Transparent'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></ControlTemplate>");
+                b.Click += delegate
+                {
+                    if (cur == idx) return;
+                    cur = idx;
+                    thumbTt.BeginAnimation(TranslateTransform.XProperty, MakeSpring(null, cur * itemWidth, 300, 0.30));
+                    for (int k = 0; k < btns.Count; k++)
+                        btns[k].Foreground = B(k == cur ? TextPrimary : TextSecondary);
+                    if (onChanged != null) onChanged(cur);
+                };
+                btns.Add(b);
+                row.Children.Add(b);
+            }
+            g.Children.Add(row);
+            shell.Child = g;
+            return shell;
         }
 
         public static BitmapImage LoadAppIcon()
@@ -601,6 +822,8 @@ namespace LumiNote
     {
         protected Border RootFrame;
         public Grid ContentHost;
+        private readonly SmoothWindowPhysics _physics;
+        private bool _closingAnimated = false;
 
         public GlassDialogBase(Window owner, string title, double width, double height)
         {
@@ -628,39 +851,36 @@ namespace LumiNote
                 BorderBrush = UiTheme.MakeSpecularBorder(),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
-                ClipToBounds = true,
-                RenderTransformOrigin = new Point(0.5, 0.5),
-                RenderTransform = new ScaleTransform(1, 1)
+                ClipToBounds = true
             };
+            SmoothWindowPhysics.EnsureLifecycleTransforms(RootFrame);
 
             DockPanel layout = new DockPanel();
             Border header = new Border
             {
                 Height = 48,
-                Padding = new Thickness(18, 0, 14, 0),
+                Padding = new Thickness(20, 0, 12, 0),
                 Background = UiTheme.B(UiTheme.IsLight ? "#F2F2F5" : "#1A1A1E"),
                 BorderBrush = UiTheme.B(UiTheme.Divider),
                 BorderThickness = new Thickness(0, 0, 0, 1)
             };
-            header.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
-            {
-                if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-            };
 
             DockPanel headerRow = new DockPanel();
-            StackPanel dots = UiTheme.MakeTrafficLightsGroup(this, false, delegate { Close(); }, null, null);
-            DockPanel.SetDock(dots, Dock.Left);
-            headerRow.Children.Add(dots);
+            StackPanel winBtns = UiTheme.MakeGlassCircleControls(this, false, false, null, null, delegate { SmoothCancel(); });
+            DockPanel.SetDock(winBtns, Dock.Right);
+            headerRow.Children.Add(winBtns);
 
             headerRow.Children.Add(new TextBlock
             {
                 Text = title, Foreground = UiTheme.B(UiTheme.TextPrimary),
                 FontSize = 14.2, FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0)
+                VerticalAlignment = VerticalAlignment.Center
             });
             header.Child = headerRow;
             DockPanel.SetDock(header, Dock.Top);
             layout.Children.Add(header);
+
+            _physics = new SmoothWindowPhysics(this, header, null);
 
             ContentHost = new Grid { Margin = new Thickness(22, 18, 22, 20) };
             layout.Children.Add(ContentHost);
@@ -670,16 +890,20 @@ namespace LumiNote
             Loaded += delegate
             {
                 Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
-                ScaleTransform sc = RootFrame.RenderTransform as ScaleTransform;
-                if (sc != null && !UiTheme.ReducedMotion)
-                {
-                    RootFrame.Opacity = 0;
-                    RootFrame.BeginAnimation(UIElement.OpacityProperty, UiTheme.MakeEase(0, 1, 200));
-                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, UiTheme.MakeSpring(0.93, 1, 280, 0.30));
-                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, UiTheme.MakeSpring(0.93, 1, 280, 0.30));
-                }
+                SmoothWindowPhysics.PlayOpen(RootFrame, false);
             };
-            PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { DialogResult = false; Close(); } };
+            PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { e.Handled = true; SmoothCancel(); } };
+        }
+
+        private void SmoothCancel()
+        {
+            if (_closingAnimated) return;
+            _closingAnimated = true;
+            SmoothWindowPhysics.PlayClose(RootFrame, delegate
+            {
+                try { DialogResult = false; } catch { }
+                Close();
+            });
         }
     }
 
@@ -767,7 +991,7 @@ namespace LumiNote
                 pb2 = UiTheme.MakeGlassPasswordBox(); pb2.Margin = new Thickness(0, 5, 0, 10); sp.Children.Add(pb2);
             }
 
-            TextBlock err = new TextBlock { Foreground = UiTheme.B(UiTheme.AppleRed), FontSize = 12.2, Margin = new Thickness(0, 2, 0, 4), Visibility = Visibility.Collapsed };
+            TextBlock err = new TextBlock { Foreground = UiTheme.B(UiTheme.StatusRed), FontSize = 12.2, Margin = new Thickness(0, 2, 0, 4), Visibility = Visibility.Collapsed };
             sp.Children.Add(err);
             g.Children.Add(sp);
 
@@ -956,7 +1180,7 @@ namespace LumiNote
             }
             sp.Children.Add(repWrap);
 
-            TextBlock err = new TextBlock { Foreground = UiTheme.B(UiTheme.AppleRed), FontSize = 12, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 2, 0, 4) };
+            TextBlock err = new TextBlock { Foreground = UiTheme.B(UiTheme.StatusRed), FontSize = 12, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 2, 0, 4) };
             sp.Children.Add(err);
             g.Children.Add(sp);
 
@@ -1149,7 +1373,7 @@ namespace LumiNote
     {
         public SettingsAboutDialog(Window owner, StorageService storage, AppSettings settings,
             Action onSettingsChanged, Action onChangeVaultPassword, Action<string> onToast)
-            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 580, 610)
+            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 590, 628)
         {
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             StackPanel sp = new StackPanel();
@@ -1183,15 +1407,22 @@ namespace LumiNote
             pref.Children.Add(pwRow);
 
             DockPanel langRow = new DockPanel { Margin = new Thickness(0, 12, 0, 2) };
-            StackPanel langBtns = new StackPanel { Orientation = Orientation.Horizontal };
-            Button bRu = UiTheme.MakePillButton("RU", UiTheme.B(!Loc.IsEnglish ? UiTheme.AccentSoftBg : UiTheme.SurfaceInput), UiTheme.B(!Loc.IsEnglish ? UiTheme.AccentText : UiTheme.TextPrimary), UiTheme.B(!Loc.IsEnglish ? UiTheme.AccentBorder : UiTheme.BorderSubtle), new Thickness(12, 4, 12, 4), 12);
-            Button bEn = UiTheme.MakePillButton("EN", UiTheme.B(Loc.IsEnglish ? UiTheme.AccentSoftBg : UiTheme.SurfaceInput), UiTheme.B(Loc.IsEnglish ? UiTheme.AccentText : UiTheme.TextPrimary), UiTheme.B(Loc.IsEnglish ? UiTheme.AccentBorder : UiTheme.BorderSubtle), new Thickness(12, 4, 12, 4), 12);
-            bRu.Margin = new Thickness(0, 0, 6, 0);
-            bRu.Click += delegate { settings.lang = "ru"; Loc.SetLang("ru"); storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); Close(); };
-            bEn.Click += delegate { settings.lang = "en"; Loc.SetLang("en"); storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); Close(); };
-            langBtns.Children.Add(bRu); langBtns.Children.Add(bEn);
-            DockPanel.SetDock(langBtns, Dock.Right); langRow.Children.Add(langBtns);
-            langRow.Children.Add(new TextBlock { Text = Loc.T("Язык интерфейса", "Interface language"), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.2, VerticalAlignment = VerticalAlignment.Center });
+            Border langSeg = UiTheme.MakeSegmentedSwitch(
+                new string[] { "Русский", "English" },
+                Loc.IsEnglish ? 1 : 0,
+                84,
+                delegate(int idx)
+                {
+                    string nextLang = idx == 1 ? "en" : "ru";
+                    settings.lang = nextLang;
+                    Loc.SetLang(nextLang);
+                    storage.SaveSettings(settings);
+                    if (onSettingsChanged != null) onSettingsChanged();
+                    Close();
+                });
+            DockPanel.SetDock(langSeg, Dock.Right);
+            langRow.Children.Add(langSeg);
+            langRow.Children.Add(new TextBlock { Text = Loc.T("Язык / Language", "Language / Язык"), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.2, VerticalAlignment = VerticalAlignment.Center });
             pref.Children.Add(langRow);
             prefCard.Child = pref; sp.Children.Add(prefCard);
 
@@ -1256,7 +1487,7 @@ namespace LumiNote
                             {
                                 if (remV <= curV)
                                 {
-                                    updStatus.Foreground = UiTheme.B(UiTheme.AppleGreen);
+                                    updStatus.Foreground = UiTheme.B(UiTheme.StatusGreen);
                                     updStatus.Text = string.Format(Loc.T("У вас актуальная версия LumiNote v{0} ✓", "You are up to date with LumiNote v{0} ✓"), AppMeta.Version);
                                     checkUpd.IsEnabled = true;
                                 }
@@ -1275,7 +1506,7 @@ namespace LumiNote
                         Win32Helper.LogError("CheckUpdates", ex);
                         Dispatcher.BeginInvoke((Action)delegate
                         {
-                            updStatus.Foreground = UiTheme.B(UiTheme.AppleRed);
+                            updStatus.Foreground = UiTheme.B(UiTheme.StatusRed);
                             updStatus.Text = Loc.T("Не удалось проверить обновления (проверьте интернет).", "Could not check for updates (check internet connection).");
                             checkUpd.IsEnabled = true;
                         });
@@ -1317,7 +1548,7 @@ namespace LumiNote
                     }
                     Dispatcher.BeginInvoke((Action)delegate
                     {
-                        status.Foreground = UiTheme.B(UiTheme.AppleGreen);
+                        status.Foreground = UiTheme.B(UiTheme.StatusGreen);
                         status.Text = Loc.T("SHA-256 подтверждён! Запускаем установщик…", "SHA-256 verified! Launching updater…");
                         Process.Start(new ProcessStartInfo(tmpSetup, "--update --lang " + Loc.CurrentLang) { UseShellExecute = true });
                         Application.Current.Shutdown();
@@ -1328,7 +1559,7 @@ namespace LumiNote
                     Win32Helper.LogError("DownloadUpdater", ex);
                     Dispatcher.BeginInvoke((Action)delegate
                     {
-                        prog.Visibility = Visibility.Collapsed; status.Foreground = UiTheme.B(UiTheme.AppleRed);
+                        prog.Visibility = Visibility.Collapsed; status.Foreground = UiTheme.B(UiTheme.StatusRed);
                         status.Text = ex.Message; btn.IsEnabled = true;
                         if (onToast != null) onToast(ex.Message);
                     });

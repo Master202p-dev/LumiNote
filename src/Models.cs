@@ -7,7 +7,7 @@ namespace LumiNote
     public static class AppMeta
     {
         public const string AppName = "LumiNote";
-        public const string Version = "2.0.0";
+        public const string Version = "2.1.0";
         public const string Author = "Master202p";
         public const string RepoUrl = "https://github.com/Master202p-dev/LumiNote";
         public const string SiteUrl = "https://master202p-dev.github.io/LumiNote/";

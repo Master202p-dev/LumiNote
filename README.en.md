@@ -2,12 +2,12 @@
 
 # LumiNote
 
-**Clean, fast, distraction-free notes for Windows — with macOS fluidity, Light Paper & Dark Graphite themes.**
+**Clean, fast, distraction-free notes for Windows — with 144+ FPS spring physics, Light Paper & Dark Graphite themes.**
 
-A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~418 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
+A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~470 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
 
 🌐 **Website & Devlog:** https://master202p-dev.github.io/LumiNote/?lang=en  
-⬇️ **Latest Release:** [LumiNoteSetup.exe v2.0.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Latest Release:** [LumiNoteSetup.exe v2.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **Changelog:** [CHANGELOG.en.md](CHANGELOG.en.md)
 
 ![LumiNote Screenshot EN](docs/assets/preview-app-en.png)
@@ -37,8 +37,8 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
   - import external `.txt` / `.md` notes;
   - optional local **cloud sync folder** mirror (OneDrive, Google Drive, Dropbox, USB).
 - **Full Bilingual Localization (RU default + EN):**
-  - Step 0 language selector in `LumiNoteSetup.exe`;
-  - live **`RU | EN`** toggle in the app header (instant switch without restart).
+  - large Step 1 language cards plus a concentric 28 px glass **`RU | EN`** segment in the `LumiNoteSetup.exe` header;
+  - automatic OS culture detection on first launch and a clean **`Русский | English`** segmented switch inside **Settings** in the main app.
 - **Smart Installer & Updater:**
   - **SHA-256** verified online (TLS 1.2) and offline installation;
   - protects all personal files, media, and subfolders during updates;
@@ -60,7 +60,7 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
 No Visual Studio, Node.js, or NuGet required — compiles directly with Windows' built-in .NET Framework 4.x `csc.exe`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "1.0.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "2.1.0"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test-updater.ps1
 ```
 

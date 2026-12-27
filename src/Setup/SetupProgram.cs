@@ -20,14 +20,15 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using Microsoft.Win32;
+using LumiNote;
 
 [assembly: AssemblyTitle("LumiNoteSetup")]
 [assembly: AssemblyDescription("Smart bilingual installer and updater for LumiNote")]
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("LumiNote")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Master202p")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace LumiNoteSetup
 {
@@ -216,6 +217,7 @@ namespace LumiNoteSetup
         public static int Main(string[] args)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
+            SmoothWindowPhysics.UnlockHighRefreshRate();
 
             bool isUpdate = false;
             string langArg = "ru";
@@ -223,6 +225,7 @@ namespace LumiNoteSetup
             string testManifestPath = null;
             string testInstallDir = null;
             string screenshotSetupPath = null;
+            int setupStepArg = -1;
             bool verifyShaTest = false;
 
             for (int i = 0; i < args.Length; i++)
@@ -235,6 +238,11 @@ namespace LumiNoteSetup
                 else if (string.Equals(a, "--test-verify-sha", StringComparison.OrdinalIgnoreCase)) verifyShaTest = true;
                 else if (string.Equals(a, "--test-install", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) testInstallDir = args[++i];
                 else if (string.Equals(a, "--screenshot-setup", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) screenshotSetupPath = args[++i];
+                else if (string.Equals(a, "--setup-step", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    int parsed;
+                    if (int.TryParse(args[++i], out parsed)) setupStepArg = parsed;
+                }
             }
 
             // Headless automated test hook (used by test-updater.ps1)
@@ -283,9 +291,10 @@ namespace LumiNoteSetup
                 }
             }
 
+            bool isShot = !string.IsNullOrEmpty(screenshotSetupPath);
             Application app = new Application();
-            SetupWindow win = new SetupWindow(isUpdate, string.Equals(langArg, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru");
-            if (!string.IsNullOrEmpty(screenshotSetupPath))
+            SetupWindow win = new SetupWindow(isUpdate, string.Equals(langArg, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru", setupStepArg, isShot);
+            if (isShot)
             {
                 string outP = screenshotSetupPath;
                 win.ShowInTaskbar = false;
@@ -323,7 +332,7 @@ namespace LumiNoteSetup
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream s = asm.GetManifestResourceStream("manifest.json"))
             {
-                if (s == null) return new ManifestDoc { app = "LumiNote", version = "1.0.0", files = new List<ManifestFile>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
+                if (s == null) return new ManifestDoc { app = "LumiNote", version = "2.1.0", files = new List<ManifestFile>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
                 using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
                 {
                     JavaScriptSerializer ser = new JavaScriptSerializer();
@@ -353,7 +362,7 @@ namespace LumiNoteSetup
                 using (WebClient wc = new WebClient())
                 {
                     wc.Encoding = Encoding.UTF8;
-                    wc.Headers.Add("User-Agent", "LumiNoteSetup/1.0.0");
+                    wc.Headers.Add("User-Agent", "LumiNoteSetup/2.1.0");
                     string raw = wc.DownloadString(ManifestUrl + "?t=" + DateTime.UtcNow.Ticks);
                     JavaScriptSerializer ser = new JavaScriptSerializer();
                     ManifestDoc doc = ser.Deserialize<ManifestDoc>(raw);
@@ -385,7 +394,7 @@ namespace LumiNoteSetup
                 {
                     using (WebClient wc = new WebClient())
                     {
-                        wc.Headers.Add("User-Agent", "LumiNoteSetup/1.0.0");
+                        wc.Headers.Add("User-Agent", "LumiNoteSetup/2.1.0");
                         payload = wc.DownloadData(mf.url);
                     }
                 }
@@ -452,7 +461,7 @@ namespace LumiNoteSetup
             }
             if (registerUninstall)
             {
-                RegisterUninstallEntry(installDir, exePath, iconPath, manifest != null ? manifest.version : "1.0.0");
+                RegisterUninstallEntry(installDir, exePath, iconPath, manifest != null ? manifest.version : "2.1.0");
             }
 
             if (progress != null)
@@ -537,22 +546,30 @@ namespace LumiNoteSetup
         private class SetupWindow : Window
         {
             private string _lang;
-            private bool _isUpdate;
+            private readonly bool _isUpdate;
+            private readonly bool _skipOpenAnim;
             private int _step; // 0=lang, 1=review/options, 2=installing, 3=done
             private string _installDir;
             private bool _desktopShortcut = true;
             private bool _startMenuShortcut = true;
             private bool _launchAfter = true;
-            private ManifestDoc _manifest;
+            private readonly ManifestDoc _manifest;
             private RevisionPlan _plan;
-            private Grid _bodyHost;
-            private StackPanel _langSwitch;
+            private readonly Border _root;
+            private readonly Grid _bodyHost;
+            private readonly SmoothWindowPhysics _physics;
+            private bool _wasMinimized = false;
+            private bool _closingAnimated = false;
+            private TranslateTransform _langThumbTt;
+            private Button _segRuBtn;
+            private Button _segEnBtn;
 
-            public SetupWindow(bool isUpdate, string initialLang)
+            public SetupWindow(bool isUpdate, string initialLang, int forceStep, bool skipOpenAnim)
             {
                 _isUpdate = isUpdate;
                 _lang = initialLang;
-                _step = isUpdate ? 1 : 0;
+                _skipOpenAnim = skipOpenAnim;
+                _step = forceStep >= 0 ? forceStep : (isUpdate ? 1 : 0);
                 _installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LumiNote");
                 _manifest = SetupProgram.LoadEmbeddedManifest();
 
@@ -562,8 +579,8 @@ namespace LumiNoteSetup
                 WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 WindowStyle = WindowStyle.None;
                 ResizeMode = ResizeMode.NoResize;
-                Background = B("#0B0C12");
-                FontFamily = new FontFamily("SF Pro Display, Segoe UI Variable Display, Segoe UI");
+                Background = B("#0F0F12");
+                FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, Arial");
                 UseLayoutRounding = true;
                 SnapsToDevicePixels = true;
 
@@ -586,52 +603,70 @@ namespace LumiNoteSetup
                 WindowChrome wc = new WindowChrome { CaptionHeight = 0, ResizeBorderThickness = new Thickness(0), GlassFrameThickness = new Thickness(0), CornerRadius = new CornerRadius(16) };
                 WindowChrome.SetWindowChrome(this, wc);
 
-                Border root = new Border
+                LinearGradientBrush rim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                rim.GradientStops.Add(new GradientStop(C("#3AFFFFFF"), 0.0));
+                rim.GradientStops.Add(new GradientStop(C("#14FFFFFF"), 1.0));
+                rim.Freeze();
+
+                _root = new Border
                 {
                     CornerRadius = new CornerRadius(16),
-                    BorderBrush = B("#33FFFFFF"),
+                    BorderBrush = rim,
                     BorderThickness = new Thickness(1),
-                    ClipToBounds = true
+                    ClipToBounds = true,
+                    Background = new LinearGradientBrush(C("#17171A"), C("#111113"), 45)
                 };
-                LinearGradientBrush bg = new LinearGradientBrush(C("#151518"), C("#111113"), 45);
-                root.Background = bg;
+                SmoothWindowPhysics.EnsureLifecycleTransforms(_root);
 
                 Grid g = new Grid();
-                g.Children.Add(Glow("#FF9F0A", 28, 420, 420, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -140, -100, 0)));
+                g.Children.Add(Glow("#FF9F0A", 22, 420, 420, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -140, -110, 0)));
 
                 DockPanel layout = new DockPanel();
 
-                // Header
+                // Header: [ Title ] ... [ RU | EN (28px glass) ] | ( - ) ( x )
                 Border header = new Border
                 {
-                    Height = 48,
-                    Padding = new Thickness(18, 0, 14, 0),
-                    Background = B("#12FFFFFF"),
-                    BorderBrush = B("#1CFFFFFF"),
+                    Height = 50,
+                    Padding = new Thickness(20, 0, 12, 0),
+                    Background = B("#0FFFFFFF"),
+                    BorderBrush = B("#1AFFFFFF"),
                     BorderThickness = new Thickness(0, 0, 0, 1)
                 };
-                header.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e)
-                {
-                    if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-                };
                 DockPanel hd = new DockPanel();
-                StackPanel dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                dots.Children.Add(Dot("#FF5F57", delegate { Close(); }));
-                dots.Children.Add(Dot("#FEBC2E", delegate { WindowState = WindowState.Minimized; }));
-                DockPanel.SetDock(dots, Dock.Left);
-                hd.Children.Add(dots);
 
-                hd.Children.Add(new TextBlock
+                // Right cluster: concentric 28px RU|EN glass segment + divider + Glass Circles (Min -> Close)
+                StackPanel rightCluster = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                rightCluster.Children.Add(BuildHeaderLangSegment());
+                rightCluster.Children.Add(new Border
                 {
-                    Text = "LumiNote Setup · v" + (_manifest.version ?? "1.1.0"),
-                    Foreground = B("#E6FFFFFF"), FontSize = 13.5, FontWeight = FontWeights.SemiBold,
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0)
+                    Width = 1, Height = 16, Background = B("#1FFFFFFF"),
+                    Margin = new Thickness(14, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center
                 });
 
-                _langSwitch = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-                DockPanel.SetDock(_langSwitch, Dock.Right);
-                hd.Children.Add(_langSwitch);
+                StackPanel winBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                Button bMin = MakeGlassCircleBtn("M 2.5,6 L 9.5,6", "#FEBC2E", "#FFD56E", "#3D2800", 0.45, delegate { _wasMinimized = true; SmoothWindowPhysics.PlayMinimize(this, _root); });
+                bMin.Margin = new Thickness(0, 0, 6, 0);
+                Button bCls = MakeGlassCircleBtn("M 3.2,3.2 L 8.8,8.8 M 8.8,3.2 L 3.2,8.8", "#FF5F57", "#FF8780", "#FFFFFF", 0.55, delegate { CloseSmooth(); });
+                winBtns.Children.Add(bMin);
+                winBtns.Children.Add(bCls);
+                rightCluster.Children.Add(winBtns);
+                DockPanel.SetDock(rightCluster, Dock.Right);
+                hd.Children.Add(rightCluster);
+
+                // Left cluster: mini icon + title
+                StackPanel titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                Image miniIco = MakeIconImage(20);
+                if (miniIco != null) { miniIco.Margin = new Thickness(0, 0, 9, 0); titleRow.Children.Add(miniIco); }
+                titleRow.Children.Add(new TextBlock
+                {
+                    Text = "LumiNote Setup · v" + (_manifest.version ?? "2.1.0"),
+                    Foreground = B("#EAFFFFFF"), FontSize = 13.5, FontWeight = FontWeights.SemiBold,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                hd.Children.Add(titleRow);
                 header.Child = hd;
+
+                _physics = new SmoothWindowPhysics(this, header, null);
 
                 DockPanel.SetDock(header, Dock.Top);
                 layout.Children.Add(header);
@@ -639,29 +674,107 @@ namespace LumiNoteSetup
                 _bodyHost = new Grid { Margin = new Thickness(28, 22, 28, 24) };
                 layout.Children.Add(_bodyHost);
                 g.Children.Add(layout);
-                root.Child = g;
-                Content = root;
+                _root.Child = g;
+                Content = _root;
 
+                Activated += delegate { winBtns.BeginAnimation(UIElement.OpacityProperty, Ease(null, 1.0, 150)); };
+                Deactivated += delegate { winBtns.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.45, 150)); };
+                StateChanged += delegate
+                {
+                    if (WindowState == WindowState.Minimized) _wasMinimized = true;
+                    else if (WindowState == WindowState.Normal && _wasMinimized)
+                    {
+                        _wasMinimized = false;
+                        SmoothWindowPhysics.PlayRestoreFromMinimize(_root);
+                    }
+                };
                 Loaded += delegate
                 {
                     ApplyModernDwm(this);
-                    RenderHeaderLangSwitch();
+                    SyncHeaderLangSegment(false);
                     RenderStep();
+                    SmoothWindowPhysics.PlayOpen(_root, _skipOpenAnim);
                 };
+            }
+
+            private void CloseSmooth()
+            {
+                if (_closingAnimated) return;
+                _closingAnimated = true;
+                SmoothWindowPhysics.PlayClose(_root, delegate { Close(); });
             }
 
             private string T(string ru, string en) { return _lang == "en" ? en : ru; }
 
-            private void RenderHeaderLangSwitch()
+            // Concentric 28px neutral-glass RU|EN segment (CornerRadius 9 / 7, Padding 2, >=38px per button)
+            private Border BuildHeaderLangSegment()
             {
-                _langSwitch.Children.Clear();
-                Button ru = Pill("RU", _lang == "ru" ? "#3BFF9F0A" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
-                Button en = Pill("EN", _lang == "en" ? "#3BFF9F0A" : "#18FFFFFF", new Thickness(9, 3, 9, 3), 11);
-                ru.Margin = new Thickness(0, 0, 4, 0);
-                ru.Click += delegate { _lang = "ru"; RenderHeaderLangSwitch(); if (_step != 2) RenderStep(); };
-                en.Click += delegate { _lang = "en"; RenderHeaderLangSwitch(); if (_step != 2) RenderStep(); };
-                _langSwitch.Children.Add(ru);
-                _langSwitch.Children.Add(en);
+                Border shell = new Border
+                {
+                    Height = 28, CornerRadius = new CornerRadius(9), Padding = new Thickness(2),
+                    Background = B("#12FFFFFF"), BorderBrush = B("#22FFFFFF"), BorderThickness = new Thickness(1),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid g = new Grid { Width = 80, Height = 22 };
+                _langThumbTt = new TranslateTransform(_lang == "en" ? 40 : 0, 0);
+                Border thumb = new Border
+                {
+                    Width = 40, Height = 22, CornerRadius = new CornerRadius(7),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Background = B("#2BFFFFFF"), BorderBrush = B("#38FFFFFF"), BorderThickness = new Thickness(1),
+                    RenderTransform = _langThumbTt
+                };
+                g.Children.Add(thumb);
+
+                StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
+                _segRuBtn = MakeSegItem("RU", 40, delegate { SetLanguage("ru"); });
+                _segEnBtn = MakeSegItem("EN", 40, delegate { SetLanguage("en"); });
+                row.Children.Add(_segRuBtn);
+                row.Children.Add(_segEnBtn);
+                g.Children.Add(row);
+                shell.Child = g;
+                return shell;
+            }
+
+            private void SetLanguage(string lang)
+            {
+                if (_lang == lang) return;
+                _lang = lang;
+                SyncHeaderLangSegment(true);
+                if (_step != 2) RenderStep();
+            }
+
+            private void SyncHeaderLangSegment(bool animate)
+            {
+                double targetX = _lang == "en" ? 40 : 0;
+                if (_langThumbTt != null)
+                {
+                    if (animate && !SmoothWindowPhysics.ReducedMotion)
+                        _langThumbTt.BeginAnimation(TranslateTransform.XProperty, Spring(null, targetX, 300, 0.30));
+                    else
+                    {
+                        _langThumbTt.BeginAnimation(TranslateTransform.XProperty, null);
+                        _langThumbTt.X = targetX;
+                    }
+                }
+                if (_segRuBtn != null) _segRuBtn.Foreground = B(_lang == "ru" ? "#FFFFFF" : "#A0FFFFFF");
+                if (_segEnBtn != null) _segEnBtn.Foreground = B(_lang == "en" ? "#FFFFFF" : "#A0FFFFFF");
+            }
+
+            private static Button MakeSegItem(string label, double width, Action onClick)
+            {
+                Button b = new Button
+                {
+                    Content = label, Width = width, Height = 22,
+                    FontSize = 12, FontWeight = FontWeights.SemiBold,
+                    Foreground = Brushes.White, Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FocusVisualStyle = null
+                };
+                b.Template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>" +
+                    "<Grid Background='Transparent'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></ControlTemplate>");
+                b.Click += delegate { onClick(); };
+                return b;
             }
 
             private void RenderStep()
@@ -675,63 +788,131 @@ namespace LumiNoteSetup
 
             private void RenderLangStep()
             {
-                DockPanel dp = new DockPanel();
+                Grid root = new Grid();
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                 StackPanel top = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                Image ico = MakeIconImage(68);
-                if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 12); top.Children.Add(ico); }
+                Image ico = MakeIconImage(72);
+                if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 14); top.Children.Add(ico); }
                 top.Children.Add(new TextBlock
                 {
                     Text = T("Добро пожаловать в LumiNote", "Welcome to LumiNote"),
-                    Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center
+                    Foreground = Brushes.White, FontSize = 23, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center
                 });
                 top.Children.Add(new TextBlock
                 {
                     Text = T("Выберите язык установки и приложения", "Choose your installer and app language"),
-                    Foreground = B("#99FFFFFF"), FontSize = 13.5, Margin = new Thickness(0, 6, 0, 22), HorizontalAlignment = HorizontalAlignment.Center
+                    Foreground = B("#A0FFFFFF"), FontSize = 13.5, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center
                 });
 
-                Grid cards = new Grid { Width = 440, HorizontalAlignment = HorizontalAlignment.Center };
+                Grid cards = new Grid { Width = 460, HorizontalAlignment = HorizontalAlignment.Center };
                 cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+                cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
                 cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-                Border cRu = MakeLangCard("🇷🇺", "Русский", "По умолчанию · RU", _lang == "ru", delegate { _lang = "ru"; RenderHeaderLangSwitch(); RenderStep(); });
-                Border cEn = MakeLangCard("🇬🇧", "English", "International · EN", _lang == "en", delegate { _lang = "en"; RenderHeaderLangSwitch(); RenderStep(); });
+                Border cRu = MakeLangCard("RU", "Русский", "По умолчанию · RU", _lang == "ru", delegate { SetLanguage("ru"); });
+                Border cEn = MakeLangCard("EN", "English", "International · EN", _lang == "en", delegate { SetLanguage("en"); });
                 Grid.SetColumn(cRu, 0);
                 Grid.SetColumn(cEn, 2);
                 cards.Children.Add(cRu);
                 cards.Children.Add(cEn);
                 top.Children.Add(cards);
-                dp.Children.Add(top);
+                Grid.SetRow(top, 0);
+                root.Children.Add(top);
 
-                Button next = AmberBtn(T("Продолжить →", "Continue →"), 13.5);
+                Border footer = new Border
+                {
+                    Margin = new Thickness(0, 14, 0, 0), Padding = new Thickness(0, 14, 0, 0),
+                    BorderBrush = B("#1AFFFFFF"), BorderThickness = new Thickness(0, 1, 0, 0)
+                };
+                Button next = InteractiveAmberBtn(T("Продолжить →", "Continue →"), 13.8);
+                next.Height = 42;
+                next.Padding = new Thickness(24, 0, 24, 0);
                 next.HorizontalAlignment = HorizontalAlignment.Right;
-                next.VerticalAlignment = VerticalAlignment.Bottom;
                 next.Click += delegate { _step = 1; RenderStep(); };
-                DockPanel.SetDock(next, Dock.Bottom);
-                dp.Children.Insert(0, next);
+                footer.Child = next;
+                Grid.SetRow(footer, 1);
+                root.Children.Add(footer);
 
-                _bodyHost.Children.Add(dp);
+                _bodyHost.Children.Add(root);
             }
 
-            private Border MakeLangCard(string flag, string name, string sub, bool active, Action onClick)
+            private Border MakeLangCard(string badge, string name, string sub, bool active, Action onClick)
             {
+                LinearGradientBrush rim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                rim.GradientStops.Add(new GradientStop(C(active ? "#AAFF9F0A" : "#38FFFFFF"), 0));
+                rim.GradientStops.Add(new GradientStop(C(active ? "#66FF9F0A" : "#14FFFFFF"), 1));
+                rim.Freeze();
+
+                TransformGroup tg = new TransformGroup();
+                ScaleTransform sc = new ScaleTransform(1.0, 1.0);
+                TranslateTransform tr = new TranslateTransform(0.0, 0.0);
+                tg.Children.Add(sc);
+                tg.Children.Add(tr);
+
                 Border b = new Border
                 {
-                    CornerRadius = new CornerRadius(15),
-                    Padding = new Thickness(18, 22, 18, 22),
+                    CornerRadius = new CornerRadius(16),
                     Cursor = Cursors.Hand,
-                    BorderThickness = new Thickness(active ? 2 : 1),
-                    Background = B(active ? "#26FF9F0A" : "#18FFFFFF"),
-                    BorderBrush = B(active ? "#AAFF9F0A" : "#22FFFFFF")
+                    BorderThickness = new Thickness(active ? 1.8 : 1),
+                    Background = B(active ? "#21FF9F0A" : "#0EFFFFFF"),
+                    BorderBrush = rim,
+                    ClipToBounds = true,
+                    RenderTransformOrigin = new Point(0.5, 0.5),
+                    RenderTransform = tg
                 };
-                StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                sp.Children.Add(new TextBlock { Text = flag, FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
-                sp.Children.Add(new TextBlock { Text = name, Foreground = Brushes.White, FontSize = 15.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
-                sp.Children.Add(new TextBlock { Text = sub, Foreground = B("#90FFFFFF"), FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
-                b.Child = sp;
-                b.MouseLeftButtonDown += delegate { onClick(); };
+
+                Grid inner = new Grid();
+                Border spot = new Border { CornerRadius = new CornerRadius(15), Opacity = 0, IsHitTestVisible = false };
+                AttachPointerSpotlight(spot, b, 0.72);
+                inner.Children.Add(spot);
+
+                if (active)
+                {
+                    Border check = new Border
+                    {
+                        Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
+                        Background = B("#FF9F0A"), HorizontalAlignment = HorizontalAlignment.Right,
+                        VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 12, 0),
+                        Child = new TextBlock { Text = "✓", Foreground = B("#1C1202"), FontSize = 12, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) }
+                    };
+                    inner.Children.Add(check);
+                }
+
+                StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(18, 26, 18, 26) };
+                Border codeBadge = new Border
+                {
+                    Width = 44, Height = 44, CornerRadius = new CornerRadius(12),
+                    Background = B(active ? "#33FF9F0A" : "#18FFFFFF"),
+                    BorderBrush = B(active ? "#66FF9F0A" : "#26FFFFFF"), BorderThickness = new Thickness(1),
+                    HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12),
+                    Child = new TextBlock { Text = badge, Foreground = B(active ? "#FFAD1F" : "#E6FFFFFF"), FontSize = 15, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                };
+                sp.Children.Add(codeBadge);
+                sp.Children.Add(new TextBlock { Text = name, Foreground = Brushes.White, FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+                sp.Children.Add(new TextBlock { Text = sub, Foreground = B("#96FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                inner.Children.Add(sp);
+                b.Child = inner;
+
+                b.MouseEnter += delegate { tr.BeginAnimation(TranslateTransform.YProperty, Ease(null, -1.5, 160)); };
+                b.MouseLeave += delegate
+                {
+                    tr.BeginAnimation(TranslateTransform.YProperty, Ease(null, 0.0, 220));
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 1.0, 200));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 1.0, 200));
+                };
+                b.PreviewMouseLeftButtonDown += delegate
+                {
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 0.985, 75));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 0.985, 75));
+                };
+                b.PreviewMouseLeftButtonUp += delegate
+                {
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, Spring(null, 1.0, 280, 0.42));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, Spring(null, 1.0, 280, 0.42));
+                    onClick();
+                };
                 return b;
             }
 
@@ -764,7 +945,8 @@ namespace LumiNoteSetup
 
                 // Folder row
                 DockPanel pathRow = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-                Button browse = Pill(T("Обзор…", "Browse…"), "#24FFFFFF", new Thickness(15, 9, 15, 9), 13);
+                Button browse = InteractiveGlassBtn(T("Обзор…", "Browse…"), 13);
+                browse.Height = 40;
                 browse.Margin = new Thickness(10, 0, 0, 0);
                 DockPanel.SetDock(browse, Dock.Right);
                 pathRow.Children.Add(browse);
@@ -833,11 +1015,14 @@ namespace LumiNoteSetup
                     BorderThickness = new Thickness(0, 1, 0, 0)
                 };
                 StackPanel bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-                Button back = Pill(T("← Назад", "← Back"), "#20FFFFFF", new Thickness(18, 10, 18, 10), 13.5);
+                Button back = InteractiveGlassBtn(T("← Назад", "← Back"), 13.5);
+                back.Height = 42;
+                back.Padding = new Thickness(20, 0, 20, 0);
                 back.Margin = new Thickness(0, 0, 12, 0);
                 back.Click += delegate { _step = 0; RenderStep(); };
-                Button install = AmberBtn(_isUpdate ? T("Обновить LumiNote", "Update LumiNote") : T("Установить LumiNote", "Install LumiNote"), 13.5);
-                install.Padding = new Thickness(22, 10, 22, 10);
+                Button install = InteractiveAmberBtn(_isUpdate ? T("Обновить LumiNote", "Update LumiNote") : T("Установить LumiNote", "Install LumiNote"), 13.5);
+                install.Height = 42;
+                install.Padding = new Thickness(24, 0, 24, 0);
                 install.Click += delegate { _step = 2; RenderStep(); };
                 bottom.Children.Add(back);
                 bottom.Children.Add(install);
@@ -912,9 +1097,10 @@ namespace LumiNoteSetup
                     Foreground = B("#99FFFFFF"), FontSize = 13, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center
                 });
 
-                Button finish = AmberBtn(_launchAfter ? T("Запустить LumiNote", "Launch LumiNote") : T("Готово", "Finish"), 14);
+                Button finish = InteractiveAmberBtn(_launchAfter ? T("Запустить LumiNote", "Launch LumiNote") : T("Готово", "Finish"), 14);
+                finish.Height = 42;
                 finish.HorizontalAlignment = HorizontalAlignment.Center;
-                finish.Padding = new Thickness(28, 10, 28, 10);
+                finish.Padding = new Thickness(28, 0, 28, 0);
                 finish.Click += delegate
                 {
                     if (_launchAfter)
@@ -925,7 +1111,7 @@ namespace LumiNoteSetup
                             Process.Start(new ProcessStartInfo(exe, "--lang " + _lang) { WorkingDirectory = _installDir, UseShellExecute = true });
                         }
                     }
-                    Close();
+                    CloseSmooth();
                 };
                 sp.Children.Add(finish);
                 _bodyHost.Children.Add(sp);
@@ -982,39 +1168,189 @@ namespace LumiNoteSetup
                 if (bytes == null) return null;
                 try
                 {
-                    BitmapImage bi = new BitmapImage();
-                    bi.BeginInit();
-                    bi.CacheOption = BitmapCacheOption.OnLoad;
-                    bi.StreamSource = new MemoryStream(bytes);
-                    bi.EndInit();
-                    bi.Freeze();
-                    Image img = new Image { Source = bi, Width = sz, Height = sz };
+                    MemoryStream ms = new MemoryStream(bytes);
+                    IconBitmapDecoder dec = new IconBitmapDecoder(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                    BitmapFrame best = null;
+                    foreach (BitmapFrame f in dec.Frames)
+                    {
+                        if (best == null || f.PixelWidth > best.PixelWidth) best = f;
+                    }
+                    if (best == null) return null;
+                    Image img = new Image { Source = best, Width = sz, Height = sz };
                     RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                     return img;
                 }
                 catch { return null; }
             }
 
-            private static Button Dot(string hex, Action onClick)
+            private static DoubleAnimation Ease(double? from, double to, int ms)
             {
-                Button b = new Button { Width = 12.5, Height = 12.5, Margin = new Thickness(0, 0, 8, 0), Cursor = Cursors.Hand, Background = B(hex), FocusVisualStyle = null };
-                b.Template = (ControlTemplate)XamlReader.Parse("<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><Border CornerRadius='6.25' Background='{TemplateBinding Background}'/></ControlTemplate>");
-                b.Click += delegate { onClick(); };
+                DoubleAnimation a = new DoubleAnimation();
+                if (from.HasValue) a.From = from.Value;
+                a.To = to;
+                a.Duration = TimeSpan.FromMilliseconds(SmoothWindowPhysics.ReducedMotion ? 1 : ms);
+                a.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+                return a;
+            }
+
+            private static DoubleAnimation Spring(double? from, double to, int ms, double amp)
+            {
+                DoubleAnimation a = new DoubleAnimation();
+                if (from.HasValue) a.From = from.Value;
+                a.To = to;
+                a.Duration = TimeSpan.FromMilliseconds(SmoothWindowPhysics.ReducedMotion ? 1 : ms);
+                a.EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = amp };
+                return a;
+            }
+
+            private static void AttachPointerSpotlight(Border overlayLayer, FrameworkElement host, double radius)
+            {
+                RadialGradientBrush brush = new RadialGradientBrush(Color.FromArgb(42, 255, 255, 255), Color.FromArgb(0, 255, 255, 255));
+                brush.RadiusX = radius; brush.RadiusY = radius;
+                overlayLayer.Background = brush;
+                overlayLayer.Opacity = 0;
+                overlayLayer.IsHitTestVisible = false;
+                host.MouseEnter += delegate { if (!SmoothWindowPhysics.ReducedMotion) overlayLayer.BeginAnimation(UIElement.OpacityProperty, Ease(null, 1.0, 150)); };
+                host.MouseLeave += delegate { overlayLayer.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.0, 240)); };
+                host.MouseMove += delegate(object s, MouseEventArgs e)
+                {
+                    if (host.ActualWidth < 1 || host.ActualHeight < 1) return;
+                    Point p = e.GetPosition(host);
+                    Point rel = new Point(p.X / host.ActualWidth, p.Y / host.ActualHeight);
+                    brush.Center = rel; brush.GradientOrigin = rel;
+                };
+            }
+
+            private static Button MakeGlassCircleBtn(string pathData, string hoverBgHex, string hoverBorderHex, string hoverIconHex, double glowOp, Action onClick)
+            {
+                Color restBg = C("#14FFFFFF");
+                Color restIcon = C("#D6F5F7FA");
+                Color hBg = C(hoverBgHex);
+                Color hIcon = C(hoverIconHex);
+                SolidColorBrush bgBrush = new SolidColorBrush(restBg);
+                SolidColorBrush iconBrush = new SolidColorBrush(restIcon);
+
+                LinearGradientBrush restRim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                restRim.GradientStops.Add(new GradientStop(C("#38FFFFFF"), 0));
+                restRim.GradientStops.Add(new GradientStop(C("#1AFFFFFF"), 1));
+                restRim.Freeze();
+
+                SolidColorBrush hBorder = B(hoverBorderHex);
+                DropShadowEffect glow = new DropShadowEffect { Color = hBg, BlurRadius = 14, ShadowDepth = 0, Opacity = 0 };
+
+                Border bg = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = bgBrush, BorderThickness = new Thickness(1), BorderBrush = restRim, Effect = glow };
+                bg.Child = new System.Windows.Shapes.Path
+                {
+                    Data = Geometry.Parse(pathData), Stroke = iconBrush, StrokeThickness = 1.5,
+                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                    Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+                };
+                ScaleTransform sc = new ScaleTransform(1, 1);
+                Button btn = new Button { Width = 28, Height = 28, Cursor = Cursors.Hand, FocusVisualStyle = null, Background = Brushes.Transparent, Content = bg, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = sc };
+                btn.Template = (ControlTemplate)XamlReader.Parse("<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><Grid Background='Transparent'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></ControlTemplate>");
+                btn.MouseEnter += delegate
+                {
+                    bgBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hBg, TimeSpan.FromMilliseconds(160)));
+                    iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hIcon, TimeSpan.FromMilliseconds(160)));
+                    bg.BorderBrush = hBorder;
+                    glow.BeginAnimation(DropShadowEffect.OpacityProperty, Ease(null, glowOp, 180));
+                };
+                btn.MouseLeave += delegate
+                {
+                    bgBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(restBg, TimeSpan.FromMilliseconds(180)));
+                    iconBrush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(restIcon, TimeSpan.FromMilliseconds(180)));
+                    bg.BorderBrush = restRim;
+                    glow.BeginAnimation(DropShadowEffect.OpacityProperty, Ease(null, 0, 180));
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 1.0, 200));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 1.0, 200));
+                };
+                btn.PreviewMouseLeftButtonDown += delegate { sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 0.88, 75)); sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 0.88, 75)); };
+                btn.PreviewMouseLeftButtonUp += delegate { sc.BeginAnimation(ScaleTransform.ScaleXProperty, Spring(null, 1.0, 280, 0.45)); sc.BeginAnimation(ScaleTransform.ScaleYProperty, Spring(null, 1.0, 280, 0.45)); };
+                btn.Click += delegate { onClick(); };
+                return btn;
+            }
+
+            private static Button BuildInteractiveBtn(string text, Brush bg, Brush fg, double fs, Thickness pad, bool isPrimary)
+            {
+                TransformGroup tg = new TransformGroup();
+                ScaleTransform sc = new ScaleTransform(1, 1);
+                TranslateTransform tr = new TranslateTransform(0, 0);
+                tg.Children.Add(sc);
+                tg.Children.Add(tr);
+
+                string rimTop = isPrimary ? "#5EFFFFFF" : "#3EFFFFFF";
+                string rimBot = isPrimary ? "#1EFFFFFF" : "#18FFFFFF";
+                Button b = new Button
+                {
+                    Content = text, Foreground = fg, Background = bg, Padding = pad,
+                    FontSize = fs, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand,
+                    FocusVisualStyle = null, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = tg
+                };
+                if (isPrimary) b.Effect = new DropShadowEffect { Color = C("#FF9500"), BlurRadius = 18, ShadowDepth = 4, Opacity = 0.30 };
+                b.Template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                    "<Grid Background='Transparent'>" +
+                    "<Border x:Name='focusRing' Margin='-3' CornerRadius='14' BorderThickness='2' BorderBrush='#99FF9F0A' Opacity='0' IsHitTestVisible='False'/>" +
+                    "<Border CornerRadius='12' Background='{TemplateBinding Background}' BorderThickness='1'>" +
+                    "<Border.BorderBrush><LinearGradientBrush StartPoint='0,0' EndPoint='0,1'><GradientStop Color='" + rimTop + "' Offset='0'/><GradientStop Color='" + rimBot + "' Offset='1'/></LinearGradientBrush></Border.BorderBrush>" +
+                    "<Grid ClipToBounds='True'><Border x:Name='hoverGlow' CornerRadius='11' Background='#FFFFFF' Opacity='0' IsHitTestVisible='False'/>" +
+                    "<Border x:Name='spotLayer' CornerRadius='11' Opacity='0' IsHitTestVisible='False'/>" +
+                    "<Border x:Name='pressShade' CornerRadius='11' Background='#000000' Opacity='0' IsHitTestVisible='False'/>" +
+                    "<ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></Border></Grid>" +
+                    "<ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='focusRing' Property='Opacity' Value='1'/></Trigger>" +
+                    "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.40'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
+                b.Loaded += delegate
+                {
+                    Border hg = b.Template.FindName("hoverGlow", b) as Border;
+                    Border sl = b.Template.FindName("spotLayer", b) as Border;
+                    Border ps = b.Template.FindName("pressShade", b) as Border;
+                    if (isPrimary && sl != null) AttachPointerSpotlight(sl, b, 0.78);
+                    b.MouseEnter += delegate
+                    {
+                        if (hg != null) hg.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.13, 150));
+                        if (isPrimary)
+                        {
+                            tr.BeginAnimation(TranslateTransform.YProperty, Ease(null, -1.0, 160));
+                            if (b.Effect is DropShadowEffect) ((DropShadowEffect)b.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, Ease(null, 0.45, 160));
+                        }
+                    };
+                    b.MouseLeave += delegate
+                    {
+                        if (hg != null) hg.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0, 240));
+                        if (ps != null) ps.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0, 180));
+                        tr.BeginAnimation(TranslateTransform.YProperty, Ease(null, 0, 240));
+                        sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 1.0, 220));
+                        sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 1.0, 220));
+                        if (isPrimary && b.Effect is DropShadowEffect) ((DropShadowEffect)b.Effect).BeginAnimation(DropShadowEffect.OpacityProperty, Ease(null, 0.30, 240));
+                    };
+                    b.PreviewMouseLeftButtonDown += delegate
+                    {
+                        sc.BeginAnimation(ScaleTransform.ScaleXProperty, Ease(null, 0.955, 75));
+                        sc.BeginAnimation(ScaleTransform.ScaleYProperty, Ease(null, 0.955, 75));
+                        if (ps != null) ps.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.12, 75));
+                    };
+                    b.PreviewMouseLeftButtonUp += delegate
+                    {
+                        sc.BeginAnimation(ScaleTransform.ScaleXProperty, Spring(null, 1.0, 320, 0.45));
+                        sc.BeginAnimation(ScaleTransform.ScaleYProperty, Spring(null, 1.0, 320, 0.45));
+                        if (ps != null) ps.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0, 180));
+                    };
+                };
                 return b;
             }
 
-            private static Button Pill(string text, string bgHex, Thickness pad, double fs)
+            private static Button InteractiveGlassBtn(string text, double fs)
             {
-                Button b = new Button { Content = text, Foreground = Brushes.White, Background = B(bgHex), Padding = pad, FontSize = fs, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, FocusVisualStyle = null };
-                b.Template = (ControlTemplate)XamlReader.Parse("<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><Border CornerRadius='10' Background='{TemplateBinding Background}' BorderBrush='#2FFFFFFF' BorderThickness='1' Padding='{TemplateBinding Padding}'><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate>");
-                return b;
+                return BuildInteractiveBtn(text, B("#14FFFFFF"), Brushes.White, fs, new Thickness(16, 0, 16, 0), false);
             }
 
-            private static Button AmberBtn(string text, double fs)
+            private static Button InteractiveAmberBtn(string text, double fs)
             {
-                Button b = new Button { Content = text, Foreground = B("#1A1204"), Padding = new Thickness(18, 9, 18, 9), FontSize = fs, FontWeight = FontWeights.SemiBold, Cursor = Cursors.Hand, FocusVisualStyle = null };
-                b.Template = (ControlTemplate)XamlReader.Parse("<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><Border CornerRadius='11' BorderBrush='#80FFFFFF' BorderThickness='1' Padding='{TemplateBinding Padding}'><Border.Background><LinearGradientBrush StartPoint='0,0' EndPoint='1,1'><GradientStop Color='#FFFFC542' Offset='0'/><GradientStop Color='#FFFF8C00' Offset='1'/></LinearGradientBrush></Border.Background><ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/></Border></ControlTemplate>");
-                return b;
+                LinearGradientBrush grad = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                grad.GradientStops.Add(new GradientStop(C("#FFB833"), 0));
+                grad.GradientStops.Add(new GradientStop(C("#FF9500"), 1));
+                grad.Freeze();
+                return BuildInteractiveBtn(text, grad, B("#1C1202"), fs, new Thickness(20, 0, 20, 0), true);
             }
 
             private static System.Windows.Shapes.Ellipse Glow(string hex, byte alpha, double w, double h, HorizontalAlignment ha, VerticalAlignment va, Thickness m)
