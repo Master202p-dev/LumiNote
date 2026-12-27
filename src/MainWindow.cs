@@ -312,7 +312,7 @@ namespace LumiNote
             });
             Grid.SetColumn(left, 0); row.Children.Add(left);
 
-            // CENTER: Authentic Xiaomi Notes 2-tab switch with spring amber bar!
+            // CENTER: Clean 2-tab switch with spring amber bar
             Grid tabHost = new Grid { Width = 228, Height = 56, VerticalAlignment = VerticalAlignment.Center };
             tabHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             tabHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -468,7 +468,7 @@ namespace LumiNote
             ShowToast(lang == "ru" ? "Язык: Русский" : "Language: English");
         }
 
-        // ====== 1:1 Xiaomi Notes Split Layout ======
+        // ====== Clean Split Layout ======
         private void BuildNotesSplitView()
         {
             _notesSplitView = new Grid { Visibility = _activeTab == "notes" ? Visibility.Visible : Visibility.Collapsed };
@@ -476,7 +476,7 @@ namespace LumiNote
             _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
             _notesSplitView.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // LEFT COLUMN: Authentic Xiaomi Notes Feed
+            // LEFT COLUMN: Notes Feed
             Grid leftGrid = new Grid();
             leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Big folder heading + view icons
             leftGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Pill search bar
@@ -523,7 +523,7 @@ namespace LumiNote
             headRow.Children.Add(headIcons);
             Grid.SetRow(headRow, 0); leftGrid.Children.Add(headRow);
 
-            // Row 1: Authentic Xiaomi Notes rounded pill search bar
+            // Row 1: Rounded pill search bar
             Grid searchWrap = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             _searchBox = UiTheme.MakeGlassTextBox(_searchQuery, 13.5, false);
             _searchBox.Height = 40;
@@ -579,7 +579,7 @@ namespace LumiNote
 
             Grid.SetColumn(leftGrid, 0); _notesSplitView.Children.Add(leftGrid);
 
-            // RIGHT COLUMN: Clean 1:1 Xiaomi Notes Paper Sheet Editor
+            // RIGHT COLUMN: Clean Paper Sheet Editor
             _editorCard = new Border
             {
                 Background = UiTheme.B(UiTheme.Surface),
@@ -660,7 +660,7 @@ namespace LumiNote
             _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Minimalist single-row top bar
             _editorContentGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Clean spacious paper canvas
 
-            // TOP BAR (1:1 Xiaomi Notes: folder / undo / redo  |  pin / share / more / Done ✓)
+            // TOP BAR (folder / undo / redo  |  pin / share / more / Done ✓)
             Border topBar = new Border
             {
                 Height = 52, Padding = new Thickness(18, 0, 16, 0),
@@ -699,7 +699,7 @@ namespace LumiNote
             topBar.Child = td;
             Grid.SetRow(topBar, 0); _editorContentGrid.Children.Add(topBar);
 
-            // PAPER CANVAS + FLOATING XIAOMI BOTTOM TOOLBAR + POPOVERS
+            // PAPER CANVAS + FLOATING BOTTOM TOOLBAR + POPOVERS
             Grid canvasHost = new Grid();
 
             ScrollViewer sv = new ScrollViewer
@@ -710,7 +710,7 @@ namespace LumiNote
             };
             StackPanel body = new StackPanel { MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left };
 
-            // Bold Xiaomi Title with visible placeholder
+            // Bold Title with visible placeholder
             Grid titleWrap = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             _editorTitlePlaceholder = new TextBlock
             {
@@ -828,7 +828,7 @@ namespace LumiNote
             _skinPopover = BuildSkinPopover();
             canvasHost.Children.Add(_skinPopover);
 
-            // ICONIC XIAOMI NOTES FLOATING BOTTOM EDITOR BAR
+            // FLOATING BOTTOM EDITOR BAR
             Border bottomToolbar = new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -1050,7 +1050,7 @@ namespace LumiNote
             _editorBodyPlaceholder.Visibility = string.IsNullOrEmpty(GetPlainTextFromEditor()) ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // ====== 1:1 Xiaomi Notes Tasks View ======
+        // ====== Tasks View ======
         private void BuildTasksView()
         {
             _tasksView = new Grid { Visibility = _activeTab == "tasks" ? Visibility.Visible : Visibility.Collapsed, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -1385,7 +1385,7 @@ namespace LumiNote
             }
         }
 
-        // Calm, authentic 1:1 Xiaomi Notes card!
+        // Calm minimalist note card
         private Border MakeNoteCard(NoteItem n, bool isGrid)
         {
             ThemeInfo th = NoteThemes.Get(n.ThemeId);
@@ -1452,7 +1452,7 @@ namespace LumiNote
                 });
             }
 
-            // Quiet monochrome bottom row (exact Xiaomi Notes style!)
+            // Quiet monochrome bottom row
             DockPanel metaRow = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
             TextBlock ts = new TextBlock { Text = Loc.FormatRelativeDate(n.UpdatedUtc), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 11.2, VerticalAlignment = VerticalAlignment.Center };
             Typography.SetNumeralAlignment(ts, FontNumeralAlignment.Tabular);

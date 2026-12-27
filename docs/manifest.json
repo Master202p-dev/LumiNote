@@ -6,23 +6,23 @@
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
     "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
     "installerSize":  727552,
-    "installerSha256":  "007b804d433a0b7f40c17d87f7f7f5311eb080fa17c8228dd0471ad4115455f1",
+    "installerSha256":  "c70202fa27eb8a9e0bd099dc852a3fa4c889e65e65bb63f1cae6b428d43ad95f",
     "notes":  [
-                  "Переработка 1:1 под Xiaomi Notes (MIUI / HyperOS) по гайду анимаций macOS и цветовой иерархии: единый янтарный акцент #FF9F0A вместо радуги, чистая светлая тема (бумага) и спокойная тёмная тема с мгновенным переключателем ☀/☾",
-                  "Классический интерфейс редактора Xiaomi: чистый лист без нагромождения кнопок сверху и фирменная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
-                  "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации (from=null), табличные цифры, верхний блик стекла и поддержка уменьшения движения",
-                  "Учёт всех 7 проверок качества: контрастность WCAG AA проверена скриптом, логирование ошибок без пустых catch, 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
+                  "Полное обновление дизайна: минималистичный интерфейс с единым янтарным акцентом #FF9F0A, светлая тема («Бумага») и спокойная тёмная тема с мгновенным переключателем ☀/☾",
+                  "Новый чистый редактор: максимум пространства для текста и удобная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
+                  "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации, табличные цифры, верхний блик стекла и поддержка уменьшения движения",
+                  "Проверка контрастности WCAG AA, централизованное логирование ошибок и 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
               ],
     "notes_en":  [
-                     "1:1 Xiaomi Notes (MIUI / HyperOS) redesign guided by macOS motion \u0026 color hierarchy: single amber accent #FF9F0A, authentic Light Paper \u0026 calm Dark themes with live ☀/☾ toggle",
-                     "Signature minimalist Xiaomi editor: clean paper canvas and floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with spring popovers",
+                     "Major design overhaul: calm minimalist interface with a single amber accent (#FF9F0A), Light Paper \u0026 Dark Graphite themes with a live ☀/☾ toggle",
+                     "Clean distraction-free editor: spacious paper canvas with a floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) and spring popovers",
                      "Authentic macOS traffic lights (hover glyphs, muted when inactive), interruptible spring animations, tabular numerals, specular top rims, and reduced-motion support",
                      "WCAG AA contrast verified via script, centralized error logging, and 3 real screenshots (RU Dark, EN Dark, Light Paper)"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "9d33e4f9eb61791e8dbb39cc61987dc4b8ed41005bb8bed078671277b708a333",
+                      "sha256":  "e7b6a3484e270d4b5f77d3b4d3544c606effbb6b7ffcc565b8b3894ad16a7a4d",
                       "size":  460288,
                       "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNote.exe",
                       "required":  true

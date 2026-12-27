@@ -147,7 +147,7 @@ namespace LumiNoteTools
                             g.FillRectangle(cb, card);
                         }
 
-                        // Warm Amber-Gold header strip (iconic nod to Xiaomi Notes!)
+                        // Warm Amber-Gold header strip
                         RectangleF header = new RectangleF(card.X, card.Y, card.Width, 74f * s);
                         using (LinearGradientBrush hb = new LinearGradientBrush(
                             new PointF(header.Left, header.Top),

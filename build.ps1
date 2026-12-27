@@ -83,14 +83,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Переработка 1:1 под Xiaomi Notes (MIUI / HyperOS) по гайду анимаций macOS и цветовой иерархии: единый янтарный акцент #FF9F0A вместо радуги, чистая светлая тема (бумага) и спокойная тёмная тема с мгновенным переключателем ☀/☾",
-        "Классический интерфейс редактора Xiaomi: чистый лист без нагромождения кнопок сверху и фирменная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
-        "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации (from=null), табличные цифры, верхний блик стекла и поддержка уменьшения движения",
-        "Учёт всех 7 проверок качества: контрастность WCAG AA проверена скриптом, логирование ошибок без пустых catch, 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
+        "Полное обновление дизайна: минималистичный интерфейс с единым янтарным акцентом #FF9F0A, светлая тема («Бумага») и спокойная тёмная тема с мгновенным переключателем ☀/☾",
+        "Новый чистый редактор: максимум пространства для текста и удобная плавающая нижняя панель (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими меню",
+        "Настоящий светофор macOS (значки ×/−/+ при наведении, серые при неактивном окне), пружинные прерываемые анимации, табличные цифры, верхний блик стекла и поддержка уменьшения движения",
+        "Проверка контрастности WCAG AA, централизованное логирование ошибок и 3 живых скриншота (RU Dark, EN Dark, Light Paper)"
     )
     notes_en = @(
-        "1:1 Xiaomi Notes (MIUI / HyperOS) redesign guided by macOS motion & color hierarchy: single amber accent #FF9F0A, authentic Light Paper & calm Dark themes with live ☀/☾ toggle",
-        "Signature minimalist Xiaomi editor: clean paper canvas and floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with spring popovers",
+        "Major design overhaul: calm minimalist interface with a single amber accent (#FF9F0A), Light Paper & Dark Graphite themes with a live ☀/☾ toggle",
+        "Clean distraction-free editor: spacious paper canvas with a floating bottom toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) and spring popovers",
         "Authentic macOS traffic lights (hover glyphs, muted when inactive), interruptible spring animations, tabular numerals, specular top rims, and reduced-motion support",
         "WCAG AA contrast verified via script, centralized error logging, and 3 real screenshots (RU Dark, EN Dark, Light Paper)"
     )

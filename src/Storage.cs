@@ -181,8 +181,8 @@ namespace LumiNote
                 IsPinned = true,
                 Title = Loc.T("Добро пожаловать в LumiNote ✨", "Welcome to LumiNote ✨"),
                 BodyText = Loc.T(
-                    "Всё лучшее от привычных «Заметок» Xiaomi — теперь на Windows в стиле тёмного стекла Apple.\n\nПопробуйте главные функции:\n• Папки и быстрый переключатель вида (сетка / список)\n• Форматирование текста, чек-листы и вставка фото\n• Цветовые темы для каждой заметки\n• Напоминания с уведомлением в трее\n• Приватный сейф «Скрытые» с шифрованием AES-256\n• Перенос и резервный архив .zip в 1 клик",
-                    "Everything you love about Xiaomi Notes — reimagined for Windows in Apple dark glass.\n\nTry the core features:\n• Folders and instant view toggle (grid / list)\n• Rich text formatting, checklists, and photo attachments\n• Color glass themes for every note\n• Reminders with system tray notifications\n• Private Hidden Vault with AES-256 encryption\n• One-click .zip transfer & backup archive"
+                    "Быстрые, чистые и удобные заметки для Windows со светлой («Бумага») и тёмной темами.\n\nПопробуйте главные функции:\n• Папки и быстрый переключатель вида (сетка / список)\n• Форматирование текста, чек-листы, рисунки, голос и вставка фото\n• 8 спокойных фоновых тем для каждой заметки\n• Напоминания с уведомлением в трее\n• Приватный сейф «Скрытые» с шифрованием AES-256\n• Перенос и резервный архив .zip в 1 клик",
+                    "Fast, clean, distraction-free notes for Windows with Light Paper and Dark themes.\n\nTry the core features:\n• Folders and instant view toggle (grid / list)\n• Rich formatting, checklists, sketches, voice memos, and photo attachments\n• 8 calm background paper themes for every note\n• Reminders with system tray notifications\n• Private Hidden Vault with AES-256 encryption\n• One-click .zip transfer & backup archive"
                 ),
                 Checklist = new List<ChecklistItem>
                 {
@@ -804,7 +804,7 @@ namespace LumiNote
                 + "<div class=\"foot\">Exported from LumiNote &middot; Master202p</div></div></body></html>";
         }
 
-        // ====== Backup / Transfer (.zip archive — Mi Mover analog!) ======
+        // ====== Backup / Transfer (.zip archive) ======
         public long ExportBackupZip(AppDataStore store, AppSettings settings, string zipPath)
         {
             if (IsInMemoryMode) return 0;

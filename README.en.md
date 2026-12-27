@@ -2,7 +2,7 @@
 
 # LumiNote
 
-**1:1 Xiaomi Notes (MIUI / HyperOS) for Windows — with macOS fluidity, Light Paper & Dark Graphite themes.**
+**Clean, fast, distraction-free notes for Windows — with macOS fluidity, Light Paper & Dark Graphite themes.**
 
 A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~418 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
 
@@ -14,7 +14,7 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
 
 ## Features
 
-- **Xiaomi Notes-inspired workflow:**
+- **Simple, intuitive layout:**
   - two main top tabs (`Notes` | `Tasks`) in a spring-animated segmented control;
   - colored folders (`All`, `Personal`, `Work`, `Shopping`, `Ideas` + create, edit, and delete custom folders);
   - **grid / list** view toggle in the top-right corner;
@@ -31,7 +31,7 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
 - **Tasks & Reminders:**
   - date, time, priority, and repeat rules (`Once`, `Daily`, `Weekdays`, `Weekly`, `Monthly`);
   - in-app floating HUD toast and Windows system tray notifications.
-- **Transfer & Backup (Serverless Mi Mover / Mi Cloud equivalent):**
+- **Transfer & Backup (local & serverless):**
   - export single notes to `.txt`, `.md`, `.html`, or clipboard;
   - full **`.zip` backup archive** (notes, tasks, folders, media) with safe merge import;
   - import external `.txt` / `.md` notes;

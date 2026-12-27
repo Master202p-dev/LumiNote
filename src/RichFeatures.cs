@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 namespace LumiNote
 {
-    // ====== 1. Interactive Sketch / Drawing Pad (Xiaomi Notes "Рисунок") ======
+    // ====== 1. Interactive Sketch / Drawing Pad ======
     public class SketchDialog : GlassDialogBase
     {
         public string SavedPngPath { get; private set; }
@@ -381,7 +381,7 @@ namespace LumiNote
                 new NoteTemplate
                 {
                     Icon = "🧠", NameRu = "Карта мыслей (Схема)", NameEn = "Mind Map Outline",
-                    DescRu = "Структурированная схема идей как в HyperOS", DescEn = "Structured mind map like Xiaomi HyperOS",
+                    DescRu = "Структурированная схема идей и этапов", DescEn = "Structured outline for ideas and milestones",
                     ThemeId = "lavender", FolderId = "ideas",
                     BodyRu = "Ключевая идея проекта:", BodyEn = "Core project idea:",
                     AddMindMap = true

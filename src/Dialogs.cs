@@ -22,7 +22,7 @@ namespace LumiNote
     {
         public static bool IsLight = false;
 
-        // Calm, warm-neutral Xiaomi Notes 1:1 palette — ONE accent color (#FF9F0A)
+        // Calm, warm-neutral minimalist palette — ONE accent color (#FF9F0A)
         public static Color BgBase { get { return ColorFrom(IsLight ? "#F5F5F7" : "#111113"); } }
         public static Color Surface { get { return ColorFrom(IsLight ? "#FFFFFF" : "#1C1C1F"); } }
         public static Color SurfaceElevated { get { return ColorFrom(IsLight ? "#FFFFFF" : "#242428"); } }
@@ -36,7 +36,7 @@ namespace LumiNote
         public static Color TextSecondary { get { return ColorFrom(IsLight ? "#5E5E66" : "#A8A8B0"); } }
         public static Color TextMuted { get { return ColorFrom(IsLight ? "#8A8A92" : "#767680"); } }
 
-        // Single accent token (Xiaomi Notes iconic amber-gold, WCAG AA verified!)
+        // Single accent token (warm amber-gold, WCAG AA verified)
         public static Color AccentAmber { get { return ColorFrom(IsLight ? "#FF9E00" : "#FF9F0A"); } }
         public static Color AccentText { get { return ColorFrom(IsLight ? "#A35B00" : "#FFAD1F"); } }
         public static Color AccentSoftBg { get { return ColorFrom(IsLight ? "#20FF9E00" : "#28FF9F0A"); } }
@@ -1039,8 +1039,8 @@ namespace LumiNote
 
             sp.Children.Add(MakeSectionCard(
                 Loc.T("📦 Полный перенос и бэкап (.zip)", "📦 Full Transfer & Backup (.zip)"),
-                Loc.T("Аналог Mi Mover для ПК: сохраняет папки, заметки, задачи, рисунки, голосовые записи и фото в один архив. Скрытые заметки остаются зашифрованными AES-256.",
-                        "PC equivalent of Mi Mover: packs folders, notes, tasks, sketches, voice memos, and photos into one archive. Hidden notes stay AES-256 encrypted."),
+                Loc.T("Сохраняет папки, заметки, задачи, рисунки, голосовые записи и фото в один архив. Скрытые заметки остаются зашифрованными AES-256.",
+                        "Packs folders, notes, tasks, sketches, voice memos, and photos into one archive. Hidden notes stay AES-256 encrypted."),
                 delegate(StackPanel body)
                 {
                     WrapPanel row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -1163,7 +1163,7 @@ namespace LumiNote
             StackPanel pref = new StackPanel();
             pref.Children.Add(new TextBlock { Text = Loc.T("Параметры", "Preferences"), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Светлая тема (бумага Xiaomi)", "Light Theme (Xiaomi Paper)"), Loc.T("Переключает между светлой и тёмной темами", "Switch between light paper and dark mode"), settings.theme == "light",
+            pref.Children.Add(MakeToggleRow(Loc.T("Светлая тема (Бумага)", "Light Theme (Paper)"), Loc.T("Переключает между светлой и тёмной темами", "Switch between light paper and dark mode"), settings.theme == "light",
                 delegate(bool v) { settings.theme = v ? "light" : "dark"; UiTheme.IsLight = v; storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); Close(); }));
 
             pref.Children.Add(MakeToggleRow(Loc.T("Сворачивать в системный трей", "Minimize to system tray"), Loc.T("Сохраняет напоминания активными в фоне", "Keeps reminders active in background"), settings.minimizeToTray,

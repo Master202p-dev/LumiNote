@@ -3,34 +3,34 @@
     "version": "2.0.0",
     "date": "2026-12-27",
     "latest": true,
-    "title": "Переработка 1:1 под Xiaomi Notes, светлая/тёмная темы и анимации macOS",
-    "title_en": "1:1 Xiaomi Notes Redesign, Light/Dark Themes & macOS Motion",
+    "title": "Новый минималистичный дизайн, светлая/тёмная темы и анимации macOS",
+    "title_en": "Minimalist Redesign, Light/Dark Themes & macOS Motion",
     "tag": "release",
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.0.0/LumiNoteSetup.exe",
-    "story": "Полная визуальная и анимационная переработка по обратной связи и гайду Neon Extra: вместо «разноцветного дашборда» — точная 1:1 эстетика и логика Xiaomi Notes (MIUI / HyperOS) с единственным янтарным акцентом #FF9F0A, спокойной светлой темой (бумага) и тёмным графитом, плавающей нижней панелью редактора, настоящим светофором macOS и физически выверенными пружинными анимациями.",
-    "story_en": "Complete visual and motion overhaul guided by real feedback and the Neon Extra UI guide: replaced the colorful dashboard with a faithful 1:1 Xiaomi Notes (MIUI / HyperOS) layout using a single amber accent (#FF9F0A), authentic Light Paper & calm Dark themes, a floating bottom editor toolbar, real macOS traffic lights, and interruptible spring animations.",
+    "story": "Большое обновление интерфейса и физики анимаций LumiNote: собрал чистый минималистичный дизайн с единым янтарным акцентом #FF9F0A, добавил спокойную светлую тему («Бумага») и тёмный графит, вынес инструменты редактора в компактную плавающую нижнюю панель и довёл анимации до уровня macOS.",
+    "story_en": "A major interface and motion overhaul for LumiNote: crafted a clean minimalist design around a single amber accent (#FF9F0A), added authentic Light Paper and calm Dark Graphite themes, moved editor tools into a sleek floating bottom toolbar, and refined animations to macOS standards.",
     "highlights": [
       {
         "type": "design",
-        "text": "1:1 раскладка Xiaomi Notes: минималистичные вкладки «Заметки | Задачи» с янтарным индикатором, выпадающее меню папок, чистые бумажные карточки (8 спокойных тем), плавающая нижняя панель редактора (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими поповерами и круглая янтарная кнопка «+».",
-        "text_en": "1:1 Xiaomi Notes layout: minimalist Notes | Tasks tabs with spring amber indicator, folder dropdown heading, calm paper cards (8 skins), floating bottom editor toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with popovers, and the signature round amber '+' FAB."
+        "text": "Минималистичная раскладка: чистые вкладки «Заметки | Задачи» с янтарным индикатором, выпадающее меню папок, спокойные бумажные карточки (8 фоновых тем), плавающая нижняя панель редактора (Список, Запись, Фото, Рисунок, Aa, Схема, Фон) со всплывающими поповерами и круглая янтарная кнопка «+».",
+        "text_en": "Minimalist layout: clean Notes | Tasks tabs with a spring amber indicator, folder dropdown menu, calm paper cards (8 background skins), floating bottom editor toolbar (Checklist, Voice, Photo, Sketch, Aa, Map, Theme) with popovers, and a round amber '+' action button."
       },
       {
         "type": "new",
-        "text": "Две родные темы с мгновенным переключателем ☀ / ☾ в шапке: светлая «Бумага Xiaomi» (#F5F5F7 / #FFFFFF) и спокойный тёмный графит (#111113 / #1C1C1F). Контрастность WCAG AA проверена скриптом.",
-        "text_en": "Dual native themes with a live ☀ / ☾ header toggle: classic Xiaomi Light Paper (#F5F5F7 / #FFFFFF) and calm Dark Graphite (#111113 / #1C1C1F). WCAG AA contrast verified via script."
+        "text": "Две родные темы с мгновенным переключателем ☀ / ☾ в шапке: светлая «Бумага» (#F5F5F7 / #FFFFFF) и спокойный тёмный графит (#111113 / #1C1C1F). Контрастность WCAG AA проверена скриптом.",
+        "text_en": "Two native themes with a live ☀ / ☾ header toggle: Light Paper (#F5F5F7 / #FFFFFF) and calm Dark Graphite (#111113 / #1C1C1F). WCAG AA contrast verified by script."
       },
       {
         "type": "perf",
-        "text": "Полная реализация гайда анимаций macOS: прерываемые пружинные анимации (from=null), асимметрия появления/исчезновения, каскадное появление карточек, верхний HUD-тост, значки светофора при наведении и серый цвет в неактивном окне, верхний блик стекла (specular rim), табличные цифры и уважение Reduced Motion.",
-        "text_en": "Full macOS motion spec: interruptible spring animations (from=null), asymmetric open/close curves, staggered card reveals, top-sliding HUD toast, hover-glyph macOS traffic lights with inactive grey state, specular top rims, tabular numerals, and Reduced Motion support."
+        "text": "Плавные анимации в стиле macOS: прерываемые пружины, асимметричное появление/исчезновение, каскадный показ карточек, верхний HUD-тост, значки светофора при наведении и серый цвет в неактивном окне, верхний блик стекла (specular rim), табличные цифры и поддержка Reduced Motion.",
+        "text_en": "Fluid macOS-style motion: interruptible spring physics, asymmetric open/close curves, staggered card reveals, top-sliding HUD toast, hover-glyph traffic lights with inactive grey state, specular top rims, tabular numerals, and Reduced Motion support."
       },
       {
         "type": "fix",
-        "text": "Централизованное логирование ошибок (без пустых catch), скрытый аккуратный горизонтальный скролл в ленте папок, выверенная высота полотна редактора и обновлённый спокойный дизайн установщика LumiNoteSetup.exe.",
-        "text_en": "Centralized error logging (no silent catches), clean hidden horizontal scroll on the folder strip, balanced editor height, and a calm single-amber LumiNoteSetup.exe installer."
+        "text": "Централизованное логирование ошибок, аккуратная лента папок без лишней полосы прокрутки, выверенная высота полотна редактора и обновлённый спокойный дизайн установщика LumiNoteSetup.exe.",
+        "text_en": "Centralized error logging, clean folder pill strip without a distracting scrollbar, balanced editor canvas height, and a refined single-amber LumiNoteSetup.exe installer."
       }
     ]
   },
@@ -44,7 +44,7 @@
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.1.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.1.0/LumiNoteSetup.exe",
-    "story": "Исправили обрезание переключателей в установщике (680×668 с фиксированным футером), увеличили кнопки и шрифты, добавили Рисунок, Голосовые заметки, Карту мыслей, Шаблоны и #Теги.",
+    "story": "Исправил обрезание переключателей в установщике (680×668 с фиксированным футером), увеличил кнопки и шрифты и добавил Рисунок, Голосовые заметки, Карту мыслей, Шаблоны и #Теги.",
     "story_en": "Fixed installer toggle clipping (680×668 with fixed footer), enlarged buttons and typography, and added Sketch Pad, Voice Memos, Mind Maps, Templates, and #Tags.",
     "highlights": [
       {
@@ -69,8 +69,8 @@
     "categories": ["design", "perf", "fix"],
     "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v1.0.0",
     "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v1.0.0/LumiNoteSetup.exe",
-    "story": "Первый выпуск нативного приложения заметок для Windows с папками, чек-листами, напоминаниями, сейфом AES-256 и переносом .zip.",
-    "story_en": "Initial release of native Windows notes app with folders, checklists, reminders, AES-256 vault, and .zip transfer.",
+    "story": "Первый выпуск собственного нативного приложения заметок для Windows с папками, чек-листами, напоминаниями, сейфом AES-256 и переносом через .zip-архив.",
+    "story_en": "Initial release of a fast native Windows notes app with folders, checklists, reminders, AES-256 vault, and .zip backup transfer.",
     "highlights": [
       {
         "type": "new",

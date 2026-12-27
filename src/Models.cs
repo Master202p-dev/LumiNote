@@ -33,7 +33,7 @@ namespace LumiNote
 
     public static class NoteThemes
     {
-        // Calm, authentic Xiaomi Notes paper skins (Light + Dark) — single amber hierarchy, zero neon boxes!
+        // Calm minimalist paper skins (Light + Dark) — single amber hierarchy
         public static readonly ThemeInfo[] All = new ThemeInfo[]
         {
             new ThemeInfo { Id = "default",  NameRu = "Стандарт", NameEn = "Default",

@@ -169,28 +169,28 @@ $notesTmp = [System.IO.Path]::GetTempFileName()
 $bilingualNotes = @'
 ### Русский
 
-**LumiNote v__VER__** — нативные заметки для Windows в стиле тёмного стекла Apple (macOS Sequoia / iOS 18), вдохновлённые удобством «Заметок» Xiaomi (MIUI / HyperOS).
+**LumiNote v__VER__** — быстрые и чистые заметки для Windows с единым янтарным акцентом, светлой («Бумага») и тёмной темами и плавными анимациями в стиле macOS.
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
 - ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~450 КБ), `LumiNoteSetup.exe` (~711 КБ), без прав администратора (UAC)
-- ✨ **Новое в v2.0.0:** 1:1 переработка под Xiaomi Notes (единый янтарный акцент, плавающая нижняя панель редактора, 8 спокойных бумажных тем), светлая и тёмная темы (`☀/☾`), настоящие кнопки-светофор macOS, прерываемые пружины и Reduced Motion
+- ✨ **Новое в v2.0.0:** новый минималистичный дизайн (единый янтарный акцент, плавающая нижняя панель редактора, 8 спокойных бумажных тем), светлая и тёмная темы (`☀/☾`), настоящие кнопки-светофор macOS, прерываемые пружины и Reduced Motion
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
-- 📦 **Перенос и бэкап:** `.zip`-архив (аналог Mi Mover), экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
+- 📦 **Перенос и бэкап:** полный `.zip`-архив, экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
 
 ---
 
 ### English
 
-**LumiNote v__VER__** — native Windows notes app in Apple dark glass (macOS Sequoia / iOS 18), inspired by Xiaomi Notes (MIUI / HyperOS).
+**LumiNote v__VER__** — clean, fast native notes app for Windows with a single amber accent, Light Paper & Dark Graphite themes, and fluid macOS-style motion.
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
 - ⚡ **Featherweight native WPF:** `LumiNote.exe` (~450 KB), `LumiNoteSetup.exe` (~711 KB), zero UAC required
-- ✨ **New in v2.0.0:** faithful 1:1 Xiaomi Notes redesign (single amber accent, floating bottom editor toolbar, 8 calm paper skins), Light Paper & Dark Graphite themes (`☀/☾`), authentic macOS traffic lights, interruptible springs & Reduced Motion support
+- ✨ **New in v2.0.0:** minimalist redesign (single amber accent, floating bottom editor toolbar, 8 calm paper skins), Light Paper & Dark Graphite themes (`☀/☾`), authentic macOS traffic lights, interruptible springs & Reduced Motion support
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
-- 📦 **Transfer & backup:** `.zip` archive (Mi Mover analog), `.txt` / `.md` / `.html` export, and cloud sync folder mirror
+- 📦 **Transfer & backup:** full `.zip` archive, `.txt` / `.md` / `.html` export, and cloud sync folder mirror
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer
 '@.Replace('__VER__', $Version).Replace('__REPO__', $RepoName).Replace('__OWNER__', $owner)
 
