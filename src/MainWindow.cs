@@ -24,6 +24,7 @@ namespace LumiNote
         private readonly AppDataStore _store;
         private readonly AppSettings _settings;
         private readonly bool _demoMode;
+        private readonly string _updatedFromVersion;
 
         // State
         private string _activeTab = "notes"; // notes | tasks
@@ -120,12 +121,13 @@ namespace LumiNote
         private Button _newTaskRemBtn;
         private List<Button> _prioButtons = new List<Button>();
 
-        public MainWindow(StorageService storage, AppDataStore store, AppSettings settings, bool demoMode)
+        public MainWindow(StorageService storage, AppDataStore store, AppSettings settings, bool demoMode, string updatedFromVersion)
         {
             _storage = storage;
             _store = store;
             _settings = settings;
             _demoMode = demoMode;
+            _updatedFromVersion = updatedFromVersion;
             UiTheme.IsLight = string.Equals(settings.theme, "light", StringComparison.OrdinalIgnoreCase);
 
             Title = "LumiNote";
@@ -156,7 +158,7 @@ namespace LumiNote
 
             BuildShell();
             SetupTimers();
-            if (!demoMode) SetupTray();
+            if (!demoMode) SyncTrayIcon();
             BindGlobalShortcuts();
 
             Loaded += delegate
@@ -164,6 +166,18 @@ namespace LumiNote
                 Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
                 RefreshAll();
                 if (!_demoMode && _funnel != null) _funnel.PlayOpen(380);
+                if (!_demoMode && !string.IsNullOrEmpty(_updatedFromVersion))
+                {
+                    ShowToast(string.Format(Loc.T("LumiNote обновлён до v{0} ✓", "LumiNote updated to v{0} ✓"), AppMeta.Version));
+                }
+            };
+            Closed += delegate
+            {
+                CleanupTimersAndHandles();
+                if (Application.Current != null)
+                {
+                    try { Application.Current.Shutdown(0); } catch { }
+                }
             };
             StateChanged += delegate
             {
@@ -2439,7 +2453,7 @@ namespace LumiNote
         private void OpenSettingsDialog()
         {
             FlushActiveNoteIfDirty();
-            new SettingsAboutDialog(this, _storage, _settings, delegate { Topmost = _settings.topMost; RebuildUiPreservingState(); }, delegate
+            new SettingsAboutDialog(this, _storage, _settings, delegate { Topmost = _settings.topMost; SyncTrayIcon(); RebuildUiPreservingState(); }, delegate
             {
                 if (!_store.Vault.IsConfigured) PromptUnlockOrSetupVault();
                 else
@@ -2455,7 +2469,7 @@ namespace LumiNote
                         SaveStoreAndMaybeSync(); ShowToast(Loc.T("Пароль обновлён ✓", "Password updated ✓"));
                     }
                 }
-            }, delegate(string msg) { ShowToast(msg); }).ShowDialog();
+            }, delegate(string msg) { ShowToast(msg); }, delegate { ForceExitImmediately(); }).ShowDialog();
         }
 
         private void OnWindowDragOver(object sender, DragEventArgs e) { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; }
@@ -2563,32 +2577,99 @@ namespace LumiNote
             if (_trayIcon != null) { try { _trayIcon.ShowBalloonTip(5000, title, body, System.Windows.Forms.ToolTipIcon.Info); } catch { } }
         }
 
-        private void SetupTray()
+        private void SyncTrayIcon()
         {
+            if (_demoMode) return;
+            if (!_settings.minimizeToTray)
+            {
+                DisposeTrayIcon();
+                return;
+            }
+            if (_trayIcon != null)
+            {
+                UpdateTrayMenuTexts();
+                return;
+            }
             try
             {
                 _trayIcon = new System.Windows.Forms.NotifyIcon();
                 using (Stream s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"))
                 { if (s != null) _trayIcon.Icon = new System.Drawing.Icon(s); }
                 if (_trayIcon.Icon == null) _trayIcon.Icon = System.Drawing.SystemIcons.Application;
-                _trayIcon.Text = "LumiNote"; _trayIcon.Visible = true;
+                _trayIcon.Text = "LumiNote";
+                _trayIcon.Visible = true;
                 _trayIcon.DoubleClick += delegate { RestoreFromTray(); };
-                System.Windows.Forms.ContextMenuStrip cm = new System.Windows.Forms.ContextMenuStrip();
-                cm.Items.Add(Loc.T("Открыть LumiNote", "Open LumiNote"), null, delegate { RestoreFromTray(); });
-                cm.Items.Add(Loc.T("Новая заметка", "New Note"), null, delegate { RestoreFromTray(); CreateNewNote(); });
-                cm.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-                cm.Items.Add(Loc.T("Выход", "Exit"), null, delegate { _isExiting = true; Close(); });
-                _trayIcon.ContextMenuStrip = cm;
+                UpdateTrayMenuTexts();
             }
             catch (Exception ex) { Win32Helper.LogError("SetupTray", ex); }
         }
 
+        private void UpdateTrayMenuTexts()
+        {
+            if (_trayIcon == null) return;
+            System.Windows.Forms.ContextMenuStrip cm = new System.Windows.Forms.ContextMenuStrip();
+            cm.Items.Add(Loc.T("Открыть LumiNote", "Open LumiNote"), null, delegate { RestoreFromTray(); });
+            cm.Items.Add(Loc.T("Новая заметка", "New Note"), null, delegate { RestoreFromTray(); CreateNewNote(); });
+            cm.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+            cm.Items.Add(Loc.T("Выход", "Exit"), null, delegate { ForceExitImmediately(); });
+            _trayIcon.ContextMenuStrip = cm;
+        }
+
+        private void DisposeTrayIcon()
+        {
+            if (_trayIcon != null)
+            {
+                try { _trayIcon.Visible = false; } catch { }
+                try { _trayIcon.Dispose(); } catch { }
+                _trayIcon = null;
+            }
+        }
+
+        private void CleanupTimersAndHandles()
+        {
+            if (_autosaveTimer != null) { try { _autosaveTimer.Stop(); } catch { } }
+            if (_reminderTimer != null) { try { _reminderTimer.Stop(); } catch { } }
+            if (_toastTimer != null) { try { _toastTimer.Stop(); } catch { } }
+            if (_funnel != null) { try { _funnel.CancelActiveAnimation(); } catch { } }
+            if (_soundPlayer != null) { try { _soundPlayer.Stop(); _soundPlayer.Dispose(); } catch { } _soundPlayer = null; }
+            Win32Helper.CancelVoiceRecording();
+            DisposeTrayIcon();
+        }
+
+        public void WakeAndBringToFront()
+        {
+            if (_isExiting) return;
+            bool wasHidden = !IsVisible || WindowState == WindowState.Minimized;
+            if (!IsVisible) Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            if (_funnel != null) _funnel.CancelActiveAnimation();
+            Opacity = 1;
+            bool prevTop = Topmost;
+            Topmost = true;
+            Activate();
+            Topmost = prevTop;
+            Win32Helper.BringWindowToFront(this);
+            Focus();
+            if (wasHidden && _funnel != null) _funnel.PlayOpen(340);
+        }
+
+        public void ForceExitImmediately()
+        {
+            if (_isExiting) return;
+            _isExiting = true;
+            try { FlushActiveNoteIfDirty(); } catch { }
+            if (!_demoMode) { try { _storage.SaveSettings(_settings); } catch { } }
+            CleanupTimersAndHandles();
+            try { Close(); } catch { }
+            if (Application.Current != null)
+            {
+                try { Application.Current.Shutdown(0); } catch { }
+            }
+        }
+
         private void RestoreFromTray()
         {
-            Show();
-            WindowState = WindowState.Normal;
-            Activate();
-            if (_funnel != null) _funnel.PlayOpen(360);
+            WakeAndBringToFront();
         }
 
         public void ScrollEditorForShowcase(double offset)
@@ -2602,8 +2683,9 @@ namespace LumiNote
             if (_soundPlayer != null) { try { _soundPlayer.Stop(); _soundPlayer.Dispose(); } catch { } _soundPlayer = null; }
             if (!_demoMode && !_isExiting && _settings.minimizeToTray && _trayIcon != null)
             { e.Cancel = true; Hide(); if (_settings.autoLockVault && _vaultUnlocked) LockVault(false); return; }
+            _isExiting = true;
             if (!_demoMode) _storage.SaveSettings(_settings);
-            if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); _trayIcon = null; }
+            CleanupTimersAndHandles();
         }
     }
 }

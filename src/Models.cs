@@ -383,6 +383,7 @@ namespace LumiNote
         public string viewMode { get; set; } // grid | list
         public bool topMost { get; set; }
         public bool minimizeToTray { get; set; }
+        public int trayPrefVersion { get; set; }
         public bool autoLockVault { get; set; }
         public bool autoCloudBackup { get; set; }
         public string cloudBackupFolder { get; set; }
@@ -397,7 +398,8 @@ namespace LumiNote
             theme = "dark";
             viewMode = "grid";
             topMost = false;
-            minimizeToTray = true;
+            minimizeToTray = false;
+            trayPrefVersion = 2;
             autoLockVault = true;
             autoCloudBackup = false;
             cloudBackupFolder = "";
@@ -406,19 +408,5 @@ namespace LumiNote
             windowWidth = 1320;
             windowHeight = 820;
         }
-    }
-
-    public class UpdateManifestInfo
-    {
-        public string app { get; set; }
-        public string version { get; set; }
-        public string released { get; set; }
-        public string siteUrl { get; set; }
-        public string repoUrl { get; set; }
-        public string installerUrl { get; set; }
-        public long installerSize { get; set; }
-        public string installerSha256 { get; set; }
-        public List<string> notes { get; set; }
-        public List<string> notes_en { get; set; }
     }
 }

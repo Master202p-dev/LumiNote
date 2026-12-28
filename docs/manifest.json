@@ -1,30 +1,28 @@
 {
     "app":  "LumiNote",
-    "version":  "2.2",
+    "version":  "2.3",
     "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
-    "installerSize":  816640,
-    "installerSha256":  "4804832288b46373cc4772965c1013153a1f074c7a76f10e36d739f3a28b90a5",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
+    "installerSize":  858112,
+    "installerSha256":  "1ed962043cb083039ae0800138adc834a98c32fd1b3b26c9efc6853c065d770f",
     "notes":  [
-                  "Полноценное визуальное древо мыслей: точечный холст, кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки «+ ветка» (Tab) и «+ сосед» (Enter), цвета веток, зум/панорамирование, экспорт PNG и полноэкранный режим",
-                  "Нативное перетаскивание 1:1 без задержек (DragMove) + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + корректный разворот на текущем мониторе",
-                  "Крупная чистка багов и UX: автоадаптация цвета текста RTF при смене Светлой/Тёмной темы, правый клик на карточках заметок, баннер Корзины, приоритеты и редактирование задач, исправлена светлая тема в Рисунке и Записи голоса, перешифрование аудио в сейфе",
-                  "Установщик LumiNoteSetup.exe переводит интерфейс на месте без сброса пути и прогресса, а учёт версий переведён на единый файл VERSION (формат X.Y)"
+                  "Полностью переработанная кнопка обновлений в Настройках: 6 честных состояний, загрузка manifest.json без кэша (TLS 1.2), проверка тегов vX.Y и SHA-256 до скачивания, проверка свободного места, кнопка «Отмена» с мгновенным Abort() и очисткой .part",
+                  "Атомарный установщик-апдейтер без смешивания версий: ожидание завершения старого процесса (--pid), полная подготовка в .staging-vX.Y, атомарная подмена SwapWithRollback с полным откатом при сбое и проверка FileVersionInfo итогового .exe",
+                  "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь полностью завершает процесс по умолчанию (сворачивание в трей — опционально в Настройках), а повторный запуск всегда пробуждает и выводит существующее окно на передний план"
               ],
     "notes_en":  [
-                     "Full visual Mind Map canvas: dot-grid background, smooth Bezier curves with arrowheads, unlimited diagrams \u0026 depth per note, floating + child (Tab) \u0026 + sibling (Enter) pills, branch colors, pan/zoom, PNG export \u0026 fullscreen canvas",
-                     "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize \u0026 restore + multi-monitor WorkArea maximize",
-                     "Major bugfix \u0026 UX pass: automatic RTF text ink adaptation when toggling Light/Dark themes, right-click note context menus, Trash action banner, task priorities \u0026 inline editing, Light theme contrast fixes in Sketch/Voice dialogs, and vault audio re-encryption",
-                     "LumiNoteSetup.exe now translates in place without resetting folder path or progress, and versioning is driven by a single VERSION file (X.Y format)"
+                     "Rebuilt in-app Updates button in Settings: 6 clean states, no-cache TLS 1.2 manifest fetch, strict vX.Y tag \u0026 SHA-256 validation before download, free disk space check, and live Cancel button with instant Abort() and .part cleanup",
+                     "Atomic staging \u0026 rollback updater (zero version mixing): waits for exiting --pid, verifies 100% of files inside .staging-vX.Y, swaps atomically via SwapWithRollback with full rollback on error, and verifies final FileVersionInfo",
+                     "Fixed lingering Task Manager process bug: closing the window exits cleanly by default (tray mode is opt-in in Settings), and launching LumiNote again always wakes and brings an existing/minimized window straight to the front"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "848e395768be3d5342f8845926653512f077a4792fac8c44f631b6ada29ac6e2",
-                      "size":  522240,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNote.exe",
+                      "sha256":  "5dafd6b98bc61840cce7d26203f4cdf5e6631e9fa139acee5f051aacb5454d0c",
+                      "size":  548864,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNote.exe",
                       "required":  true
                   }
               ],

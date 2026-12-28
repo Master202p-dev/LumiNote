@@ -78,6 +78,7 @@ $sources = @(
     "$root\src\CryptoVault.cs",
     "$root\src\Win32Helper.cs",
     "$root\src\FunnelWindowAnimator.cs",
+    "$root\src\UpdateEngine.cs",
     "$root\src\Storage.cs",
     "$root\src\Dialogs.cs",
     "$root\src\MindMapCanvas.cs",
@@ -111,16 +112,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полноценное визуальное древо мыслей: точечный холст, кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки «+ ветка» (Tab) и «+ сосед» (Enter), цвета веток, зум/панорамирование, экспорт PNG и полноэкранный режим",
-        "Нативное перетаскивание 1:1 без задержек (DragMove) + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + корректный разворот на текущем мониторе",
-        "Крупная чистка багов и UX: автоадаптация цвета текста RTF при смене Светлой/Тёмной темы, правый клик на карточках заметок, баннер Корзины, приоритеты и редактирование задач, исправлена светлая тема в Рисунке и Записи голоса, перешифрование аудио в сейфе",
-        "Установщик LumiNoteSetup.exe переводит интерфейс на месте без сброса пути и прогресса, а учёт версий переведён на единый файл VERSION (формат X.Y)"
+        "Полностью переработанная кнопка обновлений в Настройках: 6 честных состояний, загрузка manifest.json без кэша (TLS 1.2), проверка тегов vX.Y и SHA-256 до скачивания, проверка свободного места, кнопка «Отмена» с мгновенным Abort() и очисткой .part",
+        "Атомарный установщик-апдейтер без смешивания версий: ожидание завершения старого процесса (--pid), полная подготовка в .staging-vX.Y, атомарная подмена SwapWithRollback с полным откатом при сбое и проверка FileVersionInfo итогового .exe",
+        "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь полностью завершает процесс по умолчанию (сворачивание в трей — опционально в Настройках), а повторный запуск всегда пробуждает и выводит существующее окно на передний план"
     )
     notes_en = @(
-        "Full visual Mind Map canvas: dot-grid background, smooth Bezier curves with arrowheads, unlimited diagrams & depth per note, floating + child (Tab) & + sibling (Enter) pills, branch colors, pan/zoom, PNG export & fullscreen canvas",
-        "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize & restore + multi-monitor WorkArea maximize",
-        "Major bugfix & UX pass: automatic RTF text ink adaptation when toggling Light/Dark themes, right-click note context menus, Trash action banner, task priorities & inline editing, Light theme contrast fixes in Sketch/Voice dialogs, and vault audio re-encryption",
-        "LumiNoteSetup.exe now translates in place without resetting folder path or progress, and versioning is driven by a single VERSION file (X.Y format)"
+        "Rebuilt in-app Updates button in Settings: 6 clean states, no-cache TLS 1.2 manifest fetch, strict vX.Y tag & SHA-256 validation before download, free disk space check, and live Cancel button with instant Abort() and .part cleanup",
+        "Atomic staging & rollback updater (zero version mixing): waits for exiting --pid, verifies 100% of files inside .staging-vX.Y, swaps atomically via SwapWithRollback with full rollback on error, and verifies final FileVersionInfo",
+        "Fixed lingering Task Manager process bug: closing the window exits cleanly by default (tray mode is opt-in in Settings), and launching LumiNote again always wakes and brings an existing/minimized window straight to the front"
     )
     files = @(
         [ordered]@{
@@ -162,7 +161,7 @@ $setupRefs = @(
     "/resource:$appExe,LumiNote.exe" `
     "/resource:$buildDir\icon.ico,icon.ico" `
     "/resource:$manifestPath,manifest.json" `
-    $setupRefs "$root\src\VersionInfo.g.cs" "$root\src\FunnelWindowAnimator.cs" "$root\src\Setup\SetupProgram.cs"
+    $setupRefs "$root\src\VersionInfo.g.cs" "$root\src\FunnelWindowAnimator.cs" "$root\src\UpdateEngine.cs" "$root\src\Setup\SetupProgram.cs"
 if ($LASTEXITCODE -ne 0) { throw "LumiNoteSetup.exe compilation failed." }
 
 $setupSha = (Get-FileHash -Path $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()

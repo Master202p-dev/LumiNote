@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
@@ -19,6 +23,7 @@ namespace LumiNote
             string langArg = null;
             string themeArg = null;
             string screenshotOut = null;
+            string updatedFrom = null;
             bool selfTest = false;
 
             for (int i = 0; i < args.Length; i++)
@@ -36,6 +41,10 @@ namespace LumiNote
                 {
                     screenshotOut = args[++i];
                 }
+                else if (string.Equals(a, "--updated-from", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    updatedFrom = args[++i];
+                }
                 else if (string.Equals(a, "--self-test", StringComparison.OrdinalIgnoreCase))
                 {
                     selfTest = true;
@@ -48,16 +57,45 @@ namespace LumiNote
             }
 
             bool demoMode = !string.IsNullOrEmpty(screenshotOut);
+            const string MutexName = "Local\\Master202p_LumiNote_SingleInstance";
+            const string WakeEventName = "Local\\Master202p_LumiNote_WakeEvent";
+
             Mutex mutex = null;
+            bool hasMutex = false;
+            EventWaitHandle wakeEvent = null;
+            ManualResetEventSlim stopWake = null;
+
             if (!demoMode)
             {
-                bool createdNew;
-                mutex = new Mutex(true, "Local\\Master202p_LumiNote_SingleInstance", out createdNew);
-                if (!createdNew)
+                mutex = new Mutex(false, MutexName);
+                int waitMs = !string.IsNullOrEmpty(updatedFrom) ? 6000 : 250;
+                try
                 {
-                    mutex.Dispose();
+                    hasMutex = mutex.WaitOne(waitMs, false);
+                }
+                catch (AbandonedMutexException)
+                {
+                    hasMutex = true;
+                }
+
+                if (!hasMutex)
+                {
+                    // Another instance is already running (even if hidden in tray or minimized) -> wake it!
+                    Win32Helper.AllowAnyForegroundWindow();
+                    try
+                    {
+                        using (EventWaitHandle existing = EventWaitHandle.OpenExisting(WakeEventName))
+                        {
+                            existing.Set();
+                        }
+                    }
+                    catch { }
+                    try { mutex.Dispose(); } catch { }
                     return 0;
                 }
+
+                // Clean up completed temporary update folders from previous updates
+                UpdateEngine.CleanupOldUpdateDirs(UpdateEngine.GetUpdatesRootDir(), null);
             }
 
             try
@@ -65,6 +103,14 @@ namespace LumiNote
                 StorageService storage = new StorageService(demoMode);
                 bool hasSettingsFile = !demoMode && File.Exists(storage.SettingsPath);
                 AppSettings settings = demoMode ? new AppSettings() : storage.LoadSettings();
+
+                // One-time migration: old builds defaulted minimizeToTray=true, trapping users with a hidden background process
+                if (!demoMode && hasSettingsFile && settings.trayPrefVersion < 2)
+                {
+                    settings.minimizeToTray = false;
+                    settings.trayPrefVersion = 2;
+                    storage.SaveSettings(settings);
+                }
 
                 if (!hasSettingsFile && !demoMode && string.IsNullOrEmpty(langArg))
                 {
@@ -101,7 +147,39 @@ namespace LumiNote
                     catch { }
                 };
 
-                MainWindow win = new MainWindow(storage, store, settings, demoMode);
+                MainWindow win = new MainWindow(storage, store, settings, demoMode, updatedFrom);
+                app.SessionEnding += delegate { win.ForceExitImmediately(); };
+
+                if (!demoMode)
+                {
+                    try
+                    {
+                        wakeEvent = new EventWaitHandle(false, EventResetMode.AutoReset, WakeEventName);
+                        stopWake = new ManualResetEventSlim(false);
+                        Thread wakeThread = new Thread(delegate()
+                        {
+                            WaitHandle[] handles = new WaitHandle[] { wakeEvent, stopWake.WaitHandle };
+                            while (true)
+                            {
+                                try
+                                {
+                                    int idx = WaitHandle.WaitAny(handles);
+                                    if (idx == 1) break;
+                                    if (idx == 0)
+                                    {
+                                        app.Dispatcher.BeginInvoke((Action)delegate { win.WakeAndBringToFront(); });
+                                    }
+                                }
+                                catch { break; }
+                            }
+                        });
+                        wakeThread.IsBackground = true;
+                        wakeThread.Name = "LumiNote_WakeListener";
+                        wakeThread.Start();
+                    }
+                    catch { }
+                }
+
                 if (demoMode)
                 {
                     win.Width = 1280;
@@ -142,16 +220,27 @@ namespace LumiNote
                 }
 
                 app.Run(win);
-                return 0;
             }
             finally
             {
+                if (stopWake != null)
+                {
+                    try { stopWake.Set(); } catch { }
+                    try { stopWake.Dispose(); } catch { }
+                }
+                if (wakeEvent != null)
+                {
+                    try { wakeEvent.Dispose(); } catch { }
+                }
                 if (mutex != null)
                 {
-                    try { mutex.ReleaseMutex(); } catch { }
-                    mutex.Dispose();
+                    if (hasMutex) { try { mutex.ReleaseMutex(); } catch { } }
+                    try { mutex.Dispose(); } catch { }
                 }
             }
+
+            if (!demoMode) Environment.Exit(0);
+            return 0;
         }
 
         private static int RunSelfTest()
@@ -275,14 +364,160 @@ namespace LumiNote
                 try { if (Directory.Exists(diskTest.DataDir)) Directory.Delete(diskTest.DataDir, true); } catch { }
             }
 
-            // 6. Test X.Y version comparison against legacy X.Y.Z
-            if (!(SettingsAboutDialog.ParseVersionSafe("2.2") > SettingsAboutDialog.ParseVersionSafe("2.1.0")))
+            // 6. Test UpdateEngine version comparison (Scenarios 1, 2, 3: equal, 1.9->2.0, X.Y vs X.Y.Z, downgrade rejection)
+            if (UpdateEngine.CompareVersions("2.3", "2.3") != 0) { Console.Error.WriteLine("FAIL: Equal versions should compare 0."); return 13; }
+            if (!(UpdateEngine.CompareVersions("2.0", "1.9") > 0)) { Console.Error.WriteLine("FAIL: 2.0 must be > 1.9."); return 14; }
+            if (!(UpdateEngine.CompareVersions("2.2", "2.1.0") > 0)) { Console.Error.WriteLine("FAIL: 2.2 must be > 2.1.0."); return 15; }
+            if (!(UpdateEngine.CompareVersions("1.9", "2.0") < 0)) { Console.Error.WriteLine("FAIL: Downgrade 1.9 < 2.0 failed."); return 16; }
+
+            // 7. Test mixed-tag rejection in manifest (Scenario 4)
+            string fakeSha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+            UpdateManifestInfo mixedManifest = new UpdateManifestInfo
             {
-                Console.Error.WriteLine("FAIL: Version 2.2 should be greater than 2.1.0.");
-                return 13;
+                app = "LumiNote",
+                version = "2.3",
+                installerUrl = "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
+                installerSha256 = fakeSha,
+                files = new List<ManifestFileEntry>
+                {
+                    new ManifestFileEntry
+                    {
+                        name = "LumiNote.exe",
+                        sha256 = fakeSha,
+                        size = 520000,
+                        url = "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNote.exe"
+                    }
+                }
+            };
+            string errRu, errEn;
+            if (UpdateEngine.ValidateManifestIntegrity(mixedManifest, "2.3", out errRu, out errEn))
+            {
+                Console.Error.WriteLine("FAIL: Mixed version tag in files[0].url was NOT rejected.");
+                return 17;
+            }
+            mixedManifest.files[0].url = "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNote.exe";
+            if (!UpdateEngine.ValidateManifestIntegrity(mixedManifest, "2.3", out errRu, out errEn))
+            {
+                Console.Error.WriteLine("FAIL: Valid manifest rejected: " + errEn);
+                return 18;
             }
 
-            Console.WriteLine("SELFTEST PASS: CryptoVault AES-256+HMAC, audio re-encryption, MindMaps migration/multi-diagram, X.Y versioning, localization OK.");
+            // 8. Test SwapWithRollback under mid-swap locked-file failure (Scenario 6)
+            string swapTestRoot = Path.Combine(Path.GetTempPath(), "luminote_swaptest_" + Guid.NewGuid().ToString("N"));
+            string liveDir = Path.Combine(swapTestRoot, "live");
+            string stageDir = Path.Combine(swapTestRoot, "stage");
+            try
+            {
+                Directory.CreateDirectory(liveDir);
+                Directory.CreateDirectory(stageDir);
+                File.WriteAllText(Path.Combine(liveDir, "a.bin"), "OLD-A");
+                File.WriteAllText(Path.Combine(liveDir, "b.bin"), "OLD-B");
+                File.WriteAllText(Path.Combine(stageDir, "a.bin"), "NEW-A");
+                File.WriteAllText(Path.Combine(stageDir, "b.bin"), "NEW-B");
+
+                bool swapThrew = false;
+                using (FileStream lockStream = new FileStream(Path.Combine(liveDir, "b.bin"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    try
+                    {
+                        UpdateEngine.SwapWithRollback(liveDir, stageDir, new string[] { "a.bin", "b.bin" }, "2.2");
+                    }
+                    catch (IOException)
+                    {
+                        swapThrew = true;
+                    }
+                }
+                if (!swapThrew)
+                {
+                    Console.Error.WriteLine("FAIL: SwapWithRollback did not fail on locked file.");
+                    return 19;
+                }
+                string aAfter = File.ReadAllText(Path.Combine(liveDir, "a.bin"));
+                string bAfter = File.ReadAllText(Path.Combine(liveDir, "b.bin"));
+                if (aAfter != "OLD-A" || bAfter != "OLD-B")
+                {
+                    Console.Error.WriteLine("FAIL: SwapWithRollback left mixed files! a=" + aAfter + " b=" + bAfter);
+                    return 20;
+                }
+                if (Directory.GetDirectories(liveDir, ".rollback-*").Length != 0)
+                {
+                    Console.Error.WriteLine("FAIL: SwapWithRollback left leftover rollback folder.");
+                    return 21;
+                }
+            }
+            finally
+            {
+                try { if (Directory.Exists(swapTestRoot)) Directory.Delete(swapTestRoot, true); } catch { }
+            }
+
+            // 9. Test HTTP download Abort() cancellation & automatic .part cleanup (Scenario 7)
+            string dlCancelPart = Path.Combine(Path.GetTempPath(), "luminote_cancel_" + Guid.NewGuid().ToString("N") + ".part");
+            TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
+            try
+            {
+                listener.Start();
+                int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                Thread serverThread = new Thread(delegate()
+                {
+                    try
+                    {
+                        using (TcpClient cli = listener.AcceptTcpClient())
+                        using (NetworkStream ns = cli.GetStream())
+                        {
+                            byte[] reqBuf = new byte[1024];
+                            ns.Read(reqBuf, 0, reqBuf.Length);
+                            byte[] hdr = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\nConnection: close\r\n\r\n");
+                            ns.Write(hdr, 0, hdr.Length);
+                            byte[] chunk = new byte[4096];
+                            ns.Write(chunk, 0, chunk.Length);
+                            ns.Flush();
+                            Thread.Sleep(5000);
+                        }
+                    }
+                    catch { }
+                });
+                serverThread.IsBackground = true;
+                serverThread.Start();
+
+                bool cancelledFlag = false;
+                HttpWebRequest tracked = null;
+                Thread abortThread = new Thread(delegate()
+                {
+                    Thread.Sleep(180);
+                    cancelledFlag = true;
+                    HttpWebRequest r = tracked;
+                    if (r != null) { try { r.Abort(); } catch { } }
+                });
+                abortThread.IsBackground = true;
+                abortThread.Start();
+
+                bool dlAborted = false;
+                try
+                {
+                    UpdateEngine.DownloadFileToPart(
+                        "http://127.0.0.1:" + port + "/LumiNoteSetup.exe",
+                        dlCancelPart, 1048576, 5000,
+                        delegate(HttpWebRequest r) { tracked = r; },
+                        delegate { return cancelledFlag; },
+                        null);
+                }
+                catch
+                {
+                    dlAborted = true;
+                }
+                if (!dlAborted || File.Exists(dlCancelPart))
+                {
+                    Console.Error.WriteLine("FAIL: Cancelled download did not abort cleanly or left .part behind.");
+                    return 22;
+                }
+            }
+            finally
+            {
+                try { listener.Stop(); } catch { }
+                try { if (File.Exists(dlCancelPart)) File.Delete(dlCancelPart); } catch { }
+            }
+
+            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup OK.");
             return 0;
         }
     }

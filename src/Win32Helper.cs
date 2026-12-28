@@ -15,11 +15,45 @@ namespace LumiNote
         private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
         private const int DWMWCP_ROUND = 2;
 
+        private const int SW_SHOW = 5;
+        private const int SW_RESTORE = 9;
+        private const uint ASFW_ANY = 0xFFFFFFFF;
+
         [DllImport("dwmapi.dll", PreserveSig = true)]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool AllowSetForegroundWindow(uint dwProcessId);
+
         [DllImport("winmm.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern int mciSendString(string command, StringBuilder buffer, int bufferSize, IntPtr hwndCallback);
+
+        public static void AllowAnyForegroundWindow()
+        {
+            try { AllowSetForegroundWindow(ASFW_ANY); } catch { }
+        }
+
+        public static void BringWindowToFront(Window window)
+        {
+            try
+            {
+                if (window == null) return;
+                IntPtr hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd == IntPtr.Zero) return;
+                ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
+                SetForegroundWindow(hwnd);
+            }
+            catch { }
+        }
 
         public static void EnableTls12()
         {

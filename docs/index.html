@@ -583,7 +583,7 @@
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill num-live" id="navVer">v2.2</span>
+        <span class="ver-pill num-live" id="navVer">v2.3</span>
       </a>
       <div class="nav-links">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -598,7 +598,7 @@
           <button id="btnRu" class="active" type="button">RU</button>
           <button id="btnEn" type="button">EN</button>
         </div>
-        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
@@ -608,7 +608,7 @@
     <header class="hero">
       <div class="reveal in">
         <div class="hero-pills">
-          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.2 · Windows 10 / 11</span></span>
+          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.3 · Windows 10 / 11</span></span>
           <span class="pill-fact">Open Source · MIT</span>
         </div>
         <h1>
@@ -617,7 +617,7 @@
         </h1>
         <p class="hero-lead" data-i18n="hero_lead">Нативное приложение WPF (~510 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, интерактивным древом мыслей, голосовыми заметками, рисунками и шифрованным сейфом AES-256.</p>
         <div class="hero-cta">
-          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe">
+          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe">
             <span id="heroDlText">↓ Скачать LumiNoteSetup.exe</span>
           </a>
           <a class="ui-btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener" data-i18n="hero_src">Открытый код ↗</a>
@@ -636,7 +636,7 @@
       <div class="reveal in">
         <div class="stage-tabs" role="tablist">
           <button type="button" id="tabDemo" class="active" data-i18n="tab_demo">Интерактивное демо</button>
-          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.2</button>
+          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.3</button>
         </div>
 
         <div class="tilt-stage" id="demoWrap">
@@ -769,7 +769,7 @@
         <aside class="devlog-menu" aria-label="Release versions">
           <div class="devlog-menu-head">
             <span data-i18n="vl_head">Обновления</span>
-            <span class="num-live" id="vlCount">5</span>
+            <span class="num-live" id="vlCount">6</span>
           </div>
           <div id="vlMenuList"></div>
         </aside>
@@ -812,16 +812,30 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "2.2",
+      version: "2.3",
       released: "2026-12-28",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
-      installerSize: 816640,
-      installerSha256: "4804832288b46373cc4772965c1013153a1f074c7a76f10e36d739f3a28b90a5"
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
+      installerSize: 858112,
+      installerSha256: "1ed962043cb083039ae0800138adc834a98c32fd1b3b26c9efc6853c065d770f"
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "2.2", date: "2026-12-28", latest: true,
+        version: "2.3", date: "2026-12-28", latest: true,
+        title: "Надёжный атомарный апдейтер, пробуждение окна и чистый выход",
+        title_en: "Atomic Rollback Updater, Window Wakeup & Clean Exit",
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.3",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
+        story: "Полностью переделал кнопку «Обновления» в Настройках и механизм установки обновлений с защитой от смешивания версий, атомарной подменой и автооткатом, а также окончательно устранил баг, из-за которого LumiNote оставался в Диспетчере задач и не открывался при повторном запуске.",
+        story_en: "Rebuilt the Settings Updates button and updater pipeline with anti-version-mixing validation, atomic staging + rollback, and fixed the lingering Task Manager background process bug so re-launching LumiNote always restores the window.",
+        highlights: [
+          { type: "new", text: "Обновлённая кнопка «Обновления» в Настройках с 6 честными состояниями (Покой, Проверка со спиннером, Актуальна, Карточка релиза с заметками и размером, Загрузка с живым % и кнопкой «Отмена», Понятная ошибка с «Повторить»).", text_en: "Rebuilt Updates UI in Settings with 6 clean states (Idle, Checking with spinner, Up to date, Release card with notes & size, Downloading with live % & Cancel, Clear Error with Retry)." },
+          { type: "perf", text: "Атомарное обновление без смешивания версий: запрос manifest.json без кэша (TLS 1.2), проверка тега vX.Y во всех ссылках, запрет отката, проверка свободного места (2.5×), .staging-vX.Y, SwapWithRollback и проверка FileVersionInfo.", text_en: "Atomic update with zero version mixing: no-cache TLS 1.2 manifest fetch, strict vX.Y tag check across all URLs, downgrade block, 2.5× free disk check, .staging-vX.Y, SwapWithRollback, and post-swap FileVersionInfo verification." },
+          { type: "fix", text: "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь полностью завершает LumiNote по умолчанию (трей — опционально), а повторный запуск всегда пробуждает существующее окно.", text_en: "Fixed lingering Task Manager process bug: closing the window exits cleanly by default (tray mode is opt-in), and re-launching always wakes and focuses an existing window." }
+        ]
+      },
+      {
+        version: "2.2", date: "2026-12-28", latest: false,
         title: "Интерактивное древо мыслей, эффект воронки и крупная полировка багов",
         title_en: "Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass",
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.2",
@@ -1226,7 +1240,7 @@
     }
 
     function renderManifestUI() {
-      const v = manifest.version || "2.2";
+      const v = manifest.version || "2.3";
       const shortV = v.split(".").slice(0, 2).join(".");
       document.getElementById("navVer").textContent = "v" + v;
       document.getElementById("heroRelPill").textContent = lang === "en" ? `Release v${v} · Windows 10 / 11` : `Релиз v${v} · Windows 10 / 11`;

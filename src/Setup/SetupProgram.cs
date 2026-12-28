@@ -30,36 +30,10 @@ using LumiNote;
 
 namespace LumiNoteSetup
 {
-    public class ManifestFile
-    {
-        public string name { get; set; }
-        public string sha256 { get; set; }
-        public long size { get; set; }
-        public string url { get; set; }
-        public bool required { get; set; }
-    }
-
-    public class ManifestDoc
-    {
-        public string app { get; set; }
-        public string version { get; set; }
-        public string released { get; set; }
-        public string siteUrl { get; set; }
-        public string repoUrl { get; set; }
-        public string installerUrl { get; set; }
-        public long installerSize { get; set; }
-        public string installerSha256 { get; set; }
-        public List<string> notes { get; set; }
-        public List<string> notes_en { get; set; }
-        public List<ManifestFile> files { get; set; }
-        public List<string> obsoleteFiles { get; set; }
-        public List<string> obsoletePatterns { get; set; }
-    }
-
     public class RevisionPlan
     {
-        public List<ManifestFile> UpToDate = new List<ManifestFile>();
-        public List<ManifestFile> ToInstallOrUpdate = new List<ManifestFile>();
+        public List<ManifestFileEntry> UpToDate = new List<ManifestFileEntry>();
+        public List<ManifestFileEntry> ToInstallOrUpdate = new List<ManifestFileEntry>();
         public List<string> ObsoleteToRemove = new List<string>();
         public List<string> ProtectedFiles = new List<string>();
         public int ProtectedSubdirs = 0;
@@ -76,19 +50,19 @@ namespace LumiNoteSetup
             ".zip", ".rar", ".7z", ".tar", ".gz", ".srt", ".ass", ".prproj", ".aep", ".json"
         };
 
-        public static RevisionPlan ScanDirectory(string installDir, ManifestDoc manifest)
+        public static RevisionPlan ScanDirectory(string installDir, UpdateManifestInfo manifest)
         {
             RevisionPlan plan = new RevisionPlan();
             HashSet<string> activeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (manifest != null && manifest.files != null)
             {
-                foreach (ManifestFile mf in manifest.files)
+                foreach (ManifestFileEntry mf in manifest.files)
                     activeNames.Add(mf.name);
             }
 
             if (manifest != null && manifest.files != null)
             {
-                foreach (ManifestFile mf in manifest.files)
+                foreach (ManifestFileEntry mf in manifest.files)
                 {
                     string targetPath = Path.Combine(installDir, mf.name);
                     if (File.Exists(targetPath))
@@ -108,8 +82,16 @@ namespace LumiNoteSetup
 
             if (!Directory.Exists(installDir)) return plan;
 
-            // All subdirectories are ALWAYS protected
-            plan.ProtectedSubdirs = Directory.GetDirectories(installDir).Length;
+            // All user subdirectories are ALWAYS protected (ignore transient .staging/.rollback work dirs)
+            int subCount = 0;
+            foreach (string d in Directory.GetDirectories(installDir))
+            {
+                string dn = Path.GetFileName(d);
+                if (dn.StartsWith(".staging-", StringComparison.OrdinalIgnoreCase) ||
+                    dn.StartsWith(".rollback-", StringComparison.OrdinalIgnoreCase)) continue;
+                subCount++;
+            }
+            plan.ProtectedSubdirs = subCount;
 
             foreach (string fullPath in Directory.GetFiles(installDir))
             {
@@ -214,13 +196,17 @@ namespace LumiNoteSetup
         [STAThread]
         public static int Main(string[] args)
         {
-            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
+            UpdateEngine.EnsureTls12();
 
             bool isUpdate = false;
+            string dirArg = null;
+            int waitPid = 0;
+            string targetVerArg = null;
             string langArg = "ru";
             string testScanDir = null;
             string testManifestPath = null;
             string testInstallDir = null;
+            string testUpdateE2eDir = null;
             string screenshotSetupPath = null;
             int setupStepArg = -1;
             bool verifyShaTest = false;
@@ -229,11 +215,19 @@ namespace LumiNoteSetup
             {
                 string a = args[i];
                 if (string.Equals(a, "--update", StringComparison.OrdinalIgnoreCase)) isUpdate = true;
+                else if (string.Equals(a, "--dir", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) dirArg = args[++i];
+                else if (string.Equals(a, "--pid", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    int parsedPid;
+                    if (int.TryParse(args[++i], out parsedPid)) waitPid = parsedPid;
+                }
+                else if (string.Equals(a, "--target-ver", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) targetVerArg = args[++i];
                 else if (string.Equals(a, "--lang", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) langArg = args[++i];
                 else if (string.Equals(a, "--test-scan", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) testScanDir = args[++i];
                 else if (string.Equals(a, "--test-manifest", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) testManifestPath = args[++i];
                 else if (string.Equals(a, "--test-verify-sha", StringComparison.OrdinalIgnoreCase)) verifyShaTest = true;
                 else if (string.Equals(a, "--test-install", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) testInstallDir = args[++i];
+                else if (string.Equals(a, "--test-update-e2e", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) testUpdateE2eDir = args[++i];
                 else if (string.Equals(a, "--screenshot-setup", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) screenshotSetupPath = args[++i];
                 else if (string.Equals(a, "--setup-step", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
@@ -242,12 +236,12 @@ namespace LumiNoteSetup
                 }
             }
 
-            // Headless automated test hook (used by test-updater.ps1)
+            // Headless automated test hooks (used by test-updater.ps1)
             if (!string.IsNullOrEmpty(testScanDir))
             {
                 JavaScriptSerializer ser = new JavaScriptSerializer();
-                ManifestDoc m = !string.IsNullOrEmpty(testManifestPath) && File.Exists(testManifestPath)
-                    ? ser.Deserialize<ManifestDoc>(File.ReadAllText(testManifestPath, Encoding.UTF8))
+                UpdateManifestInfo m = !string.IsNullOrEmpty(testManifestPath) && File.Exists(testManifestPath)
+                    ? ser.Deserialize<UpdateManifestInfo>(File.ReadAllText(testManifestPath, Encoding.UTF8))
                     : LoadEmbeddedManifest();
                 RevisionPlan plan = SafetyScanner.ScanDirectory(testScanDir, m);
                 Dictionary<string, object> outObj = new Dictionary<string, object>();
@@ -264,7 +258,7 @@ namespace LumiNoteSetup
             {
                 byte[] fake = Encoding.UTF8.GetBytes("tampered-binary");
                 string expected = "0000000000000000000000000000000000000000000000000000000000000000";
-                string actual = SafetyScanner.ComputeSha256Bytes(fake);
+                string actual = UpdateEngine.ComputeSha256Bytes(fake);
                 if (string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)) return 1;
                 Console.WriteLine("SHA_REJECT_OK");
                 return 0;
@@ -274,10 +268,9 @@ namespace LumiNoteSetup
             {
                 try
                 {
-                    ManifestDoc m = LoadEmbeddedManifest();
-                    Directory.CreateDirectory(testInstallDir);
-                    RevisionPlan plan = SafetyScanner.ScanDirectory(testInstallDir, m);
-                    InstallFromEmbedded(testInstallDir, m, plan, false, false, false, langArg, null);
+                    UpdateManifestInfo m = LoadEmbeddedManifest();
+                    string detectedOld;
+                    InstallOrUpdateAtomic(testInstallDir, m, false, 0, m.version, false, false, false, langArg, null, out detectedOld);
                     Console.WriteLine("TEST_INSTALL_OK");
                     return 0;
                 }
@@ -288,9 +281,28 @@ namespace LumiNoteSetup
                 }
             }
 
+            if (!string.IsNullOrEmpty(testUpdateE2eDir))
+            {
+                try
+                {
+                    UpdateManifestInfo m = LoadEmbeddedManifest();
+                    string tv = string.IsNullOrWhiteSpace(targetVerArg) ? m.version : targetVerArg;
+                    string detectedOld;
+                    InstallOrUpdateAtomic(testUpdateE2eDir, m, true, waitPid, tv, false, false, false, langArg, null, out detectedOld);
+                    Console.WriteLine("TEST_UPDATE_E2E_OK|from=" + detectedOld + "|to=" + m.version);
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex.ToString());
+                    return 3;
+                }
+            }
+
             bool isShot = !string.IsNullOrEmpty(screenshotSetupPath);
             Application app = new Application();
-            SetupWindow win = new SetupWindow(isUpdate, string.Equals(langArg, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru", setupStepArg, isShot);
+            SetupWindow win = new SetupWindow(isUpdate, dirArg, waitPid, targetVerArg,
+                string.Equals(langArg, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru", setupStepArg, isShot);
             if (isShot)
             {
                 string outP = screenshotSetupPath;
@@ -324,16 +336,15 @@ namespace LumiNoteSetup
             return 0;
         }
 
-        public static ManifestDoc LoadEmbeddedManifest()
+        public static UpdateManifestInfo LoadEmbeddedManifest()
         {
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream s = asm.GetManifestResourceStream("manifest.json"))
             {
-                if (s == null) return new ManifestDoc { app = "LumiNote", version = VersionInfo.Current, files = new List<ManifestFile>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
+                if (s == null) return new UpdateManifestInfo { app = "LumiNote", version = VersionInfo.Current, files = new List<ManifestFileEntry>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
                 using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
                 {
-                    JavaScriptSerializer ser = new JavaScriptSerializer();
-                    return ser.Deserialize<ManifestDoc>(sr.ReadToEnd());
+                    return UpdateEngine.ParseManifest(sr.ReadToEnd());
                 }
             }
         }
@@ -352,99 +363,161 @@ namespace LumiNoteSetup
             }
         }
 
-        public static ManifestDoc FetchOnlineManifestOrFallback()
+        private static string DetectInstalledExeVersion(string installDir)
         {
             try
             {
-                using (WebClient wc = new WebClient())
-                {
-                    wc.Encoding = Encoding.UTF8;
-                    wc.Headers.Add("User-Agent", "LumiNoteSetup/" + VersionInfo.Current);
-                    string raw = wc.DownloadString(ManifestUrl + "?t=" + DateTime.UtcNow.Ticks);
-                    JavaScriptSerializer ser = new JavaScriptSerializer();
-                    ManifestDoc doc = ser.Deserialize<ManifestDoc>(raw);
-                    if (doc != null && doc.files != null && doc.files.Count > 0) return doc;
-                }
+                string exe = Path.Combine(installDir, "LumiNote.exe");
+                if (!File.Exists(exe)) return "";
+                FileVersionInfo fvi = FileVersionInfo.GetVersionInfo(exe);
+                return !string.IsNullOrWhiteSpace(fvi.FileVersion) ? fvi.FileVersion : (fvi.ProductVersion ?? "");
             }
-            catch { }
-            return LoadEmbeddedManifest();
+            catch { return ""; }
         }
 
-        public static void InstallFromEmbedded(string installDir, ManifestDoc manifest, RevisionPlan plan,
-            bool desktopShortcut, bool startMenuShortcut, bool registerUninstall, string lang, Action<int, string> progress)
+        // Full atomic install / update with --pid wait, strict version-tag check, .staging-vX.Y, SwapWithRollback,
+        // final SHA-256 + FileVersionInfo verification, and preservation of settings & user files.
+        public static void InstallOrUpdateAtomic(string installDir, UpdateManifestInfo manifest,
+            bool isUpdate, int waitPid, string expectedTargetVer,
+            bool desktopShortcut, bool startMenuShortcut, bool registerUninstall,
+            string lang, Action<int, string> progress, out string previousVersion)
         {
-            Directory.CreateDirectory(installDir);
             bool isEn = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+            previousVersion = DetectInstalledExeVersion(installDir);
 
-            int totalSteps = Math.Max(1, plan.ToInstallOrUpdate.Count + plan.ObsoleteToRemove.Count + 2);
-            int step = 0;
-
-            // 1. Install or update files with SHA-256 verification
-            foreach (ManifestFile mf in plan.ToInstallOrUpdate)
+            // 1. Wait for exiting old LumiNote.exe process (up to 15s)
+            if (waitPid > 0)
             {
-                step++;
-                if (progress != null)
-                    progress(step * 100 / totalSteps, (isEn ? "Installing " : "Установка ") + mf.name + "…");
+                if (progress != null) progress(8, isEn ? "Waiting for LumiNote to close…" : "Ожидание завершения LumiNote…");
+                bool exited = UpdateEngine.WaitForProcessExit(waitPid, 15000);
+                if (!exited)
+                    throw new IOException(isEn ? "Previous LumiNote process did not exit in time." : "Предыдущий процесс LumiNote не завершился вовремя.");
+            }
 
-                byte[] payload = ReadEmbeddedResource(mf.name);
-                if (payload == null && !string.IsNullOrEmpty(mf.url))
+            // 2. Strict manifest version & tag validation (never mix files across versions!)
+            if (manifest == null || string.IsNullOrWhiteSpace(manifest.version) || manifest.files == null || manifest.files.Count == 0)
+                throw new InvalidDataException(isEn ? "Invalid installer manifest." : "Некорректный манифест установщика.");
+
+            string targetVer = !string.IsNullOrWhiteSpace(expectedTargetVer) ? expectedTargetVer.Trim().TrimStart('v', 'V') : manifest.version.Trim().TrimStart('v', 'V');
+            if (UpdateEngine.CompareVersions(manifest.version, targetVer) != 0)
+                throw new InvalidDataException(string.Format(
+                    isEn ? "Manifest version mismatch ({0} vs expected {1})." : "Несовпадение версии манифеста ({0} вместо {1}).",
+                    manifest.version, targetVer));
+
+            if (isUpdate && !string.IsNullOrWhiteSpace(previousVersion) && UpdateEngine.CompareVersions(manifest.version, previousVersion) < 0)
+                throw new InvalidDataException(string.Format(
+                    isEn ? "Downgrade blocked: installed {0} is newer than {1}." : "Откат запрещён: установленная версия {0} новее {1}.",
+                    previousVersion, manifest.version));
+
+            foreach (ManifestFileEntry mf in manifest.files)
+            {
+                if (!UpdateEngine.UrlMatchesVersionTag(mf.url, targetVer))
+                    throw new InvalidDataException(isEn ? "Mixed version tag detected in manifest for " + mf.name : "Обнаружен смешанный тег версии в манифесте для " + mf.name);
+                if (!UpdateEngine.IsValidSha256Hex(mf.sha256))
+                    throw new InvalidDataException(isEn ? "Missing valid SHA-256 in manifest for " + mf.name : "Отсутствует корректный SHA-256 в манифесте для " + mf.name);
+            }
+
+            // 3. Free disk space check (2.5x payload) BEFORE modifying anything
+            Directory.CreateDirectory(installDir);
+            long availBytes;
+            if (!UpdateEngine.HasSufficientDiskSpace(installDir, UpdateEngine.ComputeRequiredPayloadBytes(manifest), out availBytes))
+                throw new IOException(isEn ? "Not enough free disk space in destination folder." : "Недостаточно свободного места на диске в папке установки.");
+
+            if (progress != null) progress(18, isEn ? "Scanning installation folder…" : "Ревизия папки установки…");
+            RevisionPlan plan = SafetyScanner.ScanDirectory(installDir, manifest);
+
+            // 4. Prepare 100% of files inside isolated .staging-v<targetVer> and verify EVERY SHA-256 BEFORE touching installDir!
+            string stagingDir = Path.Combine(installDir, ".staging-v" + targetVer + "-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            List<string> stagedRelativeNames = new List<string>();
+            Directory.CreateDirectory(stagingDir);
+
+            try
+            {
+                int fileCount = Math.Max(1, plan.ToInstallOrUpdate.Count);
+                int idx = 0;
+                foreach (ManifestFileEntry mf in plan.ToInstallOrUpdate)
                 {
-                    using (WebClient wc = new WebClient())
+                    idx++;
+                    if (progress != null)
+                        progress(20 + (idx * 45 / fileCount), (isEn ? "Staging & verifying " : "Подготовка и проверка ") + mf.name + "…");
+
+                    string stagedPath = Path.Combine(stagingDir, mf.name);
+                    byte[] payload = ReadEmbeddedResource(mf.name);
+                    if (payload != null)
                     {
-                        wc.Headers.Add("User-Agent", "LumiNoteSetup/" + VersionInfo.Current);
-                        payload = wc.DownloadData(mf.url);
+                        File.WriteAllBytes(stagedPath, payload);
                     }
-                }
-                if (payload == null)
-                    throw new IOException("Missing payload for " + mf.name);
+                    else
+                    {
+                        string part = stagedPath + ".part";
+                        UpdateEngine.DownloadFileToPart(mf.url, part, mf.size, UpdateEngine.DownloadTimeoutMs, null, null, null);
+                        File.Move(part, stagedPath);
+                    }
 
-                if (!string.IsNullOrEmpty(mf.sha256))
-                {
-                    string actual = SafetyScanner.ComputeSha256Bytes(payload);
-                    if (!string.Equals(actual, mf.sha256, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("SHA-256 verification failed for " + mf.name);
+                    string actualSha = UpdateEngine.ComputeSha256(stagedPath);
+                    if (!string.Equals(actualSha, mf.sha256, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException((isEn ? "SHA-256 verification failed for " : "Не совпал SHA-256 для ") + mf.name);
+
+                    stagedRelativeNames.Add(mf.name);
                 }
 
-                string target = Path.Combine(installDir, mf.name);
-                string part = target + ".luminote.part";
-                File.WriteAllBytes(part, payload);
-                if (File.Exists(target))
+                // Also stage icon.ico so the swap updates it atomically alongside the exe
+                byte[] icoBytes = ReadEmbeddedResource("icon.ico");
+                if (icoBytes != null)
                 {
-                    string oldBak = target + ".luminote.bak";
-                    try { File.Replace(part, target, oldBak, true); if (File.Exists(oldBak)) File.Delete(oldBak); }
-                    catch { File.Copy(part, target, true); File.Delete(part); }
+                    File.WriteAllBytes(Path.Combine(stagingDir, "icon.ico"), icoBytes);
+                    stagedRelativeNames.Add("icon.ico");
                 }
-                else
+
+                // 5. Atomic swap from .staging -> installDir with FULL automatic rollback on any error!
+                if (stagedRelativeNames.Count > 0)
                 {
-                    File.Move(part, target);
+                    if (progress != null) progress(74, isEn ? "Applying atomic update…" : "Атомарная подмена файлов…");
+                    UpdateEngine.SwapWithRollback(installDir, stagingDir, stagedRelativeNames.ToArray(), previousVersion);
                 }
             }
-
-            // Copy icon.ico for tray / window / shortcut
-            byte[] icoBytes = ReadEmbeddedResource("icon.ico");
-            if (icoBytes != null)
+            finally
             {
-                File.WriteAllBytes(Path.Combine(installDir, "icon.ico"), icoBytes);
+                try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true); } catch { }
             }
 
-            // 2. Safely remove obsolete app artifacts ONLY
-            foreach (string ob in plan.ObsoleteToRemove)
-            {
-                step++;
-                if (progress != null)
-                    progress(step * 100 / totalSteps, (isEn ? "Cleaning obsolete " : "Очистка устаревшего ") + ob + "…");
-                string obPath = Path.Combine(installDir, ob);
-                try { if (File.Exists(obPath)) File.Delete(obPath); } catch { }
-            }
-
-            // 3. Save language into %APPDATA%\LumiNote\settings.json (preserving existing settings!)
-            step++;
-            if (progress != null)
-                progress(step * 100 / totalSteps, isEn ? "Saving preferences…" : "Сохранение настроек…");
-            WriteLanguageSetting(lang);
-
-            // 4. Shortcuts & HKCU Uninstall entry (no admin/UAC required!)
+            // 6. Post-swap verification: SHA-256 + FileVersionInfo of final LumiNote.exe (prevents update loops!)
+            if (progress != null) progress(84, isEn ? "Verifying installed binary…" : "Проверка итогового бинарника…");
             string exePath = Path.Combine(installDir, "LumiNote.exe");
+            ManifestFileEntry exeEntry = null;
+            foreach (ManifestFileEntry mf in manifest.files)
+            {
+                if (string.Equals(mf.name, "LumiNote.exe", StringComparison.OrdinalIgnoreCase)) { exeEntry = mf; break; }
+            }
+            if (exeEntry != null)
+            {
+                if (!File.Exists(exePath))
+                    throw new IOException(isEn ? "LumiNote.exe missing after swap." : "LumiNote.exe не найден после установки.");
+                string finalSha = UpdateEngine.ComputeSha256(exePath);
+                if (!string.Equals(finalSha, exeEntry.sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException(isEn ? "Final LumiNote.exe SHA-256 check failed." : "Итоговая проверка SHA-256 LumiNote.exe не пройдена.");
+                string detectedFinal;
+                if (!UpdateEngine.VerifyExeFileVersionMatches(exePath, targetVer, out detectedFinal))
+                    throw new InvalidDataException(string.Format(
+                        isEn ? "Final LumiNote.exe version mismatch ({0} vs {1})." : "Версия установленного LumiNote.exe не совпала ({0} вместо {1}).",
+                        detectedFinal, targetVer));
+            }
+
+            // 7. Safely remove ONLY confirmed obsolete app artifacts (never user files!)
+            if (plan.ObsoleteToRemove.Count > 0)
+            {
+                if (progress != null) progress(90, isEn ? "Cleaning obsolete app files…" : "Очистка устаревших файлов…");
+                foreach (string ob in plan.ObsoleteToRemove)
+                {
+                    string obPath = Path.Combine(installDir, ob);
+                    try { if (File.Exists(obPath)) File.Delete(obPath); } catch { }
+                }
+            }
+
+            // 8. Preserve existing %APPDATA%\LumiNote\settings.json on update; write chosen lang on fresh install
+            if (progress != null) progress(95, isEn ? "Finalizing shortcuts & preferences…" : "Сохранение настроек и ярлыков…");
+            WriteLanguageSetting(lang, isUpdate);
+
             string iconPath = Path.Combine(installDir, "icon.ico");
             if (desktopShortcut)
             {
@@ -458,20 +531,22 @@ namespace LumiNoteSetup
             }
             if (registerUninstall)
             {
-                RegisterUninstallEntry(installDir, exePath, iconPath, manifest != null ? manifest.version : VersionInfo.Current);
+                RegisterUninstallEntry(installDir, exePath, iconPath, targetVer);
             }
 
             if (progress != null)
                 progress(100, isEn ? "Done!" : "Готово!");
         }
 
-        private static void WriteLanguageSetting(string lang)
+        private static void WriteLanguageSetting(string lang, bool preserveExisting)
         {
             try
             {
                 string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LumiNote");
                 Directory.CreateDirectory(dir);
                 string settingsPath = Path.Combine(dir, "settings.json");
+                if (preserveExisting && File.Exists(settingsPath)) return; // Never overwrite user settings on --update!
+
                 JavaScriptSerializer ser = new JavaScriptSerializer();
                 Dictionary<string, object> dict;
                 if (File.Exists(settingsPath))
@@ -544,13 +619,17 @@ namespace LumiNoteSetup
         {
             private string _lang;
             private readonly bool _isUpdate;
+            private readonly bool _autoUpdateHandoff;
+            private readonly int _waitPid;
+            private readonly string _targetVer;
             private readonly bool _skipOpenAnim;
             private int _step; // 0=lang, 1=review/options, 2=installing, 3=done
             private string _installDir;
+            private string _previousVersion = "";
             private bool _desktopShortcut = true;
             private bool _startMenuShortcut = true;
             private bool _launchAfter = true;
-            private readonly ManifestDoc _manifest;
+            private readonly UpdateManifestInfo _manifest;
             private RevisionPlan _plan;
             private readonly Border _root;
             private readonly Grid _bodyHost;
@@ -560,13 +639,23 @@ namespace LumiNoteSetup
             private Button _segEnBtn;
             private Action _applyStepLocale;
 
-            public SetupWindow(bool isUpdate, string initialLang, int forceStep, bool skipOpenAnim)
+            public SetupWindow(bool isUpdate, string dirArg, int waitPid, string targetVer, string initialLang, int forceStep, bool skipOpenAnim)
             {
                 _isUpdate = isUpdate;
+                _waitPid = waitPid;
+                _targetVer = targetVer;
+                _autoUpdateHandoff = isUpdate && (!string.IsNullOrWhiteSpace(dirArg) || waitPid > 0 || !string.IsNullOrWhiteSpace(targetVer));
                 _lang = initialLang;
                 _skipOpenAnim = skipOpenAnim;
-                _step = forceStep >= 0 ? forceStep : (isUpdate ? 1 : 0);
-                _installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LumiNote");
+                _step = forceStep >= 0 ? forceStep : (_autoUpdateHandoff ? 2 : (isUpdate ? 1 : 0));
+                _installDir = !string.IsNullOrWhiteSpace(dirArg)
+                    ? dirArg.Trim().TrimEnd('\\')
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LumiNote");
+                if (_isUpdate)
+                {
+                    _desktopShortcut = false;
+                    _startMenuShortcut = false;
+                }
                 _manifest = SetupProgram.LoadEmbeddedManifest();
 
                 Title = "LumiNote Setup";
@@ -1086,21 +1175,40 @@ namespace LumiNoteSetup
 
             private void RenderInstallingStep()
             {
-                StackPanel sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 440 };
+                StackPanel sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 460 };
                 Image ico = MakeIconImage(58);
                 if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 14); sp.Children.Add(ico); }
                 TextBlock title = new TextBlock { Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-                TextBlock status = new TextBlock { Foreground = B("#99FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
-                ProgressBar bar = new ProgressBar { Height = 7, Minimum = 0, Maximum = 100, Value = 10, Background = B("#24FFFFFF"), Foreground = B("#FF9F0A"), BorderThickness = new Thickness(0) };
+                TextBlock status = new TextBlock { Foreground = B("#99FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 14), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+                TextBlock pctLbl = new TextBlock { Text = "0%", Foreground = B("#FFAD1F"), FontSize = 12.5, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 0, 5) };
+                System.Windows.Documents.Typography.SetNumeralAlignment(pctLbl, FontNumeralAlignment.Tabular);
+                ProgressBar bar = new ProgressBar { Height = 7, Minimum = 0, Maximum = 100, Value = 5, Background = B("#24FFFFFF"), Foreground = B("#FF9F0A"), BorderThickness = new Thickness(0) };
+                StackPanel errActions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 0), Visibility = Visibility.Collapsed };
+                Button retryBtn = InteractiveAmberBtn("", 13);
+                retryBtn.Height = 38; retryBtn.Margin = new Thickness(0, 0, 10, 0);
+                retryBtn.Click += delegate { RenderStep(); };
+                Button closeBtn = InteractiveGlassBtn("", 13);
+                closeBtn.Height = 38;
+                closeBtn.Click += delegate { _funnel.AnimateClose(); };
+                errActions.Children.Add(retryBtn);
+                errActions.Children.Add(closeBtn);
+
                 sp.Children.Add(title);
                 sp.Children.Add(status);
+                sp.Children.Add(pctLbl);
                 sp.Children.Add(bar);
+                sp.Children.Add(errActions);
                 _bodyHost.Children.Add(sp);
 
                 _applyStepLocale = delegate
                 {
-                    title.Text = T("Установка LumiNote…", "Installing LumiNote…");
-                    if (bar.Value <= 15) status.Text = T("Проверка файлов и контрольных сумм SHA-256…", "Checking files and SHA-256 checksums…");
+                    title.Text = _isUpdate
+                        ? string.Format(T("Обновление LumiNote до v{0}…", "Updating LumiNote to v{0}…"), _manifest.version ?? VersionInfo.Current)
+                        : T("Установка LumiNote…", "Installing LumiNote…");
+                    if (bar.Value <= 10 && errActions.Visibility != Visibility.Visible)
+                        status.Text = T("Проверка файлов и контрольных сумм SHA-256…", "Checking files and SHA-256 checksums…");
+                    retryBtn.Content = T("Повторить", "Retry");
+                    closeBtn.Content = T("Закрыть", "Close");
                 };
                 _applyStepLocale();
 
@@ -1108,29 +1216,57 @@ namespace LumiNoteSetup
                 {
                     try
                     {
-                        ManifestDoc activeManifest = SetupProgram.FetchOnlineManifestOrFallback();
-                        if (activeManifest.version != _manifest.version && activeManifest.files != null)
-                        {
-                            // keep embedded fallback if offline/matching
-                        }
-                        RevisionPlan plan = SafetyScanner.ScanDirectory(_installDir, _manifest);
-                        SetupProgram.InstallFromEmbedded(_installDir, _manifest, plan,
+                        string prevVer;
+                        SetupProgram.InstallOrUpdateAtomic(
+                            _installDir, _manifest, _isUpdate, _waitPid, _targetVer,
                             _desktopShortcut, _startMenuShortcut, true, _lang,
                             delegate(int pct, string msg)
                             {
-                                Dispatcher.BeginInvoke((Action)delegate { bar.Value = pct; status.Text = msg; });
-                            });
-                        Dispatcher.BeginInvoke((Action)delegate { _step = 3; RenderStep(); });
+                                Dispatcher.BeginInvoke((Action)delegate
+                                {
+                                    bar.Value = pct;
+                                    pctLbl.Text = pct + "%";
+                                    status.Text = msg;
+                                });
+                            },
+                            out prevVer);
+                        _previousVersion = prevVer;
+
+                        Dispatcher.BeginInvoke((Action)delegate
+                        {
+                            if (_autoUpdateHandoff)
+                            {
+                                LaunchInstalledApp();
+                                _funnel.AnimateClose();
+                            }
+                            else
+                            {
+                                _step = 3;
+                                RenderStep();
+                            }
+                        });
                     }
                     catch (Exception ex)
                     {
                         Dispatcher.BeginInvoke((Action)delegate
                         {
+                            title.Text = T("Обновление прервано (откат выполнен)", "Update aborted (rolled back safely)");
                             status.Foreground = B("#FF7870");
                             status.Text = ex.Message;
+                            errActions.Visibility = Visibility.Visible;
                         });
                     }
                 });
+            }
+
+            private void LaunchInstalledApp()
+            {
+                string exe = Path.Combine(_installDir, "LumiNote.exe");
+                if (!File.Exists(exe)) return;
+                string args = _isUpdate
+                    ? ("--updated-from \"" + (string.IsNullOrWhiteSpace(_previousVersion) ? "prev" : _previousVersion) + "\"")
+                    : ("--lang " + _lang);
+                Process.Start(new ProcessStartInfo(exe, args) { WorkingDirectory = _installDir, UseShellExecute = true });
             }
 
             private void RenderDoneStep()
@@ -1155,22 +1291,17 @@ namespace LumiNoteSetup
                 finish.Padding = new Thickness(28, 0, 28, 0);
                 finish.Click += delegate
                 {
-                    if (_launchAfter)
-                    {
-                        string exe = Path.Combine(_installDir, "LumiNote.exe");
-                        if (File.Exists(exe))
-                        {
-                            Process.Start(new ProcessStartInfo(exe, "--lang " + _lang) { WorkingDirectory = _installDir, UseShellExecute = true });
-                        }
-                    }
+                    if (_launchAfter) LaunchInstalledApp();
                     _funnel.AnimateClose();
                 };
                 sp.Children.Add(finish);
 
                 _applyStepLocale = delegate
                 {
-                    doneTitle.Text = T("LumiNote успешно установлен!", "LumiNote is Ready!");
-                    doneSub.Text = T("Все файлы проверены по SHA-256 · Настройки языка сохранены.", "All files verified via SHA-256 · Language preference saved.");
+                    doneTitle.Text = _isUpdate
+                        ? string.Format(T("LumiNote обновлён до v{0}!", "LumiNote Updated to v{0}!"), _manifest.version ?? VersionInfo.Current)
+                        : T("LumiNote успешно установлен!", "LumiNote is Ready!");
+                    doneSub.Text = T("Все файлы проверены по SHA-256 · Личные файлы и настройки сохранены.", "All files verified via SHA-256 · Personal files & preferences preserved.");
                     finish.Content = _launchAfter ? T("Запустить LumiNote", "Launch LumiNote") : T("Готово", "Finish");
                 };
                 _applyStepLocale();

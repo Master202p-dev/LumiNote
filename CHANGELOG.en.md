@@ -2,6 +2,13 @@
 
 # LumiNote Changelog
 
+## [2.3] — 2026-12-28
+
+### Atomic Rollback Updater, Window Wakeup & Clean Exit
+- **New:** rebuilt **Updates** UI in Settings (`Dialogs.cs` + `UpdateEngine.cs`) with 6 clean states (Idle, Checking with spinner, Up to date with 2.5s auto-reset, Release card with notes & size, Downloading with `tabular-nums` % & instant `Abort()` cancel, Clear Error with Retry), single-flight double-click protection, and automatic `.part` / old temp cleanup.
+- **Improved:** atomic version-safe updater in `LumiNoteSetup.exe`: accepts `--update --dir --pid --target-ver --lang`, waits up to 15s for the exiting `--pid`, validates single `vX.Y` tag & `SHA-256` for every file, blocks downgrades, verifies `2.5×` free disk space, stages 100% of files inside `.staging-vX.Y`, swaps atomically via `SwapWithRollback` with full rollback on any error, verifies final `FileVersionInfo`, and launches the updated app with `--updated-from`.
+- **Fixed:** resolved the lingering Task Manager process bug and silent second-launch failure — closing the window now exits `LumiNote.exe` cleanly by default (minimize-to-tray is opt-in with a one-time migration of legacy defaults), cleanly releases all timers/tray/animations/mutex, and launching `LumiNote.exe` again always wakes and focuses an existing or minimized window.
+
 ## [2.2] — 2026-12-28
 
 ### Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass

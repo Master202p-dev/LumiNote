@@ -15,6 +15,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
+using System.Windows.Threading;
 
 namespace LumiNote
 {
@@ -1414,22 +1415,77 @@ namespace LumiNote
 
     public class SettingsAboutDialog : GlassDialogBase
     {
+        private enum UpdateUiState { Idle, Checking, UpToDate, Found, Downloading, Error }
+
         private readonly StorageService _storage;
         private readonly AppSettings _settings;
         private readonly Action _onSettingsChanged;
         private readonly Action _onChangeVaultPassword;
         private readonly Action<string> _onToast;
+        private readonly Action _onExitForUpdate;
+
+        private volatile bool _updateBusy;
+        private volatile bool _cancelRequested;
+        private HttpWebRequest _activeRequest;
+        private readonly object _reqLock = new object();
+        private UpdateUiState _updState = UpdateUiState.Idle;
+        private UpdateManifestInfo _foundManifest;
+        private string _updErrorText = "";
+        private int _dlPercent = 0;
+        private long _dlDone = 0;
+        private long _dlTotal = 0;
+        private DispatcherTimer _upToDateResetTimer;
+
+        // Live references for smooth in-place updater UI transitions
+        private Button _btnCheckUpd;
+        private StackPanel _btnCheckContent;
+        private System.Windows.Shapes.Path _spinnerPath;
+        private RotateTransform _spinnerRot;
+        private TextBlock _btnCheckLabel;
+        private TextBlock _updStatusLbl;
+        private Border _updDetailCard;
 
         public SettingsAboutDialog(Window owner, StorageService storage, AppSettings settings,
-            Action onSettingsChanged, Action onChangeVaultPassword, Action<string> onToast)
-            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 590, 636)
+            Action onSettingsChanged, Action onChangeVaultPassword, Action<string> onToast, Action onExitForUpdate)
+            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 610, 676)
         {
             _storage = storage;
             _settings = settings;
             _onSettingsChanged = onSettingsChanged;
             _onChangeVaultPassword = onChangeVaultPassword;
             _onToast = onToast;
+            _onExitForUpdate = onExitForUpdate;
+            Closed += delegate
+            {
+                AbortActiveNetwork();
+                StopUpToDateTimer();
+            };
             BuildBody();
+        }
+
+        private void TrackRequest(HttpWebRequest req)
+        {
+            lock (_reqLock) { _activeRequest = req; }
+        }
+
+        private void AbortActiveNetwork()
+        {
+            _cancelRequested = true;
+            HttpWebRequest req;
+            lock (_reqLock) { req = _activeRequest; }
+            if (req != null)
+            {
+                try { req.Abort(); } catch { }
+            }
+        }
+
+        private void StopUpToDateTimer()
+        {
+            if (_upToDateResetTimer != null)
+            {
+                try { _upToDateResetTimer.Stop(); } catch { }
+                _upToDateResetTimer = null;
+            }
         }
 
         private void BuildBody()
@@ -1452,8 +1508,8 @@ namespace LumiNote
             pref.Children.Add(MakeToggleRow(Loc.T("Светлая тема (Бумага)", "Light Theme (Paper)"), Loc.T("Переключает между светлой и тёмной темами", "Switch between light paper and dark mode"), _settings.theme == "light",
                 delegate(bool v) { _settings.theme = v ? "light" : "dark"; UiTheme.IsLight = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); BuildBody(); }));
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Сворачивать в системный трей", "Minimize to system tray"), Loc.T("Сохраняет напоминания активными в фоне", "Keeps reminders active in background"), _settings.minimizeToTray,
-                delegate(bool v) { _settings.minimizeToTray = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); }));
+            pref.Children.Add(MakeToggleRow(Loc.T("Сворачивать в трей при закрытии", "Minimize to tray on close"), Loc.T("Сохраняет напоминания в фоне (повторный запуск всегда открывает окно)", "Keeps reminders active in background (re-launching always restores the window)"), _settings.minimizeToTray,
+                delegate(bool v) { _settings.minimizeToTray = v; _settings.trayPrefVersion = 2; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); }));
 
             pref.Children.Add(MakeToggleRow(Loc.T("Автоблокировка сейфа «Скрытые»", "Auto-lock Hidden Vault"), Loc.T("Блокирует сейф при сворачивании окна", "Locks vault when window minimizes"), _settings.autoLockVault,
                 delegate(bool v) { _settings.autoLockVault = v; _storage.SaveSettings(_settings); }));
@@ -1488,18 +1544,18 @@ namespace LumiNote
             pref.Children.Add(langRow);
             prefCard.Child = pref; sp.Children.Add(prefCard);
 
-            // About & Updates
+            // About & Updates Card (6 states, zero jitter, zero version mixing)
             Border aboutCard = new Border
             {
                 Background = UiTheme.B(UiTheme.Surface), BorderBrush = UiTheme.B(UiTheme.BorderSubtle),
                 BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 16, 16, 16)
             };
             StackPanel ab = new StackPanel();
-            DockPanel top = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            DockPanel top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             BitmapImage icon = UiTheme.LoadAppIcon();
             if (icon != null)
             {
-                Image img = new Image { Source = icon, Width = 54, Height = 54, Margin = new Thickness(0, 0, 14, 0) };
+                Image img = new Image { Source = icon, Width = 52, Height = 52, Margin = new Thickness(0, 0, 14, 0) };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 DockPanel.SetDock(img, Dock.Left); top.Children.Add(img);
             }
@@ -1508,140 +1564,495 @@ namespace LumiNote
             meta.Children.Add(new TextBlock { Text = string.Format("{0} v{1} · {2} {3}", Loc.T("Версия", "Version"), AppMeta.Version, Loc.T("Автор:", "by"), AppMeta.Author), Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.5, Margin = new Thickness(0, 2, 0, 0) });
             top.Children.Add(meta); ab.Children.Add(top);
 
-            TextBlock updStatus = new TextBlock
+            _updStatusLbl = new TextBlock
             {
                 Text = Loc.T("Данные хранятся локально в %APPDATA%\\LumiNote. Без телеметрии и рекламы.", "Data stays locally in %APPDATA%\\LumiNote. Zero telemetry, zero ads."),
-                Foreground = UiTheme.B(UiTheme.TextSecondary), TextWrapping = TextWrapping.Wrap, FontSize = 12.5, Margin = new Thickness(0, 0, 0, 12), LineHeight = 18
+                Foreground = UiTheme.B(UiTheme.TextSecondary), TextWrapping = TextWrapping.Wrap, FontSize = 12.4, Margin = new Thickness(0, 0, 0, 10), LineHeight = 17.5
             };
-            ab.Children.Add(updStatus);
+            ab.Children.Add(_updStatusLbl);
 
-            ProgressBar prog = new ProgressBar { Height = 6, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 10), Background = UiTheme.B(UiTheme.SurfaceInput), Foreground = UiTheme.B(UiTheme.AccentAmber) };
-            ab.Children.Add(prog);
+            // Dynamic update details panel (Found / Downloading / Error)
+            _updDetailCard = new Border
+            {
+                Background = UiTheme.B(UiTheme.SurfaceInput),
+                BorderBrush = UiTheme.B(UiTheme.BorderSubtle),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(11),
+                Padding = new Thickness(13, 11, 13, 11),
+                Margin = new Thickness(0, 0, 0, 12),
+                Visibility = Visibility.Collapsed
+            };
+            ab.Children.Add(_updDetailCard);
 
+            // Action row (fixed MinWidth on Updates button to prevent width jumps)
             WrapPanel links = new WrapPanel();
-            Button checkUpd = UiTheme.MakeAmberButton(Loc.T("Проверить обновления", "Check for Updates"), 12.8); checkUpd.Margin = new Thickness(0, 0, 8, 6);
+            _spinnerRot = new RotateTransform(0, 6.5, 6.5);
+            _spinnerPath = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 6.5,1 A 5.5,5.5 0 1 1 1,6.5"),
+                Stroke = UiTheme.B(UiTheme.AccentOnBtn),
+                StrokeThickness = 1.8,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Width = 13, Height = 13,
+                Margin = new Thickness(0, 0, 7, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                RenderTransform = _spinnerRot,
+                Visibility = Visibility.Collapsed
+            };
+            _btnCheckLabel = new TextBlock
+            {
+                Text = Loc.T("Обновления", "Updates"),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = FontWeights.SemiBold
+            };
+            _btnCheckContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _btnCheckContent.Children.Add(_spinnerPath);
+            _btnCheckContent.Children.Add(_btnCheckLabel);
+
+            _btnCheckUpd = UiTheme.MakeAmberButton("", 12.8);
+            _btnCheckUpd.Content = _btnCheckContent;
+            _btnCheckUpd.MinWidth = 192;
+            _btnCheckUpd.Margin = new Thickness(0, 0, 8, 6);
+            _btnCheckUpd.Click += delegate { StartCheckForUpdates(); };
+
             Button openSite = UiTheme.MakeGlassButton(Loc.T("Сайт ↗", "Website ↗"), 12.8); openSite.Margin = new Thickness(0, 0, 8, 6);
             openSite.Click += delegate { TryOpenUrl(AppMeta.SiteUrl + (Loc.IsEnglish ? "?lang=en" : "")); };
             Button openGh = UiTheme.MakeGlassButton("GitHub ↗", 12.8); openGh.Margin = new Thickness(0, 0, 0, 6);
             openGh.Click += delegate { TryOpenUrl(AppMeta.RepoUrl); };
 
-            checkUpd.Click += delegate
-            {
-                checkUpd.IsEnabled = false;
-                updStatus.Text = Loc.T("Проверка свежего manifest.json…", "Checking live manifest.json…");
-                ThreadPool.QueueUserWorkItem(delegate
-                {
-                    try
-                    {
-                        Win32Helper.EnableTls12();
-                        using (WebClient wc = new WebClient())
-                        {
-                            wc.Encoding = System.Text.Encoding.UTF8;
-                            wc.Headers.Add("Cache-Control", "no-cache");
-                            wc.Headers.Add("User-Agent", "LumiNote/" + AppMeta.Version);
-                            string raw = wc.DownloadString(AppMeta.ManifestUrl + "?t=" + DateTime.UtcNow.Ticks);
-                            JavaScriptSerializer ser = new JavaScriptSerializer();
-                            UpdateManifestInfo m = ser.Deserialize<UpdateManifestInfo>(raw);
-                            if (m == null || string.IsNullOrEmpty(m.version)) throw new Exception("Empty manifest");
-                            Version curV = ParseVersionSafe(AppMeta.Version);
-                            Version remV = ParseVersionSafe(m.version);
-                            Dispatcher.BeginInvoke((Action)delegate
-                            {
-                                if (remV <= curV)
-                                {
-                                    updStatus.Foreground = UiTheme.B(UiTheme.StatusGreen);
-                                    updStatus.Text = string.Format(Loc.T("У вас актуальная версия LumiNote v{0} ✓", "You are up to date with LumiNote v{0} ✓"), AppMeta.Version);
-                                    checkUpd.IsEnabled = true;
-                                }
-                                else
-                                {
-                                    updStatus.Foreground = UiTheme.B(UiTheme.AccentText);
-                                    updStatus.Text = string.Format(Loc.T("Доступна версия v{0}! Скачиваем установщик…", "Version v{0} is available! Downloading updater…"), m.version);
-                                    prog.Visibility = Visibility.Visible;
-                                    DownloadAndLaunchUpdater(m, prog, updStatus, checkUpd, _onToast);
-                                }
-                            });
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Win32Helper.LogError("CheckUpdates", ex);
-                        Dispatcher.BeginInvoke((Action)delegate
-                        {
-                            updStatus.Foreground = UiTheme.B(UiTheme.StatusRed);
-                            updStatus.Text = Loc.T("Не удалось проверить обновления (проверьте интернет).", "Could not check for updates (check internet connection).");
-                            checkUpd.IsEnabled = true;
-                        });
-                    }
-                });
-            };
-            links.Children.Add(checkUpd); links.Children.Add(openSite); links.Children.Add(openGh);
+            links.Children.Add(_btnCheckUpd); links.Children.Add(openSite); links.Children.Add(openGh);
             ab.Children.Add(links); aboutCard.Child = ab; sp.Children.Add(aboutCard);
             sv.Content = sp; ContentHost.Children.Add(sv);
+
+            RenderUpdateState();
         }
 
-        public static Version ParseVersionSafe(string raw)
+        private void SetSpinnerActive(bool active)
         {
-            try
+            if (_spinnerPath == null || _spinnerRot == null) return;
+            _spinnerPath.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            if (active && !FunnelWindowAnimator.ReduceMotion)
             {
-                if (string.IsNullOrEmpty(raw)) return new Version(1, 0, 0, 0);
-                string clean = raw.Trim().TrimStart('v', 'V');
-                string[] p = clean.Split('.');
-                int maj = p.Length > 0 ? int.Parse(p[0]) : 1;
-                int min = p.Length > 1 ? int.Parse(p[1]) : 0;
-                int bld = p.Length > 2 ? int.Parse(p[2]) : 0;
-                return new Version(maj, min, bld, 0);
+                DoubleAnimation spin = new DoubleAnimation(0, 360, new Duration(TimeSpan.FromMilliseconds(750)));
+                spin.RepeatBehavior = RepeatBehavior.Forever;
+                _spinnerRot.BeginAnimation(RotateTransform.AngleProperty, spin);
             }
-            catch { return new Version(1, 0, 0, 0); }
+            else
+            {
+                _spinnerRot.BeginAnimation(RotateTransform.AngleProperty, null);
+                _spinnerRot.Angle = 0;
+            }
         }
 
-        private void DownloadAndLaunchUpdater(UpdateManifestInfo m, ProgressBar prog, TextBlock status, Button btn, Action<string> onToast)
+        private void RenderUpdateState()
         {
-            string tmpSetup = Path.Combine(Path.GetTempPath(), "LumiNoteSetup-" + m.version + ".exe");
+            if (_btnCheckUpd == null || _updStatusLbl == null || _updDetailCard == null) return;
+
+            if (_updState == UpdateUiState.Idle)
+            {
+                SetSpinnerActive(false);
+                _btnCheckUpd.IsEnabled = true;
+                _btnCheckLabel.Text = Loc.T("Обновления", "Updates");
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.TextSecondary);
+                _updStatusLbl.Text = Loc.T("Данные хранятся локально в %APPDATA%\\LumiNote. Без телеметрии и рекламы.", "Data stays locally in %APPDATA%\\LumiNote. Zero telemetry, zero ads.");
+                _updDetailCard.Visibility = Visibility.Collapsed;
+            }
+            else if (_updState == UpdateUiState.Checking)
+            {
+                SetSpinnerActive(true);
+                _btnCheckUpd.IsEnabled = false;
+                _btnCheckLabel.Text = Loc.T("Проверка…", "Checking…");
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.TextSecondary);
+                _updStatusLbl.Text = Loc.T("Запрашиваем свежий manifest.json без кэша…", "Fetching fresh manifest.json without cache…");
+                _updDetailCard.Visibility = Visibility.Collapsed;
+            }
+            else if (_updState == UpdateUiState.UpToDate)
+            {
+                SetSpinnerActive(false);
+                _btnCheckUpd.IsEnabled = true;
+                _btnCheckLabel.Text = string.Format(Loc.T("✓ Версия {0} актуальна", "✓ Version {0} is current"), AppMeta.Version);
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.StatusGreen);
+                _updStatusLbl.Text = string.Format(Loc.T("Установлена последняя версия LumiNote v{0} ✓", "You are running the latest LumiNote v{0} ✓"), AppMeta.Version);
+                _updDetailCard.Visibility = Visibility.Collapsed;
+            }
+            else if (_updState == UpdateUiState.Found && _foundManifest != null)
+            {
+                SetSpinnerActive(false);
+                _btnCheckUpd.IsEnabled = true;
+                _btnCheckLabel.Text = Loc.T("Проверить снова", "Check again");
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.AccentText);
+                _updStatusLbl.Text = string.Format(Loc.T("Доступна новая версия LumiNote v{0} (у вас v{1})", "New version LumiNote v{0} is available (current v{1})"), _foundManifest.version, AppMeta.Version);
+
+                StackPanel box = new StackPanel();
+                DockPanel head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                if (_foundManifest.installerSize > 0)
+                {
+                    TextBlock szLbl = new TextBlock
+                    {
+                        Text = Loc.FormatBytes(_foundManifest.installerSize),
+                        Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 11.8, VerticalAlignment = VerticalAlignment.Center
+                    };
+                    System.Windows.Documents.Typography.SetNumeralAlignment(szLbl, FontNumeralAlignment.Tabular);
+                    DockPanel.SetDock(szLbl, Dock.Right);
+                    head.Children.Add(szLbl);
+                }
+                head.Children.Add(new TextBlock
+                {
+                    Text = string.Format(Loc.T("Что нового в v{0}", "What's new in v{0}"), _foundManifest.version),
+                    Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.2, FontWeight = FontWeights.SemiBold
+                });
+                box.Children.Add(head);
+
+                List<string> notes = Loc.IsEnglish && _foundManifest.notes_en != null && _foundManifest.notes_en.Count > 0
+                    ? _foundManifest.notes_en
+                    : _foundManifest.notes;
+                if (notes != null)
+                {
+                    int limit = Math.Min(notes.Count, 4);
+                    for (int i = 0; i < limit; i++)
+                    {
+                        box.Children.Add(new TextBlock
+                        {
+                            Text = "•  " + notes[i],
+                            Foreground = UiTheme.B(UiTheme.TextSecondary),
+                            FontSize = 12.0, TextWrapping = TextWrapping.Wrap,
+                            Margin = new Thickness(0, 2, 0, 3), LineHeight = 16.8
+                        });
+                    }
+                }
+
+                StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+                Button btnInstall = UiTheme.MakeAmberButton(string.Format(Loc.T("Обновить до {0}", "Update to {0}"), _foundManifest.version), 12.4);
+                btnInstall.Margin = new Thickness(0, 0, 8, 0);
+                btnInstall.Click += delegate { StartDownloadAndLaunch(_foundManifest); };
+
+                Button btnLater = UiTheme.MakeGlassButton(Loc.T("Позже", "Later"), 12.4);
+                btnLater.Click += delegate
+                {
+                    _foundManifest = null;
+                    _updState = UpdateUiState.Idle;
+                    RenderUpdateState();
+                };
+
+                actions.Children.Add(btnInstall);
+                actions.Children.Add(btnLater);
+                box.Children.Add(actions);
+
+                _updDetailCard.BorderBrush = UiTheme.B(UiTheme.AccentBorder);
+                _updDetailCard.Child = box;
+                _updDetailCard.Visibility = Visibility.Visible;
+            }
+            else if (_updState == UpdateUiState.Downloading && _foundManifest != null)
+            {
+                SetSpinnerActive(true);
+                _btnCheckUpd.IsEnabled = false;
+                _btnCheckLabel.Text = Loc.T("Загрузка…", "Downloading…");
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.AccentText);
+                _updStatusLbl.Text = string.Format(Loc.T("Скачиваем проверенный установщик v{0} в изолированную папку…", "Downloading verified v{0} installer to isolated temp folder…"), _foundManifest.version);
+
+                StackPanel box = new StackPanel();
+                DockPanel rowTop = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+                TextBlock pctLbl = new TextBlock
+                {
+                    Text = _dlPercent + "%",
+                    Foreground = UiTheme.B(UiTheme.AccentText), FontSize = 12.6, FontWeight = FontWeights.Bold
+                };
+                System.Windows.Documents.Typography.SetNumeralAlignment(pctLbl, FontNumeralAlignment.Tabular);
+                DockPanel.SetDock(pctLbl, Dock.Right);
+                rowTop.Children.Add(pctLbl);
+
+                string bytesInfo = _dlTotal > 0
+                    ? string.Format("{0} / {1}", Loc.FormatBytes(_dlDone), Loc.FormatBytes(_dlTotal))
+                    : Loc.T("Подготовка загрузки…", "Preparing download…");
+                TextBlock bytesLbl = new TextBlock { Text = bytesInfo, Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.0 };
+                System.Windows.Documents.Typography.SetNumeralAlignment(bytesLbl, FontNumeralAlignment.Tabular);
+                rowTop.Children.Add(bytesLbl);
+                box.Children.Add(rowTop);
+
+                ProgressBar bar = new ProgressBar
+                {
+                    Height = 7, Minimum = 0, Maximum = 100, Value = _dlPercent,
+                    Background = UiTheme.B(UiTheme.IsLight ? "#18000000" : "#22FFFFFF"),
+                    Foreground = UiTheme.B(UiTheme.AccentAmber), BorderThickness = new Thickness(0)
+                };
+                box.Children.Add(bar);
+
+                Button btnCancel = UiTheme.MakeGlassButton(Loc.T("Отмена", "Cancel"), 12.0);
+                btnCancel.HorizontalAlignment = HorizontalAlignment.Right;
+                btnCancel.Margin = new Thickness(0, 9, 0, 0);
+                btnCancel.Click += delegate { AbortActiveNetwork(); };
+                box.Children.Add(btnCancel);
+
+                _updDetailCard.BorderBrush = UiTheme.B(UiTheme.BorderSubtle);
+                _updDetailCard.Child = box;
+                _updDetailCard.Visibility = Visibility.Visible;
+            }
+            else if (_updState == UpdateUiState.Error)
+            {
+                SetSpinnerActive(false);
+                _btnCheckUpd.IsEnabled = true;
+                _btnCheckLabel.Text = Loc.T("Повторить", "Retry");
+                _updStatusLbl.Foreground = UiTheme.B(UiTheme.StatusRed);
+                _updStatusLbl.Text = _updErrorText;
+
+                StackPanel box = new StackPanel();
+                box.Children.Add(new TextBlock
+                {
+                    Text = _updErrorText, Foreground = UiTheme.B(UiTheme.StatusRed),
+                    FontSize = 12.2, TextWrapping = TextWrapping.Wrap, LineHeight = 17
+                });
+                Button btnRetry = UiTheme.MakeGlassButton(Loc.T("Повторить проверку", "Retry check"), 12.2);
+                btnRetry.HorizontalAlignment = HorizontalAlignment.Left;
+                btnRetry.Margin = new Thickness(0, 8, 0, 0);
+                btnRetry.Click += delegate { StartCheckForUpdates(); };
+                box.Children.Add(btnRetry);
+
+                _updDetailCard.BorderBrush = UiTheme.B(UiTheme.StatusRed);
+                _updDetailCard.Child = box;
+                _updDetailCard.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void StartCheckForUpdates()
+        {
+            if (_updateBusy) return;
+            StopUpToDateTimer();
+            _updateBusy = true;
+            _cancelRequested = false;
+            _updState = UpdateUiState.Checking;
+            _updErrorText = "";
+            RenderUpdateState();
+
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    Win32Helper.EnableTls12();
-                    using (WebClient wc = new WebClient())
+                    string raw = UpdateEngine.FetchManifestNoCache(AppMeta.ManifestUrl, UpdateEngine.DefaultTimeoutMs, TrackRequest);
+                    if (_cancelRequested) return;
+                    UpdateManifestInfo m = UpdateEngine.ParseManifest(raw);
+                    if (m == null || string.IsNullOrWhiteSpace(m.version))
+                        throw new InvalidDataException(Loc.T("Манифест обновления пустой или повреждён.", "Update manifest is empty or malformed."));
+
+                    int cmp = UpdateEngine.CompareVersions(m.version, AppMeta.Version);
+                    if (cmp <= 0)
                     {
-                        wc.Headers.Add("User-Agent", "LumiNote/" + AppMeta.Version);
-                        long lastTick = 0;
-                        wc.DownloadProgressChanged += delegate(object s, DownloadProgressChangedEventArgs e)
+                        // Never downgrade or loop on equal version
+                        Dispatcher.BeginInvoke((Action)delegate
                         {
-                            long now = Environment.TickCount;
-                            if (now - lastTick < 120 && e.ProgressPercentage < 100) return;
-                            lastTick = now;
-                            Dispatcher.BeginInvoke((Action)delegate { prog.Value = e.ProgressPercentage; });
-                        };
-                        byte[] data = wc.DownloadData(m.installerUrl);
-                        if (!string.IsNullOrEmpty(m.installerSha256))
-                        {
-                            string actual = CryptoVault.ComputeSha256Hex(data);
-                            if (!string.Equals(actual, m.installerSha256, StringComparison.OrdinalIgnoreCase))
-                                throw new Exception(Loc.T("SHA-256 не совпал! Загрузка отклонена.", "SHA-256 mismatch! Download rejected."));
-                        }
-                        File.WriteAllBytes(tmpSetup, data);
+                            _updateBusy = false;
+                            _foundManifest = null;
+                            _updState = UpdateUiState.UpToDate;
+                            RenderUpdateState();
+                            StopUpToDateTimer();
+                            _upToDateResetTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                            _upToDateResetTimer.Tick += delegate
+                            {
+                                StopUpToDateTimer();
+                                if (_updState == UpdateUiState.UpToDate && !_updateBusy)
+                                {
+                                    _updState = UpdateUiState.Idle;
+                                    RenderUpdateState();
+                                }
+                            };
+                            _upToDateResetTimer.Start();
+                        });
+                        return;
                     }
+
+                    string errRu, errEn;
+                    if (!UpdateEngine.ValidateManifestIntegrity(m, m.version, out errRu, out errEn))
+                        throw new InvalidDataException(Loc.T(errRu, errEn));
+
                     Dispatcher.BeginInvoke((Action)delegate
                     {
-                        status.Foreground = UiTheme.B(UiTheme.StatusGreen);
-                        status.Text = Loc.T("SHA-256 подтверждён! Запускаем установщик…", "SHA-256 verified! Launching updater…");
-                        Process.Start(new ProcessStartInfo(tmpSetup, "--update --lang " + Loc.CurrentLang) { UseShellExecute = true });
-                        Application.Current.Shutdown();
+                        _updateBusy = false;
+                        _foundManifest = m;
+                        _updState = UpdateUiState.Found;
+                        RenderUpdateState();
                     });
                 }
                 catch (Exception ex)
                 {
-                    Win32Helper.LogError("DownloadUpdater", ex);
+                    bool cancelled = _cancelRequested || ex is OperationCanceledException;
+                    if (!cancelled) Win32Helper.LogError("CheckUpdates", ex);
+                    string msg = ClassifyUpdaterError(ex);
                     Dispatcher.BeginInvoke((Action)delegate
                     {
-                        prog.Visibility = Visibility.Collapsed; status.Foreground = UiTheme.B(UiTheme.StatusRed);
-                        status.Text = ex.Message; btn.IsEnabled = true;
-                        if (onToast != null) onToast(ex.Message);
+                        _updateBusy = false;
+                        if (cancelled)
+                        {
+                            _updState = UpdateUiState.Idle;
+                        }
+                        else
+                        {
+                            _updErrorText = msg;
+                            _updState = UpdateUiState.Error;
+                        }
+                        RenderUpdateState();
                     });
                 }
             });
+        }
+
+        private void StartDownloadAndLaunch(UpdateManifestInfo m)
+        {
+            if (_updateBusy || m == null) return;
+
+            // Re-validate manifest integrity & version invariants before touching disk
+            if (UpdateEngine.CompareVersions(m.version, AppMeta.Version) <= 0)
+            {
+                _updState = UpdateUiState.UpToDate;
+                RenderUpdateState();
+                return;
+            }
+            string errRu, errEn;
+            if (!UpdateEngine.ValidateManifestIntegrity(m, m.version, out errRu, out errEn))
+            {
+                _updErrorText = Loc.T(errRu, errEn);
+                _updState = UpdateUiState.Error;
+                RenderUpdateState();
+                return;
+            }
+
+            // Disk space check (2.5x installer + files) on BOTH %LOCALAPPDATA% and install directory
+            string updatesRoot = UpdateEngine.GetUpdatesRootDir();
+            string installDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            long payloadBytes = UpdateEngine.ComputeRequiredPayloadBytes(m);
+            long availLocal, availInstall;
+            if (!UpdateEngine.HasSufficientDiskSpace(updatesRoot, payloadBytes, out availLocal) ||
+                !UpdateEngine.HasSufficientDiskSpace(installDir, payloadBytes, out availInstall))
+            {
+                _updErrorText = Loc.T("Недостаточно свободного места на диске для безопасного обновления.", "Not enough free disk space for a safe update.");
+                _updState = UpdateUiState.Error;
+                RenderUpdateState();
+                return;
+            }
+
+            _updateBusy = true;
+            _cancelRequested = false;
+            _dlPercent = 0;
+            _dlDone = 0;
+            _dlTotal = m.installerSize;
+            _updState = UpdateUiState.Downloading;
+            RenderUpdateState();
+
+            string currentLang = Loc.CurrentLang;
+            int currentPid = Process.GetCurrentProcess().Id;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string workDir = null;
+                string partPath = null;
+                bool launched = false;
+                try
+                {
+                    Directory.CreateDirectory(updatesRoot);
+                    UpdateEngine.CleanupOldUpdateDirs(updatesRoot, null);
+
+                    string runId = Guid.NewGuid().ToString("N").Substring(0, 6);
+                    workDir = Path.Combine(updatesRoot, "v" + m.version.Trim().TrimStart('v', 'V') + "-" + runId);
+                    Directory.CreateDirectory(workDir);
+                    partPath = Path.Combine(workDir, "LumiNoteSetup.exe." + runId + ".part");
+                    string setupPath = Path.Combine(workDir, "LumiNoteSetup.exe");
+
+                    UpdateEngine.DownloadFileToPart(
+                        m.installerUrl, partPath, m.installerSize, UpdateEngine.DownloadTimeoutMs,
+                        TrackRequest, delegate { return _cancelRequested; },
+                        delegate(int pct, long done, long total)
+                        {
+                            Dispatcher.BeginInvoke((Action)delegate
+                            {
+                                if (_updState != UpdateUiState.Downloading) return;
+                                _dlPercent = pct; _dlDone = done; _dlTotal = total;
+                                RenderUpdateState();
+                            });
+                        });
+
+                    if (_cancelRequested) throw new OperationCanceledException();
+
+                    if (m.installerSize > 0 && new FileInfo(partPath).Length != m.installerSize)
+                        throw new InvalidDataException(Loc.T("Размер загруженного установщика не совпал с манифестом.", "Downloaded installer size mismatch."));
+
+                    string actualSha = UpdateEngine.ComputeSha256(partPath);
+                    if (!string.Equals(actualSha, m.installerSha256, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException(Loc.T("Не совпал SHA-256 установщика — загрузка отклонена.", "Installer SHA-256 mismatch — download rejected."));
+
+                    if (File.Exists(setupPath)) File.Delete(setupPath);
+                    File.Move(partPath, setupPath);
+
+                    ProcessStartInfo psi = new ProcessStartInfo();
+                    psi.FileName = setupPath;
+                    psi.Arguments = string.Format(
+                        "--update --dir \"{0}\" --pid {1} --target-ver \"{2}\" --lang \"{3}\"",
+                        installDir, currentPid, m.version.Trim().TrimStart('v', 'V'), currentLang);
+                    psi.WorkingDirectory = workDir;
+                    psi.UseShellExecute = true;
+                    Process.Start(psi);
+                    launched = true;
+
+                    Dispatcher.BeginInvoke((Action)delegate
+                    {
+                        _updateBusy = false;
+                        try { Close(); } catch { }
+                        if (_onExitForUpdate != null) _onExitForUpdate();
+                        else if (Application.Current != null) Application.Current.Shutdown(0);
+                    });
+                }
+                catch (Exception ex)
+                {
+                    bool cancelled = _cancelRequested || ex is OperationCanceledException;
+                    if (!cancelled) Win32Helper.LogError("DownloadUpdater", ex);
+                    string msg = ClassifyUpdaterError(ex);
+                    Dispatcher.BeginInvoke((Action)delegate
+                    {
+                        _updateBusy = false;
+                        if (cancelled)
+                        {
+                            _updState = _foundManifest != null ? UpdateUiState.Found : UpdateUiState.Idle;
+                            if (_onToast != null) _onToast(Loc.T("Загрузка обновления отменена", "Update download cancelled"));
+                        }
+                        else
+                        {
+                            _updErrorText = msg;
+                            _updState = UpdateUiState.Error;
+                            if (_onToast != null) _onToast(msg);
+                        }
+                        RenderUpdateState();
+                    });
+                }
+                finally
+                {
+                    if (!launched)
+                    {
+                        try { if (!string.IsNullOrEmpty(partPath) && File.Exists(partPath)) File.Delete(partPath); } catch { }
+                        try { if (!string.IsNullOrEmpty(workDir) && Directory.Exists(workDir)) Directory.Delete(workDir, true); } catch { }
+                    }
+                }
+            });
+        }
+
+        private static string ClassifyUpdaterError(Exception ex)
+        {
+            if (ex is InvalidDataException) return ex.Message;
+            WebException wex = ex as WebException;
+            if (wex != null)
+            {
+                if (wex.Status == WebExceptionStatus.Timeout)
+                    return Loc.T("Таймаут сети: сервер обновлений не ответил за 8 сек.", "Network timeout: update server did not respond.");
+                return Loc.T("Нет сети или сервер обновлений недоступен.", "No internet connection or update server unreachable.");
+            }
+            if (ex is IOException || ex is UnauthorizedAccessException)
+                return Loc.T("Файл занят или нет прав на запись в папку обновления.", "File is in use or write access denied.");
+            return ex != null ? ex.Message : Loc.T("Ошибка обновления.", "Update error.");
+        }
+
+        public static Version ParseVersionSafe(string raw)
+        {
+            int mj, mn, pt;
+            if (UpdateEngine.TryParseVersion(raw, out mj, out mn, out pt))
+                return new Version(mj, mn, pt, 0);
+            return new Version(1, 0, 0, 0);
         }
 
         private DockPanel MakeToggleRow(string title, string sub, bool val, Action<bool> onChanged)

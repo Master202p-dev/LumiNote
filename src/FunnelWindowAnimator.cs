@@ -124,12 +124,35 @@ namespace LumiNote
         private bool _animating;
         private bool _wasMinimized;
         private bool _closing;
+        private Window _activeOverlay;
+        private EventHandler _activeTick;
 
         public FunnelWindowAnimator(Window win, FrameworkElement visualRoot)
         {
             _win = win;
             _visualRoot = visualRoot;
             _win.StateChanged += OnStateChanged;
+        }
+
+        public void CancelActiveAnimation()
+        {
+            if (_activeTick != null)
+            {
+                try { CompositionTarget.Rendering -= _activeTick; } catch { }
+                _activeTick = null;
+            }
+            if (_activeOverlay != null)
+            {
+                try { _activeOverlay.Close(); } catch { }
+                _activeOverlay = null;
+            }
+            _animating = false;
+            try
+            {
+                _win.BeginAnimation(UIElement.OpacityProperty, null);
+                _win.Opacity = 1;
+            }
+            catch { }
         }
 
         public void PlayOpen(int durationMs)
@@ -189,6 +212,7 @@ namespace LumiNote
         {
             if (_closing) return;
             _closing = true;
+            CancelActiveAnimation();
             if (ReduceMotion)
             {
                 try { _win.Close(); } catch { }
@@ -196,7 +220,11 @@ namespace LumiNote
             }
             DoubleAnimation fade = new DoubleAnimation(0.0, new Duration(TimeSpan.FromMilliseconds(150)));
             fade.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn };
-            fade.Completed += delegate { try { _win.Close(); } catch { } };
+            fade.Completed += delegate
+            {
+                _closing = false;
+                try { _win.Close(); } catch { }
+            };
             _win.BeginAnimation(UIElement.OpacityProperty, fade);
         }
 
@@ -329,6 +357,7 @@ namespace LumiNote
 
                 UpdateFunnelMesh(mesh, minimize ? 0.0 : 1.0, wLeft, wTop, wRight, wBot, targetX, targetY);
                 _animating = true;
+                _activeOverlay = overlay;
                 overlay.Show();
                 _win.BeginAnimation(UIElement.OpacityProperty, null);
                 _win.Opacity = 0;
@@ -341,6 +370,8 @@ namespace LumiNote
                     if (raw >= 1.0)
                     {
                         CompositionTarget.Rendering -= tick;
+                        _activeTick = null;
+                        _activeOverlay = null;
                         sw.Stop();
                         _animating = false;
                         if (onDone != null) onDone();
@@ -351,6 +382,7 @@ namespace LumiNote
                     UpdateFunnelMesh(mesh, t, wLeft, wTop, wRight, wBot, targetX, targetY);
                     vp.Opacity = t > 0.85 ? Math.Max(0.0, 1.0 - (t - 0.85) / 0.15) : 1.0;
                 };
+                _activeTick = tick;
                 CompositionTarget.Rendering += tick;
             }
             catch

@@ -1,8 +1,38 @@
 [
   {
-    "version": "2.2",
+    "version": "2.3",
     "date": "2026-12-28",
     "latest": true,
+    "title": "Надёжный атомарный апдейтер, пробуждение окна и чистый выход",
+    "title_en": "Atomic Rollback Updater, Window Wakeup & Clean Exit",
+    "tag": "release",
+    "categories": ["perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.3",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
+    "story": "Полностью переделал кнопку «Обновления» в Настройках и механизм установки обновлений с защитой от смешивания версий, атомарной подменой и автооткатом, а также окончательно устранил баг, из-за которого LumiNote оставался в Диспетчере задач и не открывался при повторном запуске.",
+    "story_en": "Rebuilt the Settings Updates button and updater pipeline with anti-version-mixing validation, atomic staging + rollback, and fixed the lingering Task Manager background process bug so re-launching LumiNote always restores the window.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Обновлённая кнопка «Обновления» в Настройках с 6 честными состояниями (Покой, Проверка со спиннером, Актуальна, Карточка релиза с заметками и размером, Загрузка с живым % и кнопкой «Отмена», Понятная ошибка с «Повторить») — без двойных запусков и скачков ширины.",
+        "text_en": "Rebuilt Updates UI in Settings with 6 clean states (Idle, Checking with spinner, Up to date, Release card with notes & size, Downloading with live % & Cancel, Clear Error with Retry) — zero double-clicks and zero width jumps."
+      },
+      {
+        "type": "perf",
+        "text": "Исключено смешивание версий и битые апдейты: запрос manifest.json?t=<ms> без кэша (TLS 1.2), проверка единого тега vX.Y во всех ссылках, запрет отката, проверка свободного места (2.5×), изолированная папка %LOCALAPPDATA%\\LumiNote\\updates\\, полная подготовка .staging-vX.Y, атомарная подмена SwapWithRollback и проверка FileVersionInfo итогового .exe.",
+        "text_en": "Zero version mixing or half-applied updates: no-cache TLS 1.2 manifest fetch, strict vX.Y tag check across all URLs, downgrade block, 2.5× disk space check, isolated temp folder, full .staging-vX.Y verification, atomic SwapWithRollback, and post-swap FileVersionInfo verification."
+      },
+      {
+        "type": "fix",
+        "text": "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь по умолчанию полностью завершает LumiNote (сворачивание в трей стало опциональным), освобождаются все таймеры/хендлы/трей, а повторный запуск LumiNote.exe мгновенно пробуждает и выводит существующее окно на передний план.",
+        "text_en": "Fixed the lingering Task Manager process bug: closing the window now exits LumiNote cleanly by default (minimize-to-tray is opt-in in Settings), releases all timers/handles/tray icons, and re-launching LumiNote.exe always wakes and focuses an already-running window."
+      }
+    ]
+  },
+  {
+    "version": "2.2",
+    "date": "2026-12-28",
+    "latest": false,
     "title": "Интерактивное древо мыслей, эффект воронки и крупная полировка багов",
     "title_en": "Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass",
     "tag": "release",
