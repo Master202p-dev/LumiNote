@@ -74,6 +74,13 @@ namespace LumiNote
         // Notes pane
         private TextBox _searchBox;
         private TextBlock _folderHeadingText;
+        private ScrollViewer _folderScroll;
+        private Border _folderFadeLeft;
+        private Border _folderFadeRight;
+        private double _folderScrollTarget;
+        private bool _folderScrollAnimating;
+        private long _folderScrollLastTicks;
+        private EventHandler _folderScrollTick;
         private StackPanel _folderStrip;
         private ScrollViewer _notesScroll;
         private Panel _notesListHost;
@@ -293,6 +300,7 @@ namespace LumiNote
         private void RebuildUiPreservingState()
         {
             FlushActiveNoteIfDirty();
+            StopFolderScrollAnimation();
             Background = UiTheme.B(UiTheme.BgBase);
             _rootBorder.Background = UiTheme.B(UiTheme.BgBase);
             _rootBorder.BorderBrush = UiTheme.MakeSpecularBorder();
@@ -580,12 +588,61 @@ namespace LumiNote
             searchWrap.Children.Add(_searchBox); searchWrap.Children.Add(sIcon); searchWrap.Children.Add(sPh); searchWrap.Children.Add(sClr);
             Grid.SetRow(searchWrap, 1); leftGrid.Children.Add(searchWrap);
 
-            // Row 2: Calm monochrome folder strip (clean full width, no cramped number!)
+            // Row 2: Mouse-wheel scrollable group strip + edge fades + pinned '+' button
             _notesCountLbl = new TextBlock { Visibility = Visibility.Collapsed };
-            ScrollViewer fScroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(0, 0, 0, 10) };
-            _folderStrip = new StackPanel { Orientation = Orientation.Horizontal };
-            fScroll.Content = _folderStrip;
-            Grid.SetRow(fScroll, 2); leftGrid.Children.Add(fScroll);
+            Grid folderRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            folderRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            folderRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            Grid stripWrap = new Grid { ClipToBounds = true };
+            _folderScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                CanContentScroll = false,
+                Background = Brushes.Transparent
+            };
+            _folderStrip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _folderScroll.Content = _folderStrip;
+            _folderScroll.PreviewMouseWheel += OnFolderStripMouseWheel;
+            _folderScroll.ScrollChanged += delegate { UpdateFolderStripFades(); };
+            stripWrap.Children.Add(_folderScroll);
+
+            Color fadeBg = UiTheme.BgBase;
+            Color fadeZero = Color.FromArgb(0, fadeBg.R, fadeBg.G, fadeBg.B);
+            LinearGradientBrush leftFadeBrush = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
+            leftFadeBrush.GradientStops.Add(new GradientStop(fadeBg, 0.0));
+            leftFadeBrush.GradientStops.Add(new GradientStop(fadeZero, 1.0));
+            leftFadeBrush.Freeze();
+            _folderFadeLeft = new Border
+            {
+                Width = 18, HorizontalAlignment = HorizontalAlignment.Left, IsHitTestVisible = false,
+                Background = leftFadeBrush, Visibility = Visibility.Collapsed
+            };
+
+            LinearGradientBrush rightFadeBrush = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
+            rightFadeBrush.GradientStops.Add(new GradientStop(fadeZero, 0.0));
+            rightFadeBrush.GradientStops.Add(new GradientStop(fadeBg, 1.0));
+            rightFadeBrush.Freeze();
+            _folderFadeRight = new Border
+            {
+                Width = 22, HorizontalAlignment = HorizontalAlignment.Right, IsHitTestVisible = false,
+                Background = rightFadeBrush, Visibility = Visibility.Collapsed
+            };
+            stripWrap.Children.Add(_folderFadeLeft);
+            stripWrap.Children.Add(_folderFadeRight);
+            Grid.SetColumn(stripWrap, 0);
+            folderRow.Children.Add(stripWrap);
+
+            Button addGroupBtn = UiTheme.MakePillButton("+", UiTheme.B(UiTheme.SurfaceInput), UiTheme.B(UiTheme.TextSecondary), UiTheme.B(UiTheme.BorderSubtle), new Thickness(9, 4, 9, 4), 12.5);
+            addGroupBtn.ToolTip = Loc.T("Добавить группу", "Add group");
+            addGroupBtn.Margin = new Thickness(6, 0, 0, 0);
+            addGroupBtn.VerticalAlignment = VerticalAlignment.Center;
+            addGroupBtn.Click += delegate { CreateNewFolderDialog(); };
+            Grid.SetColumn(addGroupBtn, 1);
+            folderRow.Children.Add(addGroupBtn);
+
+            Grid.SetRow(folderRow, 2); leftGrid.Children.Add(folderRow);
 
             // Row 3: Scrollable Masonry-like Cards + Iconic Round Amber '+' FAB
             _notesScroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 2, 74) };
@@ -685,9 +742,13 @@ namespace LumiNote
             foreach (FolderItem f in _store.Folders)
                 cm.Items.Add(mk(f.Id, f.Icon + "  " + Loc.FolderDisplayName(f.Id, f.Name), _store.Notes.Count(n => !n.IsHidden && !n.IsTrashed && n.FolderId == f.Id)));
             cm.Items.Add(new Separator());
-            MenuItem addF = new MenuItem { Header = Loc.T("+  Создать папку…", "+  New folder…") };
+            MenuItem addF = new MenuItem { Header = Loc.T("+  Добавить группу…", "+  Add group…") };
             addF.Click += delegate { CreateNewFolderDialog(); };
             cm.Items.Add(addF);
+            MenuItem manageF = new MenuItem { Header = Loc.T("⚙  Управление группами…", "⚙  Manage groups…") };
+            manageF.Click += delegate { OpenManageGroupsDialog(); };
+            cm.Items.Add(manageF);
+            cm.Items.Add(new Separator());
             cm.Items.Add(mk("hidden", Loc.T("🔒  Скрытые (сейф)", "🔒  Hidden vault"), _store.Notes.Count(n => n.IsHidden && !n.IsTrashed)));
             cm.Items.Add(mk("trash", Loc.T("🗑  Корзина", "🗑  Trash"), _store.Notes.Count(n => n.IsTrashed)));
             cm.PlacementTarget = anchor; cm.IsOpen = true;
@@ -1349,19 +1410,139 @@ namespace LumiNote
         private void RefreshAll() { RefreshNotesView(); RefreshTasksView(); }
         private void RefreshNotesView() { RefreshFolderStrip(); RefreshNotesList(); LoadActiveNoteIntoEditor(); }
 
+        private void OnFolderStripMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (_folderScroll == null || _folderScroll.ScrollableWidth <= 0.5) return;
+            e.Handled = true;
+            double deltaPx = (-e.Delta / 120.0) * 92.0;
+            ScrollFolderStripBy(deltaPx);
+        }
+
+        private void ScrollFolderStripBy(double deltaPx)
+        {
+            if (_folderScroll == null) return;
+            double maxOff = _folderScroll.ScrollableWidth;
+            if (maxOff <= 0.5) return;
+
+            double baseOff = _folderScrollAnimating ? _folderScrollTarget : _folderScroll.HorizontalOffset;
+            _folderScrollTarget = Math.Max(0.0, Math.Min(maxOff, baseOff + deltaPx));
+
+            if (FunnelWindowAnimator.ReduceMotion)
+            {
+                _folderScroll.ScrollToHorizontalOffset(_folderScrollTarget);
+                UpdateFolderStripFades();
+                return;
+            }
+
+            if (_folderScrollAnimating) return;
+            _folderScrollAnimating = true;
+            _folderScrollLastTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            _folderScrollTick = delegate
+            {
+                if (_folderScroll == null || !_folderScrollAnimating)
+                {
+                    StopFolderScrollAnimation();
+                    return;
+                }
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                double dt = (double)(now - _folderScrollLastTicks) / System.Diagnostics.Stopwatch.Frequency;
+                _folderScrollLastTicks = now;
+                if (dt <= 0 || dt > 0.08) dt = 0.016;
+
+                double cur = _folderScroll.HorizontalOffset;
+                double diff = _folderScrollTarget - cur;
+                if (Math.Abs(diff) < 0.45)
+                {
+                    _folderScroll.ScrollToHorizontalOffset(_folderScrollTarget);
+                    UpdateFolderStripFades();
+                    StopFolderScrollAnimation();
+                    return;
+                }
+                double next = cur + diff * (1.0 - Math.Exp(-14.0 * dt));
+                _folderScroll.ScrollToHorizontalOffset(next);
+                UpdateFolderStripFades();
+            };
+            CompositionTarget.Rendering += _folderScrollTick;
+        }
+
+        private void StopFolderScrollAnimation()
+        {
+            _folderScrollAnimating = false;
+            if (_folderScrollTick != null)
+            {
+                try { CompositionTarget.Rendering -= _folderScrollTick; } catch { }
+                _folderScrollTick = null;
+            }
+        }
+
+        private void UpdateFolderStripFades()
+        {
+            if (_folderScroll == null) return;
+            if (_folderFadeLeft != null)
+                _folderFadeLeft.Visibility = _folderScroll.HorizontalOffset > 2.0 ? Visibility.Visible : Visibility.Collapsed;
+            if (_folderFadeRight != null)
+                _folderFadeRight.Visibility = (_folderScroll.ScrollableWidth > 2.0 && _folderScroll.HorizontalOffset < _folderScroll.ScrollableWidth - 2.0) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         private void CreateNewFolderDialog()
         {
             FolderDialog fd = new FolderDialog(this, null);
             if (fd.ShowDialog() == true)
             {
-                FolderItem nf = new FolderItem { Name = fd.FolderName, Icon = fd.SelectedIcon, ColorHex = "#FF9F0A" };
-                _store.Folders.Add(nf); SaveStoreAndMaybeSync(); RefreshFolderStrip();
-                ShowToast(Loc.T("Папка создана: ", "Folder created: ") + nf.Name);
+                FolderItem nf = new FolderItem { Name = fd.FolderName, Icon = fd.SelectedIcon, ColorHex = "#FF9F0A", IsSystem = false };
+                _store.Folders.Add(nf);
+                SaveStoreAndMaybeSync();
+                RefreshFolderStrip();
+                ShowToast(Loc.T("Группа создана: ", "Group created: ") + nf.Name);
+                Dispatcher.BeginInvoke((Action)delegate
+                {
+                    if (_folderScroll != null && _folderScroll.ScrollableWidth > 0)
+                        ScrollFolderStripBy(180);
+                }, DispatcherPriority.Loaded);
             }
+        }
+
+        private void OpenManageGroupsDialog()
+        {
+            ManageGroupsDialog dlg = new ManageGroupsDialog(
+                this,
+                _store,
+                delegate { SaveStoreAndMaybeSync(); RefreshAll(); },
+                delegate(Window ownerDlg, FolderItem f) { DeleteFolderWithConfirm(ownerDlg, f); });
+            dlg.ShowDialog();
+        }
+
+        private void DeleteFolderWithConfirm(Window dialogOwner, FolderItem folder)
+        {
+            if (folder == null) return;
+            if (folder.Id == "all" || folder.Id == "hidden" || folder.Id == "trash") return;
+
+            string displayName = Loc.FolderDisplayName(folder.Id, folder.Name);
+            int noteCount = _store.Notes.Count(n => !n.IsTrashed && !n.IsHidden && n.FolderId == folder.Id);
+            string msg = noteCount > 0
+                ? string.Format(
+                    Loc.T("Группа «{0}» будет удалена. Все её заметки ({1}) останутся целы в разделе «Все».",
+                          "Group \"{0}\" will be deleted. All {1} note(s) will remain safe under \"All\"."),
+                    displayName, noteCount)
+                : string.Format(Loc.T("Удалить группу «{0}»?", "Delete group \"{0}\"?"), displayName);
+
+            if (!ConfirmDialog.Ask(dialogOwner ?? this, Loc.T("Удалить группу?", "Delete group?"), msg, Loc.T("Удалить", "Delete"), true))
+                return;
+
+            foreach (NoteItem n in _store.Notes)
+            {
+                if (n.FolderId == folder.Id) n.FolderId = "";
+            }
+            _store.Folders.Remove(folder);
+            if (_selectedFolderId == folder.Id) _selectedFolderId = "all";
+            SaveStoreAndMaybeSync();
+            RefreshAll();
+            ShowToast(Loc.T("Группа удалена: ", "Group deleted: ") + displayName);
         }
 
         private void RefreshFolderStrip()
         {
+            double prevOffset = _folderScroll != null ? _folderScroll.HorizontalOffset : 0;
             _folderStrip.Children.Clear();
             UpdateFolderHeading();
             _folderStrip.Children.Add(MakeFolderPill("all", Loc.T("Все", "All"), null));
@@ -1369,10 +1550,11 @@ namespace LumiNote
                 _folderStrip.Children.Add(MakeFolderPill(f.Id, Loc.FolderDisplayName(f.Id, f.Name), f));
             _folderStrip.Children.Add(MakeFolderPill("hidden", (_vaultUnlocked ? "🔓 " : "🔒 ") + Loc.T("Скрытые", "Hidden"), null));
             _folderStrip.Children.Add(MakeFolderPill("trash", Loc.T("Корзина", "Trash"), null));
-            Button add = UiTheme.MakePillButton("+", UiTheme.B(UiTheme.SurfaceInput), UiTheme.B(UiTheme.TextSecondary), UiTheme.B(UiTheme.BorderSubtle), new Thickness(9, 4, 9, 4), 12.5);
-            add.ToolTip = Loc.T("Новая папка", "New folder");
-            add.Click += delegate { CreateNewFolderDialog(); };
-            _folderStrip.Children.Add(add);
+            if (_folderScroll != null)
+            {
+                _folderScroll.ScrollToHorizontalOffset(prevOffset);
+                Dispatcher.BeginInvoke((Action)delegate { UpdateFolderStripFades(); }, DispatcherPriority.Loaded);
+            }
         }
 
         private void UpdateFolderHeading()
@@ -1407,15 +1589,36 @@ namespace LumiNote
             b.MouseLeave += delegate { if (!active) b.BorderBrush = UiTheme.B(UiTheme.BorderSubtle); };
             UiTheme.AttachSpringPress(b, 0.94);
             b.MouseLeftButtonDown += delegate { SelectFolder(id); };
-            if (customFolder != null && !customFolder.IsSystem)
+
+            ContextMenu cm = new ContextMenu();
+            if (customFolder != null)
             {
-                ContextMenu cm = new ContextMenu();
-                MenuItem edit = new MenuItem { Header = Loc.T("Редактировать папку", "Edit folder") };
-                edit.Click += delegate { FolderDialog fd = new FolderDialog(this, customFolder); if (fd.ShowDialog() == true) { customFolder.Name = fd.FolderName; customFolder.Icon = fd.SelectedIcon; SaveStoreAndMaybeSync(); RefreshAll(); } };
-                MenuItem del = new MenuItem { Header = Loc.T("Удалить папку", "Delete folder") };
-                del.Click += delegate { foreach (NoteItem n in _store.Notes) if (n.FolderId == customFolder.Id) n.FolderId = "personal"; _store.Folders.Remove(customFolder); if (_selectedFolderId == customFolder.Id) _selectedFolderId = "all"; SaveStoreAndMaybeSync(); RefreshAll(); };
-                cm.Items.Add(edit); cm.Items.Add(del); b.ContextMenu = cm;
+                b.ToolTip = label + " · " + Loc.T("ПКМ — изменить или удалить", "Right-click to edit or delete");
+                MenuItem edit = new MenuItem { Header = Loc.T("✎  Изменить группу…", "✎  Edit group…") };
+                edit.Click += delegate
+                {
+                    FolderDialog fd = new FolderDialog(this, customFolder);
+                    if (fd.ShowDialog() == true)
+                    {
+                        customFolder.Name = fd.FolderName;
+                        customFolder.Icon = fd.SelectedIcon;
+                        SaveStoreAndMaybeSync();
+                        RefreshAll();
+                    }
+                };
+                MenuItem del = new MenuItem { Header = Loc.T("🗑  Удалить группу", "🗑  Delete group") };
+                del.Click += delegate { DeleteFolderWithConfirm(this, customFolder); };
+                cm.Items.Add(edit);
+                cm.Items.Add(del);
+                cm.Items.Add(new Separator());
             }
+            MenuItem addNew = new MenuItem { Header = Loc.T("+  Добавить группу…", "+  Add group…") };
+            addNew.Click += delegate { CreateNewFolderDialog(); };
+            MenuItem manageAll = new MenuItem { Header = Loc.T("⚙  Управление группами…", "⚙  Manage groups…") };
+            manageAll.Click += delegate { OpenManageGroupsDialog(); };
+            cm.Items.Add(addNew);
+            cm.Items.Add(manageAll);
+            b.ContextMenu = cm;
             return b;
         }
 
@@ -1696,7 +1899,10 @@ namespace LumiNote
 
             if (!target.IsTrashed && !target.IsHidden)
             {
-                MenuItem moveSub = new MenuItem { Header = Loc.T("Переместить в папку", "Move to folder") };
+                MenuItem moveSub = new MenuItem { Header = Loc.T("Переместить в группу", "Move to group") };
+                MenuItem noGrp = new MenuItem { Header = "○  " + Loc.T("Без группы", "No group") };
+                noGrp.Click += delegate { target.FolderId = ""; target.UpdatedUtcTicks = DateTime.UtcNow.Ticks; SaveStoreAndMaybeSync(); RefreshNotesView(); ShowToast(Loc.T("Убрано из группы", "Removed from group")); };
+                moveSub.Items.Add(noGrp);
                 foreach (FolderItem f in _store.Folders)
                 {
                     FolderItem capF = f;
@@ -1783,7 +1989,7 @@ namespace LumiNote
             }
 
             FolderItem f = _store.Folders.FirstOrDefault(x => x.Id == n.FolderId);
-            _btnFolderMove.Content = (f != null ? Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("Личное", "Personal")) + " ▾";
+            _btnFolderMove.Content = (f != null ? Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("Без группы", "No group")) + " ▾";
             _btnPinNote.Foreground = UiTheme.B(n.IsPinned ? UiTheme.AccentText : UiTheme.TextSecondary);
 
             _editorTitleBox.Text = _activePayload.Title ?? "";
@@ -2140,7 +2346,8 @@ namespace LumiNote
             {
                 FlushActiveNoteIfDirty();
                 NoteTemplate t = td.SelectedTemplate;
-                NoteItem ni = new NoteItem { FolderId = t.FolderId, ThemeId = t.ThemeId == "emerald" ? "mint" : t.ThemeId == "sapphire" ? "sky" : t.ThemeId == "rose" ? "rose" : t.ThemeId == "sage" ? "mint" : t.ThemeId, Title = Loc.T(t.NameRu, t.NameEn), BodyText = Loc.T(t.BodyRu, t.BodyEn) };
+                string tplFolder = _store.Folders.Any(x => x.Id == t.FolderId) ? t.FolderId : "";
+                NoteItem ni = new NoteItem { FolderId = tplFolder, ThemeId = t.ThemeId == "emerald" ? "mint" : t.ThemeId == "sapphire" ? "sky" : t.ThemeId == "rose" ? "rose" : t.ThemeId == "sage" ? "mint" : t.ThemeId, Title = Loc.T(t.NameRu, t.NameEn), BodyText = Loc.T(t.BodyRu, t.BodyEn) };
                 string[] checks = Loc.IsEnglish ? t.CheckEn : t.CheckRu;
                 if (checks != null) foreach (string c in checks) ni.Checklist.Add(new ChecklistItem { Text = c });
                 if (t.AddMindMap)
@@ -2244,7 +2451,7 @@ namespace LumiNote
         {
             FlushActiveNoteIfDirty();
             if (_selectedFolderId == "hidden" && !_vaultUnlocked) { PromptUnlockOrSetupVault(); return; }
-            string target = (_selectedFolderId == "all" || _selectedFolderId == "hidden" || _selectedFolderId == "trash") ? "personal" : _selectedFolderId;
+            string target = (_selectedFolderId == "all" || _selectedFolderId == "hidden" || _selectedFolderId == "trash") ? "" : _selectedFolderId;
             NoteItem n = new NoteItem { FolderId = target, ThemeId = "default", Title = "", BodyText = "" };
             if (_selectedFolderId == "hidden" && _vaultUnlocked && _vaultKey != null) _storage.SaveNoteEncrypted(n, new NotePayload(), _vaultKey);
             _store.Notes.Insert(0, n); _selectedNoteId = n.Id;
@@ -2264,6 +2471,9 @@ namespace LumiNote
         {
             NoteItem n = GetActiveNote(); if (n == null) return;
             ContextMenu cm = new ContextMenu();
+            MenuItem noneMi = new MenuItem { Header = "○  " + Loc.T("Без группы", "No group") };
+            noneMi.Click += delegate { n.FolderId = ""; n.UpdatedUtcTicks = DateTime.UtcNow.Ticks; SaveStoreAndMaybeSync(); RefreshNotesView(); ShowToast(Loc.T("Убрано из группы", "Removed from group")); };
+            cm.Items.Add(noneMi);
             foreach (FolderItem f in _store.Folders)
             {
                 FolderItem cap = f;
@@ -2271,6 +2481,10 @@ namespace LumiNote
                 mi.Click += delegate { n.FolderId = cap.Id; n.UpdatedUtcTicks = DateTime.UtcNow.Ticks; SaveStoreAndMaybeSync(); RefreshNotesView(); ShowToast(Loc.T("Перенесено: ", "Moved: ") + Loc.FolderDisplayName(cap.Id, cap.Name)); };
                 cm.Items.Add(mi);
             }
+            cm.Items.Add(new Separator());
+            MenuItem addMi = new MenuItem { Header = Loc.T("+  Новая группа…", "+  New group…") };
+            addMi.Click += delegate { CreateNewFolderDialog(); };
+            cm.Items.Add(addMi);
             cm.PlacementTarget = _btnFolderMove; cm.IsOpen = true;
         }
 
@@ -2447,7 +2661,7 @@ namespace LumiNote
             FlushActiveNoteIfDirty();
             NoteItem active = GetActiveNote();
             FolderItem f = active != null ? _store.Folders.FirstOrDefault(x => x.Id == active.FolderId) : null;
-            new TransferBackupDialog(this, _storage, _store, _settings, active, _activePayload, f != null ? Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("Личное", "Personal"), delegate(string msg) { ShowToast(msg); }, delegate { RefreshAll(); }).ShowDialog();
+            new TransferBackupDialog(this, _storage, _store, _settings, active, _activePayload, f != null ? Loc.FolderDisplayName(f.Id, f.Name) : Loc.T("Без группы", "No group"), delegate(string msg) { ShowToast(msg); }, delegate { RefreshAll(); }).ShowDialog();
         }
 
         private void OpenSettingsDialog()
@@ -2627,6 +2841,7 @@ namespace LumiNote
 
         private void CleanupTimersAndHandles()
         {
+            StopFolderScrollAnimation();
             if (_autosaveTimer != null) { try { _autosaveTimer.Stop(); } catch { } }
             if (_reminderTimer != null) { try { _reminderTimer.Stop(); } catch { } }
             if (_toastTimer != null) { try { _toastTimer.Stop(); } catch { } }

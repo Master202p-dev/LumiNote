@@ -1092,7 +1092,7 @@ namespace LumiNote
         public string SelectedColor { get; private set; }
 
         public FolderDialog(Window owner, FolderItem existing)
-            : base(owner, existing == null ? Loc.T("Новая папка", "New Folder") : Loc.T("Редактировать папку", "Edit Folder"), 460, 396)
+            : base(owner, existing == null ? Loc.T("Новая группа", "New Group") : Loc.T("Редактировать группу", "Edit Group"), 460, 396)
         {
             SelectedIcon = existing != null ? existing.Icon : "📁";
             SelectedColor = existing != null ? existing.ColorHex : "#FF9F0A";
@@ -1102,8 +1102,8 @@ namespace LumiNote
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             StackPanel sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = Loc.T("Название папки", "Folder name"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12, Margin = new Thickness(0, 0, 0, 5) });
-            TextBox nameBox = UiTheme.MakeGlassTextBox(existing != null ? existing.Name : "", 14, false); sp.Children.Add(nameBox);
+            sp.Children.Add(new TextBlock { Text = Loc.T("Название группы", "Group name"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12, Margin = new Thickness(0, 0, 0, 5) });
+            TextBox nameBox = UiTheme.MakeGlassTextBox(existing != null ? Loc.FolderDisplayName(existing.Id, existing.Name) : "", 14, false); sp.Children.Add(nameBox);
 
             sp.Children.Add(new TextBlock { Text = Loc.T("Иконка", "Icon"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12, Margin = new Thickness(0, 14, 0, 6) });
             string[] icons = new string[] { "📁", "✨", "💼", "🛒", "💡", "🏠", "🎯", "📚", "🎵", "✈️", "💎", "❤️" };
@@ -1152,6 +1152,154 @@ namespace LumiNote
             Grid.SetRow(btns, 1); g.Children.Add(btns);
             ContentHost.Children.Add(g);
             Loaded += delegate { nameBox.Focus(); nameBox.SelectAll(); };
+        }
+    }
+
+    public class ManageGroupsDialog : GlassDialogBase
+    {
+        private readonly AppDataStore _store;
+        private readonly Action _onChanged;
+        private readonly Action<Window, FolderItem> _onDeleteFolder;
+        private readonly StackPanel _listHost;
+
+        public ManageGroupsDialog(Window owner, AppDataStore store, Action onChanged, Action<Window, FolderItem> onDeleteFolder)
+            : base(owner, Loc.T("Управление группами", "Manage Groups"), 500, 520)
+        {
+            _store = store;
+            _onChanged = onChanged;
+            _onDeleteFolder = onDeleteFolder;
+
+            Grid g = new Grid();
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            DockPanel top = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            Button addBtn = UiTheme.MakeAmberButton(Loc.T("+ Добавить группу", "+ Add group"), 12.6);
+            addBtn.Click += delegate
+            {
+                FolderDialog fd = new FolderDialog(this, null);
+                if (fd.ShowDialog() == true)
+                {
+                    _store.Folders.Add(new FolderItem { Name = fd.FolderName, Icon = fd.SelectedIcon, ColorHex = "#FF9F0A", IsSystem = false });
+                    if (_onChanged != null) _onChanged();
+                    RenderList();
+                }
+            };
+            DockPanel.SetDock(addBtn, Dock.Right);
+            top.Children.Add(addBtn);
+            top.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Можно добавлять, переименовывать и удалять любые группы", "Add, rename, or delete any custom group"),
+                Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.4,
+                TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0)
+            });
+            Grid.SetRow(top, 0); g.Children.Add(top);
+
+            ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            _listHost = new StackPanel();
+            sv.Content = _listHost;
+            Grid.SetRow(sv, 1); g.Children.Add(sv);
+
+            DockPanel foot = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
+            Button doneBtn = UiTheme.MakeGlassButton(Loc.T("Готово", "Done"), 12.8);
+            doneBtn.Click += delegate { Close(); };
+            DockPanel.SetDock(doneBtn, Dock.Right);
+            foot.Children.Add(doneBtn);
+            foot.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Разделы «Все», «Скрытые» и «Корзина» защищены от удаления.", "Built-in sections All, Hidden, and Trash cannot be deleted."),
+                Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 11.6,
+                TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0)
+            });
+            Grid.SetRow(foot, 2); g.Children.Add(foot);
+
+            ContentHost.Children.Add(g);
+            RenderList();
+        }
+
+        private void RenderList()
+        {
+            _listHost.Children.Clear();
+            if (_store.Folders == null || _store.Folders.Count == 0)
+            {
+                _listHost.Children.Add(new Border
+                {
+                    Background = UiTheme.B(UiTheme.Surface), BorderBrush = UiTheme.B(UiTheme.BorderSubtle),
+                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(18, 24, 18, 24), Margin = new Thickness(0, 4, 0, 4),
+                    Child = new TextBlock
+                    {
+                        Text = Loc.T("Групп пока нет — нажмите «+ Добавить группу», чтобы создать первую.", "No groups yet — click \"+ Add group\" to create one."),
+                        Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 13,
+                        TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center
+                    }
+                });
+                return;
+            }
+
+            foreach (FolderItem folder in _store.Folders)
+            {
+                FolderItem cap = folder;
+                int count = 0;
+                foreach (NoteItem n in _store.Notes)
+                    if (!n.IsTrashed && !n.IsHidden && n.FolderId == cap.Id) count++;
+
+                Border card = new Border
+                {
+                    Background = UiTheme.B(UiTheme.Surface), BorderBrush = UiTheme.B(UiTheme.BorderSubtle),
+                    BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+                    Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(0, 0, 0, 7)
+                };
+                DockPanel row = new DockPanel();
+                StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+                TextBlock cntLbl = new TextBlock
+                {
+                    Text = count.ToString(), Foreground = UiTheme.B(UiTheme.TextMuted),
+                    FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0)
+                };
+                System.Windows.Documents.Typography.SetNumeralAlignment(cntLbl, FontNumeralAlignment.Tabular);
+                right.Children.Add(cntLbl);
+
+                Button editBtn = UiTheme.MakeFlatIconButton("✎", Loc.T("Изменить", "Edit"), 30, 13.5);
+                editBtn.Margin = new Thickness(0, 0, 2, 0);
+                editBtn.Click += delegate
+                {
+                    FolderDialog fd = new FolderDialog(this, cap);
+                    if (fd.ShowDialog() == true)
+                    {
+                        cap.Name = fd.FolderName;
+                        cap.Icon = fd.SelectedIcon;
+                        if (_onChanged != null) _onChanged();
+                        RenderList();
+                    }
+                };
+                Button delBtn = UiTheme.MakeFlatIconButton("🗑", Loc.T("Удалить группу", "Delete group"), 30, 13.5);
+                delBtn.Foreground = UiTheme.B(UiTheme.StatusRed);
+                delBtn.Click += delegate
+                {
+                    if (_onDeleteFolder != null)
+                    {
+                        _onDeleteFolder(this, cap);
+                        RenderList();
+                    }
+                };
+                right.Children.Add(editBtn);
+                right.Children.Add(delBtn);
+                DockPanel.SetDock(right, Dock.Right);
+                row.Children.Add(right);
+
+                StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                left.Children.Add(new TextBlock { Text = string.IsNullOrEmpty(cap.Icon) ? "📁" : cap.Icon, FontSize = 15.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 9, 0) });
+                left.Children.Add(new TextBlock { Text = Loc.FolderDisplayName(cap.Id, cap.Name), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.8, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(left);
+
+                card.Child = row;
+                _listHost.Children.Add(card);
+            }
         }
     }
 
@@ -1346,7 +1494,7 @@ namespace LumiNote
                         if (ofd.ShowDialog(this) == true)
                         {
                             int count = 0;
-                            foreach (string f in ofd.FileNames) { store.Notes.Insert(0, storage.ImportTextFile(f, "personal")); count++; }
+                            foreach (string f in ofd.FileNames) { store.Notes.Insert(0, storage.ImportTextFile(f, "")); count++; }
                             storage.SaveStore(store); if (onDataImported != null) onDataImported();
                             onToast(string.Format(Loc.T("Импортировано заметок: {0}", "Imported notes: {0}"), count));
                         }

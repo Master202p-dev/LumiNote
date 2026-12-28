@@ -143,18 +143,26 @@ namespace LumiNote
             if (store.Tasks == null) store.Tasks = new List<TaskItem>();
             if (store.Vault == null) store.Vault = new VaultConfig();
 
-            bool hasPersonal = false, hasWork = false, hasShopping = false, hasIdeas = false;
+            // Seed starter groups ONCE for brand-new stores; never respawn groups the user deleted!
+            if (!store.DefaultFoldersSeeded)
+            {
+                if (store.Folders.Count == 0)
+                {
+                    store.Folders.Add(new FolderItem { Id = "personal", Name = "Личное", ColorHex = "#FF9F0A", Icon = "✨", IsSystem = false });
+                    store.Folders.Add(new FolderItem { Id = "work", Name = "Работа", ColorHex = "#0A84FF", Icon = "💼", IsSystem = false });
+                    store.Folders.Add(new FolderItem { Id = "shopping", Name = "Покупки", ColorHex = "#30D158", Icon = "🛒", IsSystem = false });
+                    store.Folders.Add(new FolderItem { Id = "ideas", Name = "Идеи", ColorHex = "#BF5AF2", Icon = "💡", IsSystem = false });
+                }
+                store.DefaultFoldersSeeded = true;
+            }
+
+            // All user groups are editable & deletable (only All / Hidden / Trash virtual sections are protected)
+            HashSet<string> validFolderIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (FolderItem f in store.Folders)
             {
-                if (f.Id == "personal") hasPersonal = true;
-                if (f.Id == "work") hasWork = true;
-                if (f.Id == "shopping") hasShopping = true;
-                if (f.Id == "ideas") hasIdeas = true;
+                f.IsSystem = false;
+                if (!string.IsNullOrEmpty(f.Id)) validFolderIds.Add(f.Id);
             }
-            if (!hasPersonal) store.Folders.Insert(0, new FolderItem { Id = "personal", Name = "Личное", ColorHex = "#FF9F0A", Icon = "✨", IsSystem = true });
-            if (!hasWork) store.Folders.Add(new FolderItem { Id = "work", Name = "Работа", ColorHex = "#0A84FF", Icon = "💼", IsSystem = false });
-            if (!hasShopping) store.Folders.Add(new FolderItem { Id = "shopping", Name = "Покупки", ColorHex = "#30D158", Icon = "🛒", IsSystem = false });
-            if (!hasIdeas) store.Folders.Add(new FolderItem { Id = "ideas", Name = "Идеи", ColorHex = "#BF5AF2", Icon = "💡", IsSystem = false });
 
             foreach (NoteItem n in store.Notes)
             {
@@ -175,7 +183,7 @@ namespace LumiNote
                 }
                 if (n.Tags == null) n.Tags = new List<string>();
                 if (string.IsNullOrEmpty(n.ThemeId)) n.ThemeId = "graphite";
-                if (string.IsNullOrEmpty(n.FolderId)) n.FolderId = "personal";
+                if (string.IsNullOrEmpty(n.FolderId) || !validFolderIds.Contains(n.FolderId)) n.FolderId = "";
                 if (string.IsNullOrEmpty(n.ReminderRepeat)) n.ReminderRepeat = "none";
             }
         }
@@ -1022,7 +1030,7 @@ namespace LumiNote
             string title = Path.GetFileNameWithoutExtension(filePath);
             NoteItem note = new NoteItem
             {
-                FolderId = string.IsNullOrEmpty(folderId) || folderId == "all" || folderId == "hidden" || folderId == "trash" ? "personal" : folderId,
+                FolderId = string.IsNullOrEmpty(folderId) || folderId == "all" || folderId == "hidden" || folderId == "trash" ? "" : folderId,
                 ThemeId = "default",
                 Title = title,
                 BodyText = content

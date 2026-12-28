@@ -147,7 +147,7 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
 $parents = New-Object System.Collections.ArrayList
 $null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
-    message = "Release v${Version}: LumiNote (atomic updater engine, single-instance wakeup & clean exit, RU+EN)"
+    message = "Release v${Version}: LumiNote (mouse-wheel group strip scrolling & full group management, RU+EN)"
     tree = $treeResp.sha
     parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
@@ -184,8 +184,8 @@ $bilingualNotes = @'
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
 - ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~510 КБ), `LumiNoteSetup.exe` (~798 КБ), без прав администратора (UAC)
-- ✨ **Новое в v__VER__:** полностью переработанная система обновлений в Настройках (6 состояний, загрузка `manifest.json` без кэша, проверка единого тега `vX.Y`, проверка свободного места `2.5×`, живая отмена `Abort()` с очисткой `.part`), а в `LumiNoteSetup.exe` — ожидание `--pid`, полная подготовка в `.staging-vX.Y`, атомарная подмена `SwapWithRollback` с автооткатом при сбое и проверка `FileVersionInfo` итогового `.exe`
-- 🛠 **Исправлено:** устранён баг с оставшимся в Диспетчере задач процессом (закрытие окна по умолчанию полностью завершает приложение, режим трея теперь опционален в Настройках), а повторный запуск `LumiNote.exe` теперь мгновенно пробуждает и выводит существующее окно на передний план вместо тихого выхода
+- ✨ **Новое в v__VER__:** плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и закреплённой кнопкой `+` справа, диалог **«Управление группами»** (через меню заголовка `▾` и ПКМ на полосе) и режим «Без группы» для заметок
+- 🛠 **Исправлено:** теперь можно добавлять, переименовывать и удалять любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не воскрешаются при сохранении), а защищёнными от удаления остаются только «Все», «Скрытые» и «Корзина»; заметки удалённой группы безопасно сохраняются в «Все»
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
 
@@ -198,8 +198,8 @@ $bilingualNotes = @'
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
 - ⚡ **Featherweight native WPF:** `LumiNote.exe` (~510 KB), `LumiNoteSetup.exe` (~798 KB), zero UAC required
-- ✨ **New in v__VER__:** completely rebuilt in-app updater in Settings (6 states, no-cache TLS 1.2 manifest check, single `vX.Y` tag validation, `2.5×` free disk check, live `Cancel` with `Abort()` & `.part` cleanup), plus atomic `.staging-vX.Y` + `SwapWithRollback`, `--pid` exit wait, and final `FileVersionInfo` verification in `LumiNoteSetup.exe`
-- 🛠 **Fixed:** eliminated the lingering Task Manager process bug (closing the window exits cleanly by default; minimize-to-tray is now opt-in in Settings), and launching `LumiNote.exe` a second time now reliably wakes and focuses the existing window instead of silently exiting
+- ✨ **New in v__VER__:** smooth horizontal mouse-wheel scrolling on the group pill bar with soft edge fade indicators and a pinned `+` button on the right, a dedicated **Manage Groups** dialog (from the heading dropdown `▾` and right-click menu), and a clean "No group" state for unassigned notes
+- 🛠 **Fixed:** every user group (including starter Personal, Work, Shopping, and Ideas) can now be renamed and deleted without respawning on save — only All, Hidden, and Trash are protected, and notes from deleted groups stay safely under All
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer
 '@.Replace('__VER__', $Version).Replace('__REPO__', $RepoName).Replace('__OWNER__', $owner)

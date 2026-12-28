@@ -283,7 +283,7 @@ namespace LumiNote
         public NoteItem()
         {
             Id = Guid.NewGuid().ToString("N");
-            FolderId = "personal";
+            FolderId = "";
             ThemeId = "graphite";
             CreatedUtcTicks = DateTime.UtcNow.Ticks;
             UpdatedUtcTicks = DateTime.UtcNow.Ticks;
@@ -361,6 +361,7 @@ namespace LumiNote
     public class AppDataStore
     {
         public int SchemaVersion { get; set; }
+        public bool DefaultFoldersSeeded { get; set; }
         public List<FolderItem> Folders { get; set; }
         public List<NoteItem> Notes { get; set; }
         public List<TaskItem> Tasks { get; set; }
@@ -368,7 +369,8 @@ namespace LumiNote
 
         public AppDataStore()
         {
-            SchemaVersion = 1;
+            SchemaVersion = 2;
+            DefaultFoldersSeeded = false;
             Folders = new List<FolderItem>();
             Notes = new List<NoteItem>();
             Tasks = new List<TaskItem>();

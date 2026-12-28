@@ -1,8 +1,38 @@
 [
   {
-    "version": "2.3",
+    "version": "2.4",
     "date": "2026-12-28",
     "latest": true,
+    "title": "Прокрутка полосы групп колёсиком мыши и полное управление группами",
+    "title_en": "Mouse-Wheel Group Bar Scrolling & Full Group Management",
+    "tag": "release",
+    "categories": ["design", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.4",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe",
+    "story": "Сделал горизонтальную полосу групп по-настоящему удобной: теперь она плавно двигается колёсиком мыши, кнопка «+» всегда закреплена справа, а добавлять, переименовывать и удалять можно любые группы — кроме системных «Все», «Скрытые» и «Корзина».",
+    "story_en": "Made the horizontal group strip effortless to navigate: scroll smoothly left and right with the mouse wheel, keep the '+' button permanently pinned on the right, and freely add, rename, or delete any group except All, Hidden, and Trash.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Плавная горизонтальная прокрутка полосы групп колёсиком мыши (с учётом Reduced Motion и 0% CPU в покое), мягкие градиентные края при переполнении и всегда видимая закреплённая кнопка «+» справа от полосы.",
+        "text_en": "Smooth horizontal mouse-wheel scrolling on the group pill strip (respecting Reduced Motion with 0% idle CPU), subtle edge fade masks when overflowing, and a permanently pinned '+' button on the right."
+      },
+      {
+        "type": "new",
+        "text": "Новое окно «Управление группами» (из выпадающего заголовка ▾ и по правому клику на полосе) со списком всех групп, счётчиками заметок и быстрыми кнопками создания, редактирования и удаления.",
+        "text_en": "New Manage Groups dialog (accessible from the heading dropdown ▾ and right-click strip menu) listing every custom group with tabular note counts and one-click add, edit, and delete."
+      },
+      {
+        "type": "fix",
+        "text": "Исправлен баг, из-за которого удалённые стартовые группы («Личное», «Работа», «Покупки», «Идеи») возвращались после сохранения: теперь удаляются и редактируются любые группы, защищены только «Все», «Скрытые» и «Корзина», а заметки из удалённой группы бережно остаются в разделе «Все».",
+        "text_en": "Fixed starter groups (Personal, Work, Shopping, Ideas) respawning after deletion on save: every custom group is now editable and deletable (only All, Hidden, and Trash are protected), and notes from deleted groups stay safely under All."
+      }
+    ]
+  },
+  {
+    "version": "2.3",
+    "date": "2026-12-28",
+    "latest": false,
     "title": "Надёжный атомарный апдейтер, пробуждение окна и чистый выход",
     "title_en": "Atomic Rollback Updater, Window Wakeup & Clean Exit",
     "tag": "release",

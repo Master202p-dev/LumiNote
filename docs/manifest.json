@@ -1,28 +1,28 @@
 {
     "app":  "LumiNote",
-    "version":  "2.3",
+    "version":  "2.4",
     "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNoteSetup.exe",
-    "installerSize":  858112,
-    "installerSha256":  "1ed962043cb083039ae0800138adc834a98c32fd1b3b26c9efc6853c065d770f",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe",
+    "installerSize":  868864,
+    "installerSha256":  "11908ce2bb8cd44a3b7fd9f011594f8a06b144504e523b049a40d9a2aad4ed33",
     "notes":  [
-                  "Полностью переработанная кнопка обновлений в Настройках: 6 честных состояний, загрузка manifest.json без кэша (TLS 1.2), проверка тегов vX.Y и SHA-256 до скачивания, проверка свободного места, кнопка «Отмена» с мгновенным Abort() и очисткой .part",
-                  "Атомарный установщик-апдейтер без смешивания версий: ожидание завершения старого процесса (--pid), полная подготовка в .staging-vX.Y, атомарная подмена SwapWithRollback с полным откатом при сбое и проверка FileVersionInfo итогового .exe",
-                  "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь полностью завершает процесс по умолчанию (сворачивание в трей — опционально в Настройках), а повторный запуск всегда пробуждает и выводит существующее окно на передний план"
+                  "Плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и всегда доступной закреплённой кнопкой «+» справа",
+                  "Полное управление группами: теперь можно добавлять, переименовывать и удалять абсолютно любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не возвращаются после сохранения), защищены только «Все», «Скрытые» и «Корзина»",
+                  "Новое окно «Управление группами» в меню заголовка и по ПКМ на полосе групп + безопасное сохранение заметок удалённой группы в разделе «Все» (Без группы)"
               ],
     "notes_en":  [
-                     "Rebuilt in-app Updates button in Settings: 6 clean states, no-cache TLS 1.2 manifest fetch, strict vX.Y tag \u0026 SHA-256 validation before download, free disk space check, and live Cancel button with instant Abort() and .part cleanup",
-                     "Atomic staging \u0026 rollback updater (zero version mixing): waits for exiting --pid, verifies 100% of files inside .staging-vX.Y, swaps atomically via SwapWithRollback with full rollback on error, and verifies final FileVersionInfo",
-                     "Fixed lingering Task Manager process bug: closing the window exits cleanly by default (tray mode is opt-in in Settings), and launching LumiNote again always wakes and brings an existing/minimized window straight to the front"
+                     "Smooth horizontal mouse-wheel scrolling on the group pill strip with soft edge fade indicators and a permanently pinned \u0027+\u0027 button on the right",
+                     "Full group management: add, rename, and delete any user group (including starter Personal, Work, Shopping, and Ideas groups without respawning on save); only All, Hidden, and Trash remain protected",
+                     "New Manage Groups dialog reachable from the folder heading menu and strip right-click menu, keeping notes from deleted groups safely under All (No group)"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "5dafd6b98bc61840cce7d26203f4cdf5e6631e9fa139acee5f051aacb5454d0c",
-                      "size":  548864,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.3/LumiNote.exe",
+                      "sha256":  "9a0d9e4f6beb42ef8f5c5978cdd3a2ce730c4f00def6f257e391231dcf440699",
+                      "size":  560128,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNote.exe",
                       "required":  true
                   }
               ],

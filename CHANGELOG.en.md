@@ -2,6 +2,13 @@
 
 # LumiNote Changelog
 
+## [2.4] — 2026-12-28
+
+### Mouse-Wheel Group Bar Scrolling & Full Group Management
+- **New:** smooth horizontal mouse-wheel scrolling on the group pill bar (`PreviewMouseWheel` with frame-rate-independent ease-out, 0% idle CPU, and Reduced Motion support), soft edge fade indicators when overflowing, and a permanently pinned **`+`** button on the right.
+- **New:** **Manage Groups** dialog (`ManageGroupsDialog`, reachable via the heading dropdown `▾` and right-click menu) plus right-click edit/delete on every custom group pill.
+- **Fixed:** resolved starter groups respawning on save in `StorageService.EnsureDefaults` (`DefaultFoldersSeeded`): every group (including Personal, Work, Shopping, and Ideas) can now be edited and deleted — only All, Hidden, and Trash remain protected, and notes from deleted groups stay safely under All ("No group").
+
 ## [2.3] — 2026-12-28
 
 ### Atomic Rollback Updater, Window Wakeup & Clean Exit

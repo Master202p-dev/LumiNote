@@ -112,14 +112,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Полностью переработанная кнопка обновлений в Настройках: 6 честных состояний, загрузка manifest.json без кэша (TLS 1.2), проверка тегов vX.Y и SHA-256 до скачивания, проверка свободного места, кнопка «Отмена» с мгновенным Abort() и очисткой .part",
-        "Атомарный установщик-апдейтер без смешивания версий: ожидание завершения старого процесса (--pid), полная подготовка в .staging-vX.Y, атомарная подмена SwapWithRollback с полным откатом при сбое и проверка FileVersionInfo итогового .exe",
-        "Исправлен баг с фоновым процессом в Диспетчере задач: закрытие окна теперь полностью завершает процесс по умолчанию (сворачивание в трей — опционально в Настройках), а повторный запуск всегда пробуждает и выводит существующее окно на передний план"
+        "Плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и всегда доступной закреплённой кнопкой «+» справа",
+        "Полное управление группами: теперь можно добавлять, переименовывать и удалять абсолютно любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не возвращаются после сохранения), защищены только «Все», «Скрытые» и «Корзина»",
+        "Новое окно «Управление группами» в меню заголовка и по ПКМ на полосе групп + безопасное сохранение заметок удалённой группы в разделе «Все» (Без группы)"
     )
     notes_en = @(
-        "Rebuilt in-app Updates button in Settings: 6 clean states, no-cache TLS 1.2 manifest fetch, strict vX.Y tag & SHA-256 validation before download, free disk space check, and live Cancel button with instant Abort() and .part cleanup",
-        "Atomic staging & rollback updater (zero version mixing): waits for exiting --pid, verifies 100% of files inside .staging-vX.Y, swaps atomically via SwapWithRollback with full rollback on error, and verifies final FileVersionInfo",
-        "Fixed lingering Task Manager process bug: closing the window exits cleanly by default (tray mode is opt-in in Settings), and launching LumiNote again always wakes and brings an existing/minimized window straight to the front"
+        "Smooth horizontal mouse-wheel scrolling on the group pill strip with soft edge fade indicators and a permanently pinned '+' button on the right",
+        "Full group management: add, rename, and delete any user group (including starter Personal, Work, Shopping, and Ideas groups without respawning on save); only All, Hidden, and Trash remain protected",
+        "New Manage Groups dialog reachable from the folder heading menu and strip right-click menu, keeping notes from deleted groups safely under All (No group)"
     )
     files = @(
         [ordered]@{

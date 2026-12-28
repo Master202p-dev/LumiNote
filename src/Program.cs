@@ -517,7 +517,36 @@ namespace LumiNote
                 try { if (File.Exists(dlCancelPart)) File.Delete(dlCancelPart); } catch { }
             }
 
-            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup OK.");
+            // 10. Test deleting ALL starter groups (including personal) persists across EnsureDefaults without zombie respawn
+            AppDataStore grpStore = new AppDataStore();
+            StorageService.EnsureDefaults(grpStore);
+            if (grpStore.Folders.Count != 4 || !grpStore.DefaultFoldersSeeded)
+            {
+                Console.Error.WriteLine("FAIL: Starter groups were not seeded on new store.");
+                return 23;
+            }
+            grpStore.Notes.Add(new NoteItem { Title = "Stay Safe", FolderId = "personal" });
+            grpStore.Folders.Clear();
+            StorageService.EnsureDefaults(grpStore);
+            if (grpStore.Folders.Count != 0)
+            {
+                Console.Error.WriteLine("FAIL: Deleted starter groups respawned after EnsureDefaults!");
+                return 24;
+            }
+            if (grpStore.Notes[0].FolderId != "")
+            {
+                Console.Error.WriteLine("FAIL: Note in deleted group was not normalized to unassigned (empty FolderId).");
+                return 25;
+            }
+            grpStore.Folders.Add(new FolderItem { Name = "Учёба", Icon = "📚" });
+            StorageService.EnsureDefaults(grpStore);
+            if (grpStore.Folders.Count != 1 || grpStore.Folders[0].IsSystem)
+            {
+                Console.Error.WriteLine("FAIL: Custom group creation/editability check failed.");
+                return 26;
+            }
+
+            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup, group CRUD OK.");
             return 0;
         }
     }
