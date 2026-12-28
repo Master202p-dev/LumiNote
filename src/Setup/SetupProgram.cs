@@ -270,7 +270,7 @@ namespace LumiNoteSetup
                 {
                     UpdateManifestInfo m = LoadEmbeddedManifest();
                     string detectedOld;
-                    InstallOrUpdateAtomic(testInstallDir, m, false, 0, m.version, false, false, false, langArg, null, out detectedOld);
+                    InstallOrUpdateAtomic(testInstallDir, m, false, 0, m.version, false, false, false, langArg, false, null, out detectedOld);
                     Console.WriteLine("TEST_INSTALL_OK");
                     return 0;
                 }
@@ -288,7 +288,7 @@ namespace LumiNoteSetup
                     UpdateManifestInfo m = LoadEmbeddedManifest();
                     string tv = string.IsNullOrWhiteSpace(targetVerArg) ? m.version : targetVerArg;
                     string detectedOld;
-                    InstallOrUpdateAtomic(testUpdateE2eDir, m, true, waitPid, tv, false, false, false, langArg, null, out detectedOld);
+                    InstallOrUpdateAtomic(testUpdateE2eDir, m, true, waitPid, tv, false, false, false, langArg, false, null, out detectedOld);
                     Console.WriteLine("TEST_UPDATE_E2E_OK|from=" + detectedOld + "|to=" + m.version);
                     return 0;
                 }
@@ -380,7 +380,7 @@ namespace LumiNoteSetup
         public static void InstallOrUpdateAtomic(string installDir, UpdateManifestInfo manifest,
             bool isUpdate, int waitPid, string expectedTargetVer,
             bool desktopShortcut, bool startMenuShortcut, bool registerUninstall,
-            string lang, Action<int, string> progress, out string previousVersion)
+            string lang, bool telemetryOptIn, Action<int, string> progress, out string previousVersion)
         {
             bool isEn = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
             previousVersion = DetectInstalledExeVersion(installDir);
@@ -514,9 +514,10 @@ namespace LumiNoteSetup
                 }
             }
 
-            // 8. Preserve existing %APPDATA%\LumiNote\settings.json on update; write chosen lang on fresh install
+            // 8. Preserve existing %APPDATA%\LumiNote\settings.json on update; write chosen lang & opt-in on fresh install
             if (progress != null) progress(95, isEn ? "Finalizing shortcuts & preferences…" : "Сохранение настроек и ярлыков…");
-            WriteLanguageSetting(lang, isUpdate);
+            WriteLanguageSetting(lang, isUpdate, telemetryOptIn);
+            if (registerUninstall) AddInstallDirToUserPath(installDir);
 
             string iconPath = Path.Combine(installDir, "icon.ico");
             if (desktopShortcut)
@@ -538,7 +539,7 @@ namespace LumiNoteSetup
                 progress(100, isEn ? "Done!" : "Готово!");
         }
 
-        private static void WriteLanguageSetting(string lang, bool preserveExisting)
+        private static void WriteLanguageSetting(string lang, bool preserveExisting, bool telemetryOptIn)
         {
             try
             {
@@ -559,7 +560,34 @@ namespace LumiNoteSetup
                     dict = new Dictionary<string, object>();
                 }
                 dict["lang"] = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "ru";
+                dict["telemetryEnabled"] = telemetryOptIn;
+                dict["telemetryPromptShown"] = true;
                 File.WriteAllText(settingsPath, ser.Serialize(dict), new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
+        private static void AddInstallDirToUserPath(string installDir)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(installDir)) return;
+                string fullDir = Path.GetFullPath(installDir).TrimEnd('\\');
+                string tempDir = Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\');
+                if (fullDir.StartsWith(tempDir, StringComparison.OrdinalIgnoreCase)) return; // Skip %TEMP% during automated tests!
+
+                using (RegistryKey env = Registry.CurrentUser.OpenSubKey("Environment", true))
+                {
+                    if (env == null) return;
+                    string cur = (env.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) ?? "").ToString();
+                    string[] parts = cur.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int i = 0; i < parts.Length; i++)
+                    {
+                        if (string.Equals(parts[i].Trim().TrimEnd('\\'), fullDir, StringComparison.OrdinalIgnoreCase)) return;
+                    }
+                    string next = string.IsNullOrEmpty(cur) ? fullDir : (cur.TrimEnd(';') + ";" + fullDir);
+                    env.SetValue("Path", next, RegistryValueKind.ExpandString);
+                }
             }
             catch { }
         }
@@ -629,6 +657,7 @@ namespace LumiNoteSetup
             private bool _desktopShortcut = true;
             private bool _startMenuShortcut = true;
             private bool _launchAfter = true;
+            private bool _telemetryOptIn = false; // Strictly OFF by default!
             private readonly UpdateManifestInfo _manifest;
             private RevisionPlan _plan;
             private readonly Border _root;
@@ -1112,10 +1141,15 @@ namespace LumiNoteSetup
                     CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 8, 16, 8)
                 };
                 StackPanel opts = new StackPanel();
-                TextBlock optDesktopLbl, optStartLbl, optLaunchLbl;
+                TextBlock optDesktopLbl, optStartLbl, optLaunchLbl, optTeleLbl;
                 opts.Children.Add(MakeOptionToggle(_desktopShortcut, delegate(bool v) { _desktopShortcut = v; }, out optDesktopLbl));
                 opts.Children.Add(MakeOptionToggle(_startMenuShortcut, delegate(bool v) { _startMenuShortcut = v; }, out optStartLbl));
                 opts.Children.Add(MakeOptionToggle(_launchAfter, delegate(bool v) { _launchAfter = v; }, out optLaunchLbl));
+                if (!_isUpdate)
+                {
+                    opts.Children.Add(MakeOptionToggle(_telemetryOptIn, delegate(bool v) { _telemetryOptIn = v; }, out optTeleLbl));
+                }
+                else { optTeleLbl = new TextBlock(); }
                 optCard.Child = opts;
                 sp.Children.Add(optCard);
 
@@ -1165,6 +1199,7 @@ namespace LumiNoteSetup
                     optDesktopLbl.Text = T("Создать ярлык на Рабочем столе", "Create Desktop shortcut");
                     optStartLbl.Text = T("Добавить в меню «Пуск»", "Add Start Menu shortcut");
                     optLaunchLbl.Text = T("Запустить LumiNote после установки", "Launch LumiNote when finished");
+                    optTeleLbl.Text = T("Анонимная диагностика ошибок (Opt-In, без личных данных)", "Anonymous crash diagnostics (Opt-In, zero personal data)");
                     back.Content = T("← Назад", "← Back");
                     install.Content = _isUpdate ? T("Обновить LumiNote", "Update LumiNote") : T("Установить LumiNote", "Install LumiNote");
                 };
@@ -1219,7 +1254,7 @@ namespace LumiNoteSetup
                         string prevVer;
                         SetupProgram.InstallOrUpdateAtomic(
                             _installDir, _manifest, _isUpdate, _waitPid, _targetVer,
-                            _desktopShortcut, _startMenuShortcut, true, _lang,
+                            _desktopShortcut, _startMenuShortcut, true, _lang, _telemetryOptIn,
                             delegate(int pct, string msg)
                             {
                                 Dispatcher.BeginInvoke((Action)delegate

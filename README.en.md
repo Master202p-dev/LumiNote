@@ -64,8 +64,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test-updater.ps1
 ```
 
-## Privacy & License
+## Privacy, Anonymous Diagnostics & License
 
-All user data stays strictly local in `%APPDATA%\LumiNote\`. Zero telemetry, zero analytics, zero ads.
+Diagnostic reporting is **strictly OFF by default (Opt-In)**. You may voluntarily enable it during setup, on first launch, or inside Settings — and disable it at any time (immediately clearing the local queue and action log).
+- **What may be sent:** app version (`X.Y`), Windows or Android version, language, exception type & scrubbed stack trace, operation timings, anonymized context (active tab, theme, note/group/task counts), process RAM, and free disk space in GB.
+- **Never sent:** note titles or contents, file names or contents, URLs, full user paths, IP address, HWID, PC name, email, or vault passwords.
+- Full scrubber and client source is open in [src/TelemetryScrubber.cs](src/TelemetryScrubber.cs), [src/TelemetryClient.cs](src/TelemetryClient.cs), and [android/src/com/master202p/luminote/TelemetryClient.java](android/src/com/master202p/luminote/TelemetryClient.java).
 
 Licensed under **MIT** — © 2026 **Master202p**.

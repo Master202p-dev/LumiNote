@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -25,6 +26,7 @@ namespace LumiNote
             string screenshotOut = null;
             string updatedFrom = null;
             bool selfTest = false;
+            bool sendLogsCli = false;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -49,11 +51,25 @@ namespace LumiNote
                 {
                     selfTest = true;
                 }
+                else if (string.Equals(a, "--send-logs", StringComparison.OrdinalIgnoreCase) || string.Equals(a, "/sendlogs", StringComparison.OrdinalIgnoreCase))
+                {
+                    sendLogsCli = true;
+                }
             }
 
             if (selfTest)
             {
                 return RunSelfTest();
+            }
+
+            if (sendLogsCli)
+            {
+                StorageService stCli = new StorageService(false);
+                AppSettings sCli = stCli.LoadSettings();
+                TelemetryClient.Init("LumiNote", VersionInfo.Current, TelemetryClient.DefaultEndpointUrl, sCli.telemetryEnabled, sCli.telemetryInstallId, sCli.lang);
+                bool ok = TelemetryClient.SendActionLogNow("cli_send_logs");
+                Console.WriteLine(ok ? "SEND_LOGS_OK" : "SEND_LOGS_FAIL");
+                return ok ? 0 : 1;
             }
 
             bool demoMode = !string.IsNullOrEmpty(screenshotOut);
@@ -129,6 +145,20 @@ namespace LumiNote
                 }
                 Loc.SetLang(settings.lang);
 
+                // Avoid showing consent modal during headless screenshot captures
+                if (demoMode)
+                {
+                    settings.telemetryEnabled = false;
+                    settings.telemetryPromptShown = true;
+                }
+                TelemetryClient.Init("LumiNote", VersionInfo.Current, TelemetryClient.DefaultEndpointUrl,
+                    !demoMode && settings.telemetryEnabled, settings.telemetryInstallId, settings.lang);
+                if (!demoMode && settings.telemetryEnabled && string.IsNullOrEmpty(settings.telemetryInstallId))
+                {
+                    settings.telemetryInstallId = TelemetryClient.InstallId;
+                    storage.SaveSettings(settings);
+                }
+
                 AppDataStore store = demoMode
                     ? StorageService.CreateDemoShowcaseStore(Loc.IsEnglish)
                     : storage.LoadStore();
@@ -137,7 +167,6 @@ namespace LumiNote
                 app.ShutdownMode = ShutdownMode.OnMainWindowClose;
                 app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e)
                 {
-                    e.Handled = true;
                     try
                     {
                         string logPath = Path.Combine(storage.DataDir, "error.log");
@@ -145,6 +174,27 @@ namespace LumiNote
                         File.AppendAllText(logPath, DateTime.Now.ToString("o") + " " + e.Exception.ToString() + Environment.NewLine);
                     }
                     catch { }
+                    string report = TelemetryClient.SaveCrashForNextLaunch("ui_unhandled", e.Exception, null);
+                    e.Handled = true;
+                    if (!demoMode)
+                    {
+                        try
+                        {
+                            CrashReportDialog cd = new CrashReportDialog(app.MainWindow, report, TelemetryScrubber.Clean(e.Exception.Message, 240));
+                            cd.ShowDialog();
+                        }
+                        catch { }
+                    }
+                };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e)
+                {
+                    Exception ex = e.ExceptionObject as Exception;
+                    if (ex != null) TelemetryClient.SaveCrashForNextLaunch("domain_unhandled", ex, null);
+                };
+                TaskScheduler.UnobservedTaskException += delegate(object s, UnobservedTaskExceptionEventArgs e)
+                {
+                    TelemetryClient.TrackEventAsync("error", "unobserved_task", e.Exception, 0, false, null);
+                    e.SetObserved();
                 };
 
                 MainWindow win = new MainWindow(storage, store, settings, demoMode, updatedFrom);
@@ -557,7 +607,39 @@ namespace LumiNote
                 return 27;
             }
 
-            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup, group CRUD, eraser radii OK.");
+            // 12. Test TelemetryScrubber removes PII completely & opt-in OFF writes zero files
+            string dirty = @"C:\Us" + @"ers\TestUser\Videos\secret.mp4 https://example.com/watch?v=abc test@example.com 192.168.1.10 token=xyz123";
+            string scrubbed = TelemetryScrubber.Clean(dirty, 300);
+            if (scrubbed.Contains("TestUser") || scrubbed.Contains("secret.mp4") || scrubbed.Contains("example.com") ||
+                scrubbed.Contains("test@") || scrubbed.Contains("192.168") || scrubbed.Contains("xyz123"))
+            {
+                Console.Error.WriteLine("FAIL: TelemetryScrubber leaked PII: " + scrubbed);
+                return 28;
+            }
+            string fakeAppName = "LumiNote_Selftest_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            TelemetryClient.Init(fakeAppName, "2.6", TelemetryClient.DefaultEndpointUrl, false, "", "ru");
+            TelemetryClient.RecordAction("test_action", true, 5, dirty);
+            if (Directory.Exists(TelemetryClient.QueueDir))
+            {
+                try { Directory.Delete(TelemetryClient.QueueDir, true); } catch { }
+                Console.Error.WriteLine("FAIL: Opt-in OFF created telemetry directory!");
+                return 29;
+            }
+            List<string> logSnap = TelemetryClient.GetActionLogSnapshot(10);
+            if (logSnap.Count == 0 || logSnap[0].Contains("TestUser") || logSnap[0].Contains("xyz123"))
+            {
+                Console.Error.WriteLine("FAIL: Action log leaked PII or was empty.");
+                return 30;
+            }
+            string evJson = TelemetryClient.BuildEventJson("op", "unit_test", null, 12, true, null);
+            if (evJson.Contains("TestUser") || evJson.Contains("192.168") || evJson.Contains("xyz123"))
+            {
+                Console.Error.WriteLine("FAIL: Built telemetry JSON leaked PII.");
+                return 31;
+            }
+            TelemetryClient.Init("LumiNote", VersionInfo.Current, TelemetryClient.DefaultEndpointUrl, false, "", "ru");
+
+            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup, group CRUD, eraser radii, telemetry PII scrubber OK.");
             return 0;
         }
     }

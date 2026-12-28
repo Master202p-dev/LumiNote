@@ -374,8 +374,16 @@ namespace LumiNote
                         _activeOverlay = null;
                         sw.Stop();
                         _animating = false;
-                        if (onDone != null) onDone();
+                        if (!minimize)
+                        {
+                            _win.BeginAnimation(UIElement.OpacityProperty, null);
+                            _win.Opacity = 1;
+                        }
                         try { overlay.Close(); } catch { }
+                        if (onDone != null)
+                        {
+                            _win.Dispatcher.BeginInvoke(onDone, System.Windows.Threading.DispatcherPriority.Loaded);
+                        }
                         return;
                     }
                     double t = minimize ? raw : (1.0 - EaseOutCubic(raw));

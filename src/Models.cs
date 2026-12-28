@@ -393,6 +393,9 @@ namespace LumiNote
         public string sortMode { get; set; } // updated | created | title
         public double windowWidth { get; set; }
         public double windowHeight { get; set; }
+        public bool telemetryEnabled { get; set; }
+        public bool telemetryPromptShown { get; set; }
+        public string telemetryInstallId { get; set; }
 
         public AppSettings()
         {
@@ -409,6 +412,9 @@ namespace LumiNote
             sortMode = "updated";
             windowWidth = 1320;
             windowHeight = 820;
+            telemetryEnabled = false;
+            telemetryPromptShown = false;
+            telemetryInstallId = "";
         }
     }
 }

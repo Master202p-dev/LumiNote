@@ -1665,6 +1665,55 @@ namespace LumiNote
             pref.Children.Add(MakeToggleRow(Loc.T("Закреплять поверх всех окон", "Always on top"), Loc.T("Удобно для быстрых заметок рядом с другими окнами", "Handy for quick notes alongside other apps"), _settings.topMost,
                 delegate(bool v) { _settings.topMost = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); }));
 
+            pref.Children.Add(MakeToggleRow(
+                Loc.T("Анонимная диагностика (Opt-In)", "Anonymous Diagnostics (Opt-In)"),
+                Loc.T("По умолчанию выключена. Без текстов заметок, путей, ссылок и личных данных.", "OFF by default. Zero note content, paths, URLs, or personal data."),
+                _settings.telemetryEnabled,
+                delegate(bool v)
+                {
+                    string nextId;
+                    TelemetryClient.SetEnabled(v, out nextId);
+                    _settings.telemetryEnabled = v;
+                    _settings.telemetryPromptShown = true;
+                    _settings.telemetryInstallId = nextId;
+                    _storage.SaveSettings(_settings);
+                    TelemetryClient.RecordAction("telemetry_toggle", true, 0, v ? "on" : "off");
+                    if (v) TelemetryClient.TrackEventAsync("op", "telemetry_enabled", null, 0, true, null);
+                    if (_onToast != null) _onToast(v ? Loc.T("Анонимная диагностика включена", "Anonymous diagnostics enabled") : Loc.T("Диагностика выключена, очередь очищена", "Diagnostics disabled & queue cleared"));
+                }));
+
+            WrapPanel diagRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 10) };
+            Button btnWhatSent = UiTheme.MakeGlassButton(Loc.T("Что именно отправляется?", "What is sent?"), 11.8);
+            btnWhatSent.Margin = new Thickness(0, 0, 6, 4);
+            btnWhatSent.Click += delegate { new JsonPreviewDialog(this, Loc.T("Пример анонимного JSON", "Sample Anonymous JSON"), TelemetryClient.BuildSamplePreviewJson()).ShowDialog(); };
+            Button btnViewLog = UiTheme.MakeGlassButton(Loc.T("Лог действий", "Action log"), 11.8);
+            btnViewLog.Margin = new Thickness(0, 0, 6, 4);
+            btnViewLog.Click += delegate
+            {
+                List<string> lines = TelemetryClient.GetActionLogSnapshot(60);
+                string body = lines.Count > 0 ? string.Join(Environment.NewLine, lines.ToArray()) : Loc.T("(журнал пуст)", "(action log is empty)");
+                new JsonPreviewDialog(this, Loc.T("Журнал действий (локально)", "Local Action Log"), body).ShowDialog();
+            };
+            Button btnSendLog = UiTheme.MakeGlassButton(Loc.T("Отправить лог в Discord", "Send log to Discord"), 11.8);
+            btnSendLog.Margin = new Thickness(0, 0, 0, 4);
+            btnSendLog.Click += delegate
+            {
+                btnSendLog.IsEnabled = false;
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    bool ok = TelemetryClient.SendActionLogNow("settings_send_logs");
+                    Dispatcher.BeginInvoke((Action)delegate
+                    {
+                        btnSendLog.IsEnabled = true;
+                        if (_onToast != null) _onToast(ok ? Loc.T("Лог действий отправлен ✓", "Action log sent ✓") : Loc.T("Не удалось отправить лог", "Could not send action log"));
+                    });
+                });
+            };
+            diagRow.Children.Add(btnWhatSent);
+            diagRow.Children.Add(btnViewLog);
+            diagRow.Children.Add(btnSendLog);
+            pref.Children.Add(diagRow);
+
             DockPanel pwRow = new DockPanel { Margin = new Thickness(0, 10, 0, 2) };
             Button chPw = UiTheme.MakeGlassButton(Loc.T("Пароль сейфа…", "Vault password…"), 12.2);
             chPw.Click += delegate { if (_onChangeVaultPassword != null) _onChangeVaultPassword(); };
@@ -2233,6 +2282,133 @@ namespace LumiNote
             close.HorizontalAlignment = HorizontalAlignment.Right; close.Margin = new Thickness(0, 12, 0, 0);
             close.Click += delegate { Close(); };
             Grid.SetRow(close, 1); g.Children.Add(close);
+            ContentHost.Children.Add(g);
+        }
+    }
+
+    public class JsonPreviewDialog : GlassDialogBase
+    {
+        public JsonPreviewDialog(Window owner, string title, string content)
+            : base(owner, title, 580, 440)
+        {
+            Grid g = new Grid();
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            TextBox box = UiTheme.MakeGlassTextBox(content ?? "", 12.2, true);
+            box.IsReadOnly = true;
+            box.FontFamily = new FontFamily("Consolas, Courier New");
+            g.Children.Add(box);
+
+            StackPanel foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            Button copyBtn = UiTheme.MakeGlassButton(Loc.T("Копировать", "Copy"), 12.6);
+            copyBtn.Margin = new Thickness(0, 0, 8, 0);
+            copyBtn.Click += delegate { try { Clipboard.SetText(content ?? ""); copyBtn.Content = Loc.T("Скопировано ✓", "Copied ✓"); } catch { } };
+            Button closeBtn = UiTheme.MakeAmberButton(Loc.T("Закрыть", "Close"), 12.6);
+            closeBtn.Click += delegate { Close(); };
+            foot.Children.Add(copyBtn); foot.Children.Add(closeBtn);
+            Grid.SetRow(foot, 1); g.Children.Add(foot);
+            ContentHost.Children.Add(g);
+        }
+    }
+
+    public class TelemetryConsentDialog : GlassDialogBase
+    {
+        public bool OptInEnabled { get; private set; }
+
+        public TelemetryConsentDialog(Window owner)
+            : base(owner, Loc.T("Анонимная диагностика (Opt-In)", "Anonymous Diagnostics (Opt-In)"), 490, 326)
+        {
+            OptInEnabled = false;
+            Grid g = new Grid();
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            StackPanel sp = new StackPanel();
+            sp.Children.Add(new TextBlock
+            {
+                Text = Loc.T(
+                    "Помогает быстрее находить и исправлять ошибки LumiNote. Отправка строго добровольна и выключена по умолчанию.",
+                    "Helps fix LumiNote bugs faster. Telemetry is strictly optional and turned OFF by default."),
+                Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.4, TextWrapping = TextWrapping.Wrap, LineHeight = 20
+            });
+            sp.Children.Add(new TextBlock
+            {
+                Text = Loc.T(
+                    "Без содержимого заметок, заголовков, имён файлов, ссылок, путей и личных данных.",
+                    "Zero note contents, titles, file names, URLs, paths, or personal data."),
+                Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14), LineHeight = 18
+            });
+
+            DockPanel optRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            Border sw = UiTheme.MakeSwitchToggle(false, delegate(bool v) { OptInEnabled = v; });
+            DockPanel.SetDock(sw, Dock.Right); optRow.Children.Add(sw);
+            optRow.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Отправлять анонимную статистику и отчёты о вылетах", "Send anonymous diagnostics & crash reports"),
+                Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 12.8, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 12, 0)
+            });
+            sp.Children.Add(optRow);
+
+            Button whatBtn = UiTheme.MakeGlassButton(Loc.T("Что именно отправляется?", "What exactly is sent?"), 12.0);
+            whatBtn.HorizontalAlignment = HorizontalAlignment.Left;
+            whatBtn.Click += delegate { new JsonPreviewDialog(this, Loc.T("Пример анонимного JSON", "Sample Anonymous JSON"), TelemetryClient.BuildSamplePreviewJson()).ShowDialog(); };
+            sp.Children.Add(whatBtn);
+            g.Children.Add(sp);
+
+            Button save = UiTheme.MakeAmberButton(Loc.T("Сохранить и продолжить", "Save & Continue"), 13.0);
+            save.HorizontalAlignment = HorizontalAlignment.Right;
+            save.Margin = new Thickness(0, 14, 0, 0);
+            save.Click += delegate { DialogResult = true; Close(); };
+            Grid.SetRow(save, 1); g.Children.Add(save);
+            ContentHost.Children.Add(g);
+        }
+    }
+
+    public class CrashReportDialog : GlassDialogBase
+    {
+        public CrashReportDialog(Window owner, string jsonReport, string shortMessage)
+            : base(owner, Loc.T("LumiNote — произошла ошибка", "LumiNote — An Error Occurred"), 490, 290)
+        {
+            Grid g = new Grid();
+            g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            StackPanel sp = new StackPanel();
+            sp.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Обнаружена непредвиденная ошибка. Вы можете один раз отправить анонимный отчёт разработчику — это не включает фоновую телеметрию.",
+                             "An unexpected error occurred. You can send a one-time anonymous report to help fix it without enabling background telemetry."),
+                Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.8, TextWrapping = TextWrapping.Wrap, LineHeight = 18.5
+            });
+            sp.Children.Add(new Border
+            {
+                Background = UiTheme.B(UiTheme.SurfaceInput), CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 12, 0, 0),
+                Child = new TextBlock { Text = shortMessage ?? "", Foreground = UiTheme.B(UiTheme.StatusRed), FontSize = 12.2, TextWrapping = TextWrapping.Wrap }
+            });
+            g.Children.Add(sp);
+
+            StackPanel foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+            Button viewBtn = UiTheme.MakeGlassButton(Loc.T("Посмотреть JSON", "View JSON"), 12.4);
+            viewBtn.Margin = new Thickness(0, 0, 8, 0);
+            viewBtn.Click += delegate { new JsonPreviewDialog(this, Loc.T("Отчёт об ошибке", "Crash Report JSON"), jsonReport).ShowDialog(); };
+            Button sendBtn = UiTheme.MakeAmberButton(Loc.T("Отправить отчёт", "Send Report"), 12.4);
+            sendBtn.Margin = new Thickness(0, 0, 8, 0);
+            sendBtn.Click += delegate
+            {
+                sendBtn.IsEnabled = false;
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    bool ok = TelemetryClient.SendReportNow(jsonReport);
+                    Dispatcher.BeginInvoke((Action)delegate { sendBtn.Content = ok ? Loc.T("Отправлено ✓", "Sent ✓") : Loc.T("Нет сети", "Offline"); });
+                });
+            };
+            Button closeBtn = UiTheme.MakeGlassButton(Loc.T("Закрыть", "Close"), 12.4);
+            closeBtn.Click += delegate { Close(); };
+            foot.Children.Add(viewBtn); foot.Children.Add(sendBtn); foot.Children.Add(closeBtn);
+            Grid.SetRow(foot, 1); g.Children.Add(foot);
             ContentHost.Children.Add(g);
         }
     }

@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>LumiNote</title>
+  <style>
+    :root {
+      --bg: #111113;
+      --surface: #1C1C1F;
+      --elev: #242428;
+      --input: #232327;
+      --hover: #2E2E33;
+      --divider: rgba(255,255,255,0.09);
+      --border: rgba(255,255,255,0.12);
+      --border-strong: rgba(255,255,255,0.22);
+      --text: #F5F5F7;
+      --muted: #A8A8B0;
+      --dim: #7C7C85;
+      --accent: #FF9F0A;
+      --accent-text: #FFAD1F;
+      --accent-soft: rgba(255,159,10,0.16);
+      --accent-border: rgba(255,159,10,0.58);
+      --accent-ink: #1C1202;
+      --green: #30D158;
+      --red: #FF453A;
+      --red-soft: rgba(255,69,58,0.16);
+      --bar: #151518;
+      --shadow: 0 12px 32px rgba(0,0,0,0.45);
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+    html[data-theme="light"] {
+      --bg: #F5F5F7;
+      --surface: #FFFFFF;
+      --elev: #FFFFFF;
+      --input: #ECECEF;
+      --hover: #E4E4E9;
+      --divider: rgba(0,0,0,0.08);
+      --border: rgba(0,0,0,0.10);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1A1A1C;
+      --muted: #5E5E66;
+      --dim: #75757E;
+      --accent: #FF9F0A;
+      --accent-text: #A35B00;
+      --accent-soft: rgba(255,159,10,0.15);
+      --accent-border: rgba(217,119,6,0.55);
+      --accent-ink: #1C1202;
+      --green: #188642;
+      --red: #C82820;
+      --red-soft: rgba(229,57,53,0.12);
+      --bar: #F7F7F9;
+      --shadow: 0 10px 28px rgba(0,0,0,0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { border: 0; background: none; cursor: pointer; touch-action: manipulation; user-select: none; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* App Shell */
+    .app {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      height: 100vh; height: 100dvh;
+      background: var(--bg);
+      padding-left: var(--safe-l); padding-right: var(--safe-r);
+    }
+    .topbar {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: calc(54px + var(--safe-t));
+      padding: calc(var(--safe-t) + 6px) 12px 6px 14px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--divider);
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+    .brand-dot {
+      width: 24px; height: 24px; border-radius: 7px;
+      background: linear-gradient(135deg, #FFB833, #FF9500);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--accent-ink); font-size: 13px; font-weight: 800;
+      box-shadow: 0 2px 8px rgba(255,159,10,0.35);
+    }
+    .tabs {
+      position: relative;
+      display: grid; grid-template-columns: 1fr 1fr;
+      width: 170px; height: 38px;
+      align-items: center;
+    }
+    .tab-btn {
+      font-size: 14.5px; font-weight: 600; color: var(--muted);
+      height: 38px; border-radius: 10px;
+      transition: color 180ms ease;
+    }
+    .tab-btn.active { color: var(--text); font-weight: 700; }
+    .tab-line {
+      position: absolute; bottom: 1px; left: 20px;
+      width: 45px; height: 3px; border-radius: 2px;
+      background: var(--accent);
+      transition: transform 240ms cubic-bezier(.22,1,.36,1);
+    }
+    .tabs.is-tasks .tab-line { transform: translateX(85px); }
+    .top-actions { display: flex; align-items: center; gap: 4px; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 11px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 17px; color: var(--muted);
+    }
+    .icon-btn:active { background: var(--input); color: var(--text); transform: scale(0.94); }
+
+    /* Views */
+    .views { flex: 1 1 auto; position: relative; overflow: hidden; }
+    .view { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .view.hidden { display: none; }
+
+    /* Notes List */
+    .list-head { padding: 10px 14px 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .folder-title {
+      font-size: 21px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 4px; border-radius: 8px;
+    }
+    .list-tools { display: flex; align-items: center; gap: 2px; }
+    .search-wrap { position: relative; margin: 0 14px 8px; }
+    .search-inp {
+      width: 100%; height: 42px; border-radius: 12px;
+      background: var(--input); border: 1px solid var(--border);
+      padding: 0 38px 0 36px; font-size: 14px; outline: none;
+    }
+    .search-inp:focus { border-color: var(--accent-border); }
+    .search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 16px; pointer-events: none; }
+    .search-clr { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; color: var(--dim); font-size: 18px; display: none; align-items: center; justify-content: center; }
+
+    /* Scrollable Group Bar */
+    .group-row { display: flex; align-items: center; gap: 6px; padding: 0 14px 8px; }
+    .group-strip {
+      flex: 1 1 auto; display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; padding: 2px 0;
+    }
+    .group-strip::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; height: 34px; padding: 0 12px;
+      border-radius: 10px; font-size: 12.5px; font-weight: 600;
+      background: var(--input); color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+    .pill-add {
+      flex: 0 0 auto; width: 36px; height: 34px; border-radius: 10px;
+      background: var(--input); color: var(--text); border: 1px solid var(--border);
+      font-size: 18px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pill-add:active { transform: scale(0.92); background: var(--hover); }
+
+    /* Notes Feed */
+    .feed {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 4px 14px calc(92px + var(--safe-b));
+    }
+    .sec-lbl { font-size: 11.5px; font-weight: 700; color: var(--dim); margin: 8px 2px 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px; }
+    .cards-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .note-card {
+      border-radius: 14px; padding: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 5px;
+      min-height: 92px; text-align: left; position: relative;
+      transition: transform 120ms ease, border-color 140ms ease;
+    }
+    .note-card:active { transform: scale(0.975); }
+    .cards-list .note-card { min-height: 66px; }
+    .nc-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.28; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .nc-body { font-size: 12.2px; color: var(--muted); line-height: 1.38; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; flex: 1; }
+    .nc-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .nc-badges { display: inline-flex; align-items: center; gap: 5px; color: var(--accent-text); font-weight: 600; }
+
+    .banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
+      background: var(--accent-soft); border: 1px solid var(--accent-border); font-size: 12.5px;
+    }
+    .banner.danger { background: var(--red-soft); border-color: rgba(255,69,58,0.45); color: var(--red); }
+    .empty-box {
+      padding: 36px 20px; text-align: center; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed; right: calc(18px + var(--safe-r)); bottom: calc(18px + var(--safe-b));
+      width: 56px; height: 56px; border-radius: 28px;
+      background: linear-gradient(180deg, #FFB833, #FF9500);
+      color: var(--accent-ink); font-size: 30px; font-weight: 400; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(255,149,0,0.42);
+      z-index: 25; transition: transform 140ms ease;
+    }
+    .fab:active { transform: scale(0.90); }
+    .fab.hidden { display: none; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 0 14px; border-radius: 11px;
+      font-size: 13.5px; font-weight: 600;
+      background: var(--input); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-amber { background: linear-gradient(180deg, #FFB833, #FF9500); color: var(--accent-ink); border-color: rgba(255,255,255,0.28); }
+    .btn-danger { background: var(--red-soft); color: var(--red); border-color: rgba(255,69,58,0.4); }
+    .btn-sm { min-height: 32px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
+
+    /* Fullscreen Note Editor Sheet */
+    .editor-view {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column;
+      height: 100vh; height: 100dvh;
+      background: var(--surface);
+      padding-left: var(--safe-l); padding-right: var(--safe-r);
+      transform: translateX(0); transition: transform 220ms cubic-bezier(.22,1,.36,1);
+    }
+    .editor-view.hidden { display: none; }
+    .ed-top {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      min-height: calc(52px + var(--safe-t));
+      padding: calc(var(--safe-t) + 4px) 10px 4px 6px;
+      border-bottom: 1px solid var(--divider);
+      gap: 6px;
+    }
+    .ed-scroll {
+      flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px 16px calc(92px + var(--safe-b));
+    }
+    .ed-title {
+      width: 100%; background: transparent; border: 0; outline: none;
+      font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px;
+    }
+    .ed-meta { font-size: 11.5px; color: var(--dim); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ed-body {
+      width: 100%; min-height: 180px; background: transparent; border: 0; outline: none;
+      font-size: 15.5px; line-height: 1.56; color: var(--text); resize: none;
+    }
+
+    /* Editor Mode Tabs removed — Sketch Pad opens standalone modal */
+
+    /* Reorderable Block Editor */
+    .ed-blocks { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .blk-wrap {
+      position: relative; border-radius: 12px; border: 1px solid transparent;
+      transition: border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease, background 140ms ease;
+    }
+    .blk-wrap.blk-card {
+      background: var(--input); border-color: var(--border); padding: 6px 8px 8px;
+    }
+    .blk-wrap.blk-text { padding: 2px 2px 4px; }
+    .blk-wrap.blk-text.focused { border-color: var(--accent-border); background: rgba(255,159,10,0.03); padding: 4px 6px; }
+    .blk-wrap.dragging { opacity: 0.92; box-shadow: 0 10px 28px rgba(0,0,0,0.42); border-color: var(--accent) !important; z-index: 10; }
+    .blk-wrap.drop-before::before {
+      content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 3px;
+      border-radius: 2px; background: var(--accent);
+    }
+    .blk-wrap.drop-after::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 3px;
+      border-radius: 2px; background: var(--accent);
+    }
+    .blk-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      margin-bottom: 4px; opacity: 0.62; transition: opacity 140ms ease;
+    }
+    .blk-wrap.blk-card .blk-bar, .blk-wrap.focused .blk-bar { opacity: 1; }
+    .blk-bar-l { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .blk-handle {
+      width: 28px; height: 24px; border-radius: 7px; flex: 0 0 auto;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--muted); background: transparent;
+      touch-action: none; cursor: grab; user-select: none;
+    }
+    .blk-handle:active { background: var(--accent-soft); color: var(--accent-text); }
+    .blk-tag {
+      font-size: 10.5px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.02em; text-transform: uppercase;
+    }
+    .blk-bar-r { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+    .blk-mini {
+      width: 26px; height: 24px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .blk-mini:active { background: var(--hover); color: var(--text); }
+    .blk-mini.danger:active { background: var(--red-soft); color: var(--red); }
+    .blk-mini:disabled { opacity: 0.25; }
+    .blk-ta {
+      width: 100%; min-height: 44px; background: transparent; border: 0; outline: none;
+      font-size: 15.5px; line-height: 1.56; color: var(--text); resize: none;
+      overflow: hidden; display: block;
+    }
+    .blk-img-box {
+      position: relative; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .blk-img-box img { width: 100%; max-height: 420px; object-fit: contain; display: block; }
+    .blk-mm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 2px 2px;
+    }
+    .blk-insert-hint {
+      text-align: center; font-size: 11px; color: var(--dim);
+      padding: 6px 8px 2px; opacity: 0.72;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 9px; border-radius: 8px; font-size: 11.8px;
+      background: var(--accent-soft); color: var(--accent-text);
+      border: 1px solid var(--accent-border);
+    }
+    .ed-section {
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--divider);
+    }
+    .ed-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+    .chk-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+    .chk-box {
+      width: 24px; height: 24px; border-radius: 12px; flex: 0 0 auto;
+      border: 2px solid var(--dim); display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: var(--accent-ink);
+    }
+    .chk-box.done { background: var(--accent); border-color: var(--accent); }
+    .chk-inp { flex: 1; background: transparent; border: 0; outline: none; font-size: 14.5px; padding: 2px 0; }
+    .chk-inp.done { text-decoration: line-through; color: var(--dim); }
+    .media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .media-card { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--input); aspect-ratio: 4 / 3; }
+    .media-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .media-rm { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 13px; background: rgba(0,0,0,0.7); color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+
+    /* Mind map mini preview card in editor */
+    .mm-card {
+      border-radius: 12px; padding: 11px 12px; margin-bottom: 8px;
+      background: var(--input); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    /* Floating Bottom Editor Toolbar */
+    .ed-bar-wrap {
+      flex: 0 0 auto;
+      padding: 6px 10px calc(8px + var(--safe-b));
+      background: linear-gradient(180deg, transparent, var(--surface) 28%);
+    }
+    .ed-bar {
+      display: flex; align-items: center; justify-content: space-around;
+      background: var(--elev); border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 5px 4px;
+      box-shadow: var(--shadow);
+      overflow-x: auto; scrollbar-width: none; gap: 2px;
+    }
+    .ed-bar::-webkit-scrollbar { display: none; }
+    .tool-btn {
+      flex: 0 0 auto; min-width: 52px; padding: 6px 6px;
+      border-radius: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10.5px; color: var(--muted);
+    }
+    .tool-btn:active { background: var(--hover); color: var(--text); }
+    .tool-ico { font-size: 16px; color: var(--text); height: 20px; display: inline-flex; align-items: center; justify-content: center; }
+
+    /* Tasks View */
+    .tasks-wrap { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px calc(92px + var(--safe-b)); }
+    .task-add { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .task-add-row { display: flex; gap: 8px; }
+    .task-inp { flex: 1; height: 42px; border-radius: 11px; background: var(--input); border: 1px solid var(--border); padding: 0 12px; font-size: 14.5px; outline: none; }
+    .task-inp:focus { border-color: var(--accent-border); }
+    .prio-row { display: flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 12px; color: var(--dim); }
+    .task-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+      padding: 11px 12px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 10px;
+    }
+    .task-body { flex: 1; min-width: 0; }
+    .task-txt { width: 100%; background: transparent; border: 0; outline: none; font-size: 14.5px; font-weight: 500; padding: 0; }
+    .task-txt.done { text-decoration: line-through; color: var(--dim); }
+    .task-due { font-size: 11.5px; color: var(--accent-text); margin-top: 3px; }
+    .task-due.overdue { color: var(--red); }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(0,0,0,0.58);
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b));
+    }
+    .modal-bg.hidden { display: none; }
+    #consentModal { z-index: 95; }
+    #promptModal, #confirmModal { z-index: 105; }
+    #jsonModal { z-index: 110; }
+    .modal {
+      width: 100%; max-width: 440px; max-height: 88dvh;
+      background: var(--elev); border: 1px solid var(--border-strong);
+      border-radius: 18px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal.full { max-width: 100%; max-height: 100%; height: 100%; border-radius: 0; border: 0; }
+    .modal-head {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 14px; border-bottom: 1px solid var(--divider);
+      font-size: 16px; font-weight: 700;
+    }
+    .modal-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; }
+    .modal-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--divider); }
+    .fld-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .fld-inp {
+      width: 100%; min-height: 42px; border-radius: 11px;
+      background: var(--input); border: 1px solid var(--border);
+      padding: 8px 12px; font-size: 14px; outline: none; margin-bottom: 12px;
+    }
+    .fld-inp:focus { border-color: var(--accent-border); }
+    .mono-box {
+      width: 100%; min-height: 220px; border-radius: 11px;
+      background: var(--input); border: 1px solid var(--border);
+      padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+      color: var(--text); white-space: pre-wrap; word-break: break-word; overflow: auto;
+    }
+    .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--divider); }
+    .sw-row:last-child { border-bottom: 0; }
+    .sw-txt { flex: 1; }
+    .sw-t { font-size: 13.8px; font-weight: 600; }
+    .sw-s { font-size: 11.8px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .toggle {
+      width: 46px; height: 27px; border-radius: 14px; flex: 0 0 auto;
+      background: var(--hover); border: 1px solid var(--border); position: relative;
+      transition: background 180ms ease;
+    }
+    .toggle.on { background: var(--green); border-color: transparent; }
+    .toggle::after {
+      content: ""; position: absolute; top: 2px; left: 2px;
+      width: 21px; height: 21px; border-radius: 11px; background: #fff;
+      transition: transform 200ms cubic-bezier(.22,1,.36,1);
+    }
+    .toggle.on::after { transform: translateX(19px); }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 2px; width: 132px; }
+    .seg button { height: 28px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+
+    /* Sketch Pad */
+    .sketch-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--divider); }
+    .color-dot { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--border-strong); flex: 0 0 auto; }
+    .color-dot.active { border-color: var(--accent); transform: scale(1.1); }
+    .sketch-stage { flex: 1 1 auto; position: relative; overflow: hidden; background: #15161B; touch-action: none; }
+    .sketch-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+    /* Mind Map Fullscreen Canvas */
+    .mm-stage {
+      flex: 1 1 auto; position: relative; overflow: hidden; touch-action: none;
+      background-color: #15161A;
+      background-image: radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .mm-stage.paper {
+      background-color: #FAF8F4;
+      background-image: radial-gradient(rgba(26,26,28,0.14) 1px, transparent 1px);
+    }
+    .mm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid var(--divider); }
+    .mm-dock {
+      flex: 0 0 auto;
+      background: var(--elev);
+      border-top: 1px solid var(--divider);
+      padding: 10px 12px calc(10px + var(--safe-b));
+      display: flex; flex-direction: column; gap: 9px;
+      z-index: 4;
+    }
+    .mm-dock-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 24px;
+    }
+    .mm-sel-lbl {
+      font-size: 12.2px; font-weight: 600; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+    }
+    .mm-actions {
+      display: grid; grid-template-columns: 1.15fr 1.15fr 1fr auto; gap: 7px;
+    }
+    .mm-act-btn {
+      height: 44px; border-radius: 12px; font-size: 13.5px; font-weight: 650;
+      padding: 0 10px; white-space: nowrap;
+    }
+    .mm-act-btn:disabled { opacity: 0.36; }
+    .mm-edit-dock {
+      display: none; flex-direction: column; gap: 8px;
+    }
+    .mm-edit-dock.active { display: flex; }
+    .mm-edit-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 650; color: var(--accent-text);
+    }
+    .mm-edit-row { display: flex; gap: 8px; align-items: center; }
+    .mm-edit-inp {
+      flex: 1; height: 44px; border-radius: 12px;
+      background: var(--input); border: 1.5px solid var(--accent-border);
+      padding: 0 13px; font-size: 15px; outline: none; min-width: 0;
+    }
+    .mm-edit-inp:focus { border-color: var(--accent); }
+    .mm-hint {
+      position: absolute; left: 12px; bottom: 10px; z-index: 2;
+      font-size: 11px; color: var(--dim); pointer-events: none;
+      background: rgba(0,0,0,0.28); padding: 4px 8px; border-radius: 8px;
+    }
+    .mm-stage.paper .mm-hint { background: rgba(255,255,255,0.75); color: rgba(26,26,28,0.62); }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; top: calc(14px + var(--safe-t));
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--elev); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 9px 16px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); z-index: 130;
+      opacity: 0; pointer-events: none; max-width: 90vw; text-align: center;
+      transition: opacity 180ms ease, transform 220ms cubic-bezier(.22,1,.36,1);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot">L</span>
+        <span>LumiNote</span>
+      </div>
+      <div class="tabs" id="mainTabs">
+        <button type="button" class="tab-btn active" id="tabNotesBtn">Заметки</button>
+        <button type="button" class="tab-btn" id="tabTasksBtn">Задачи</button>
+        <div class="tab-line"></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Theme">☀</button>
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="views">
+      <!-- NOTES VIEW -->
+      <section class="view" id="notesView">
+        <div class="list-head">
+          <button type="button" class="folder-title" id="groupMenuBtn"><span id="groupHeading">Все заметки</span><span style="font-size:14px;opacity:.65">▾</span></button>
+          <div class="list-tools">
+            <button type="button" class="icon-btn" id="sortBtn" title="Sort">⇅</button>
+            <button type="button" class="icon-btn" id="viewModeBtn" title="View">▦</button>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <span class="search-ico">⌕</span>
+          <input class="search-inp" id="searchInp" type="search" placeholder="Поиск или /sendlogs" autocomplete="off" />
+          <button type="button" class="search-clr" id="searchClr">×</button>
+        </div>
+        <div class="group-row">
+          <div class="group-strip" id="groupStrip"></div>
+          <button type="button" class="pill-add" id="addGroupBtn" title="Add group">+</button>
+        </div>
+        <div class="feed" id="notesFeed"></div>
+      </section>
+
+      <!-- TASKS VIEW -->
+      <section class="view hidden" id="tasksView">
+        <div class="tasks-wrap">
+          <div class="task-add">
+            <div class="task-add-row">
+              <input class="task-inp" id="newTaskInp" type="text" placeholder="Новая задача…" />
+              <button type="button" class="btn btn-amber" id="addTaskBtn">+</button>
+            </div>
+            <div class="prio-row">
+              <span id="prioLbl">Приоритет:</span>
+              <button type="button" class="btn btn-sm" id="prio0">Обычный</button>
+              <button type="button" class="btn btn-sm" id="prio1">Важный</button>
+              <button type="button" class="btn btn-sm" id="prio2">Срочный</button>
+            </div>
+          </div>
+          <div id="tasksHost"></div>
+        </div>
+      </section>
+    </div>
+
+    <button type="button" class="fab" id="fabBtn" aria-label="New">+</button>
+  </div>
+
+  <!-- FULLSCREEN NOTE EDITOR -->
+  <section class="editor-view hidden" id="editorView">
+    <div class="ed-top">
+      <div style="display:flex;align-items:center;gap:2px">
+        <button type="button" class="icon-btn" id="edBackBtn" aria-label="Back">←</button>
+        <button type="button" class="btn btn-sm" id="edGroupBtn">Без группы ▾</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:2px">
+        <button type="button" class="icon-btn" id="edPinBtn" aria-label="Pin">📌</button>
+        <button type="button" class="icon-btn" id="edMoreBtn" aria-label="More">⋮</button>
+        <button type="button" class="btn btn-amber btn-sm" id="edDoneBtn">✓</button>
+      </div>
+    </div>
+    <div class="ed-scroll" id="edScroll">
+      <div id="edTrashBanner" class="banner danger" style="display:none">
+        <span id="edTrashTxt">В корзине</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn btn-sm" id="edRestoreBtn">Восстановить</button>
+          <button type="button" class="btn btn-danger btn-sm" id="edPermDelBtn">Удалить</button>
+        </div>
+      </div>
+      <input class="ed-title" id="edTitle" type="text" placeholder="Заголовок" />
+      <div class="ed-meta" id="edMeta"></div>
+      <div class="tag-row" id="edTags"></div>
+      <div class="ed-blocks" id="edBlocksHost"></div>
+      <div class="blk-insert-hint" id="edBlocksHint">Тяните «⋮⋮» или ↑↓ · вставка делит текст по курсору</div>
+    </div>
+    <div class="ed-bar-wrap" id="edBarWrap">
+      <div class="ed-bar">
+        <button type="button" class="tool-btn" id="toolTextBtn"><span class="tool-ico">¶</span><span id="tlText">Текст</span></button>
+        <button type="button" class="tool-btn" id="toolCheckBtn"><span class="tool-ico">☑</span><span id="tlCheck">Список</span></button>
+        <button type="button" class="tool-btn" id="toolPhotoBtn"><span class="tool-ico">🖼</span><span id="tlPhoto">Фото</span></button>
+        <button type="button" class="tool-btn" id="toolSketchBtn"><span class="tool-ico">✎</span><span id="tlSketch">Рисунок</span></button>
+        <button type="button" class="tool-btn" id="toolMapBtn"><span class="tool-ico">⑂</span><span id="tlMap">Древо</span></button>
+        <button type="button" class="tool-btn" id="toolSkinBtn"><span class="tool-ico">◐</span><span id="tlSkin">Фон</span></button>
+        <button type="button" class="tool-btn" id="toolTagBtn"><span class="tool-ico">#</span><span id="tlTag">Тег</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPT-IN TELEMETRY CONSENT MODAL -->
+  <div class="modal-bg hidden" id="consentModal">
+    <div class="modal">
+      <div class="modal-head"><span id="cmTitle">Анонимная диагностика (Opt-In)</span></div>
+      <div class="modal-body">
+        <p id="cmLead" style="margin:0 0 8px;font-size:13.5px;line-height:1.5">Помогает быстрее находить и исправлять ошибки LumiNote. Отправка строго добровольна и выключена по умолчанию.</p>
+        <p id="cmSub" style="margin:0 0 14px;font-size:12.2px;color:var(--muted);line-height:1.45">Без текстов заметок, заголовков, имён файлов, ссылок, путей и личных данных.</p>
+        <div class="sw-row">
+          <div class="sw-txt"><div class="sw-t" id="cmToggleLbl">Отправлять анонимную статистику</div></div>
+          <button type="button" class="toggle" id="cmToggle" aria-label="Opt-in"></button>
+        </div>
+        <button type="button" class="btn btn-sm" id="cmWhatBtn" style="margin-top:10px">Что именно отправляется?</button>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-amber" id="cmSaveBtn">Сохранить и продолжить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div class="modal-bg hidden" id="confirmModal">
+    <div class="modal">
+      <div class="modal-head"><span id="cfTitle">Подтверждение</span></div>
+      <div class="modal-body"><p id="cfMsg" style="margin:0;font-size:14px;line-height:1.5;color:var(--muted)"></p></div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="cfCancel">Отмена</button>
+        <button type="button" class="btn btn-danger" id="cfOk">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMPT MODAL -->
+  <div class="modal-bg hidden" id="promptModal">
+    <div class="modal">
+      <div class="modal-head"><span id="prTitle">Ввод</span></div>
+      <div class="modal-body">
+        <label class="fld-lbl" id="prLbl"></label>
+        <input class="fld-inp" id="prInp" type="text" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="prCancel">Отмена</button>
+        <button type="button" class="btn btn-amber" id="prOk">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GROUPS MANAGEMENT MODAL -->
+  <div class="modal-bg hidden" id="groupsModal">
+    <div class="modal">
+      <div class="modal-head"><span id="gmTitle">Управление группами</span><button type="button" class="icon-btn" id="gmClose">×</button></div>
+      <div class="modal-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          <span id="gmHint" style="font-size:12.2px;color:var(--muted)">Защищены только «Все», «Скрытые» и «Корзина».</span>
+          <button type="button" class="btn btn-amber btn-sm" id="gmAddBtn">+ Группа</button>
+        </div>
+        <div id="gmList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKIN & MORE MODALS -->
+  <div class="modal-bg hidden" id="skinModal">
+    <div class="modal">
+      <div class="modal-head"><span id="skTitle">Оформление заметки</span><button type="button" class="icon-btn" id="skClose">×</button></div>
+      <div class="modal-body">
+        <div class="fld-lbl" id="skNoteBgLbl" style="margin-bottom:8px">Фон всей заметки</div>
+        <div id="skGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px"></div>
+        <div class="fld-lbl" id="skCalloutLbl" style="margin-bottom:8px;padding-top:10px;border-top:1px solid var(--divider)">Вставить цветной блок в текст (по курсору)</div>
+        <div id="skCalloutGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="moreModal">
+    <div class="modal">
+      <div class="modal-head"><span id="mrTitle">Действия с заметкой</span><button type="button" class="icon-btn" id="mrClose">×</button></div>
+      <div class="modal-body" id="mrList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- REMINDER MODAL -->
+  <div class="modal-bg hidden" id="reminderModal">
+    <div class="modal">
+      <div class="modal-head"><span id="rmTitle">Напоминание</span><button type="button" class="icon-btn" id="rmClose">×</button></div>
+      <div class="modal-body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <button type="button" class="btn btn-sm" id="rmP1">+1 ч</button>
+          <button type="button" class="btn btn-sm" id="rmP2">Завтра 09:00</button>
+          <button type="button" class="btn btn-sm" id="rmP3">+7 дней</button>
+        </div>
+        <label class="fld-lbl" id="rmDateLbl">Дата и время</label>
+        <input class="fld-inp" id="rmInp" type="datetime-local" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger" id="rmClear">Убрать</button>
+        <button type="button" class="btn btn-amber" id="rmSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-bg hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head"><span id="stTitle">Настройки</span><button type="button" class="icon-btn" id="stClose">×</button></div>
+      <div class="modal-body">
+        <div class="sw-row">
+          <div class="sw-txt"><div class="sw-t" id="stThemeLbl">Светлая тема (Бумага)</div></div>
+          <button type="button" class="toggle" id="stThemeSw"></button>
+        </div>
+        <div class="sw-row">
+          <div class="sw-txt"><div class="sw-t" id="stLangLbl">Язык / Language</div></div>
+          <div class="seg"><button type="button" id="stLangRu">RU</button><button type="button" id="stLangEn">EN</button></div>
+        </div>
+        <div class="sw-row">
+          <div class="sw-txt">
+            <div class="sw-t" id="stTeleLbl">Анонимная диагностика (Opt-In)</div>
+            <div class="sw-s" id="stTeleSub">Выключена по умолчанию. Без текстов заметок, путей и ссылок.</div>
+          </div>
+          <button type="button" class="toggle" id="stTeleSw"></button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 12px;border-bottom:1px solid var(--divider)">
+          <button type="button" class="btn btn-sm" id="stWhatBtn">Что отправляется?</button>
+          <button type="button" class="btn btn-sm" id="stLogBtn">Лог действий</button>
+          <button type="button" class="btn btn-sm" id="stSendLogBtn">Отправить лог</button>
+        </div>
+        <div class="sw-row">
+          <div class="sw-txt"><div class="sw-t" id="stVaultLbl">Сейф AES-256</div><div class="sw-s" id="stVaultSub"></div></div>
+          <button type="button" class="btn btn-sm" id="stVaultBtn">Пароль</button>
+        </div>
+        <div class="sw-row">
+          <div class="sw-txt"><div class="sw-t" id="stUpdLbl">Версия LumiNote</div><div class="sw-s num" id="stUpdStatus">v2.6</div></div>
+          <button type="button" class="btn btn-amber btn-sm" id="stUpdBtn">Обновления</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-sm" id="stImportBtn" style="flex:1">Импорт .txt/.md</button>
+          <button type="button" class="btn btn-sm" id="stSiteBtn" style="flex:1">Сайт ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON / ACTION LOG PREVIEW MODAL -->
+  <div class="modal-bg hidden" id="jsonModal">
+    <div class="modal">
+      <div class="modal-head"><span id="jmTitle">JSON</span><button type="button" class="icon-btn" id="jmClose">×</button></div>
+      <div class="modal-body"><pre class="mono-box" id="jmPre"></pre></div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="jmCopy">Копировать</button>
+        <button type="button" class="btn btn-amber" id="jmOk">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VAULT PASSWORD MODAL -->
+  <div class="modal-bg hidden" id="vaultModal">
+    <div class="modal">
+      <div class="modal-head"><span id="vmTitle">Сейф</span><button type="button" class="icon-btn" id="vmClose">×</button></div>
+      <div class="modal-body">
+        <p id="vmSub" style="margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.45"></p>
+        <input class="fld-inp" id="vmOld" type="password" placeholder="Текущий пароль" style="display:none" />
+        <input class="fld-inp" id="vmPass1" type="password" placeholder="Пароль" />
+        <input class="fld-inp" id="vmPass2" type="password" placeholder="Повторите пароль" style="display:none" />
+        <div id="vmErr" style="color:var(--red);font-size:12.5px;display:none"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="vmCancel">Отмена</button>
+        <button type="button" class="btn btn-amber" id="vmOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN SKETCH PAD (with theme-adaptive all-tools live preview!) -->
+  <div class="modal-bg hidden" id="sketchModal" style="padding:0">
+    <div class="modal full">
+      <div class="modal-head">
+        <span id="skPadTitle">Рисунок</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn btn-sm" id="skUndo">↶</button>
+          <button type="button" class="btn btn-sm" id="skRedo">↷</button>
+          <button type="button" class="btn btn-danger btn-sm" id="skClear">✕</button>
+          <button type="button" class="icon-btn" id="skPadClose">×</button>
+        </div>
+      </div>
+      <div class="sketch-tools">
+        <button type="button" class="btn btn-sm" id="skPen">Перо</button>
+        <button type="button" class="btn btn-sm" id="skMarker">Маркер</button>
+        <button type="button" class="btn btn-sm" id="skLine">Линия</button>
+        <button type="button" class="btn btn-sm" id="skBox">Рамка</button>
+        <button type="button" class="btn btn-sm" id="skEraser">Ластик</button>
+        <div id="skColors" style="display:flex;align-items:center;gap:5px"></div>
+        <div id="skSizes" style="display:flex;align-items:center;gap:4px"></div>
+        <button type="button" class="btn btn-sm" id="skPaperBtn">☾ Графит</button>
+      </div>
+      <div class="sketch-stage" id="sketchStage">
+        <canvas id="sketchCanvas"></canvas>
+        <canvas id="sketchOverlay" style="pointer-events:none"></canvas>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="skCancel">Отмена</button>
+        <button type="button" class="btn btn-amber" id="skInsert">Вставить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN VISUAL MIND MAP CANVAS -->
+  <div class="modal-bg hidden" id="mindMapModal" style="padding:0">
+    <div class="modal full">
+      <div class="modal-head">
+        <span id="mmModalTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Древо мыслей</span>
+        <div style="display:flex;gap:6px;flex:0 0 auto">
+          <button type="button" class="btn btn-sm" id="mmZoomOut">−</button>
+          <button type="button" class="btn btn-sm" id="mmFit">⊞</button>
+          <button type="button" class="btn btn-sm" id="mmZoomIn">+</button>
+          <button type="button" class="btn btn-sm" id="mmPngBtn">PNG</button>
+          <button type="button" class="icon-btn" id="mmClose">×</button>
+        </div>
+      </div>
+      <div class="mm-stage" id="mmStage">
+        <svg id="mmSvg" width="100%" height="100%" style="display:block;touch-action:none"></svg>
+        <div class="mm-hint" id="mmHint">Тап по узлу · «+» добавляет ветку</div>
+      </div>
+      <div class="mm-dock">
+        <div id="mmViewDock" style="display:flex;flex-direction:column;gap:9px">
+          <div class="mm-dock-meta">
+            <span class="mm-sel-lbl" id="mmSelLabel">—</span>
+            <div id="mmColorRow" style="display:flex;gap:6px;flex:0 0 auto"></div>
+          </div>
+          <div class="mm-actions">
+            <button type="button" class="btn btn-amber mm-act-btn" id="mmAddChild">+ Ветка</button>
+            <button type="button" class="btn mm-act-btn" id="mmAddSib">+ Сосед</button>
+            <button type="button" class="btn mm-act-btn" id="mmEditBtn">✎ Текст</button>
+            <button type="button" class="btn btn-danger mm-act-btn" id="mmDelNodeBtn" aria-label="Delete">🗑</button>
+          </div>
+        </div>
+        <div id="mmEditDock" class="mm-edit-dock">
+          <div class="mm-edit-head">
+            <span id="mmEditModeLbl">Новая ветка</span>
+            <span style="opacity:.65;font-weight:500" id="mmEditTargetLbl"></span>
+          </div>
+          <div class="mm-edit-row">
+            <input type="text" class="mm-edit-inp" id="mmEditInp" placeholder="Текст узла..." />
+            <button type="button" class="btn mm-act-btn" id="mmEditCancel" style="min-width:44px;padding:0">✕</button>
+            <button type="button" class="btn btn-amber mm-act-btn" id="mmEditSave" style="min-width:54px;padding:0">✓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ====== 1. Core helpers declared strictly FIRST (zero TDZ / ReferenceError!) ======
+    const $ = (id) => document.getElementById(id);
+    const hasNative = () => typeof window.LumiNative !== "undefined" && window.LumiNative !== null;
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    const APP_VER = hasNative() && window.LumiNative.getAppVersion ? String(window.LumiNative.getAppVersion()) : "2.6";
+    const SKINS = [
+      { id: "default", ru: "Обычный", en: "Default", dk: "#1C1C1F", lt: "#FFFFFF", sw: "#2C2C30" },
+      { id: "cream", ru: "Крем", en: "Cream", dk: "#241F16", lt: "#FFF7E6", sw: "#F5DEB3" },
+      { id: "amber", ru: "Янтарь", en: "Amber", dk: "#261E14", lt: "#FFF1D6", sw: "#FFCA6B" },
+      { id: "mint", ru: "Мята", en: "Mint", dk: "#16241E", lt: "#EAF9F1", sw: "#8FE0B5" },
+      { id: "sky", ru: "Небо", en: "Sky", dk: "#16202C", lt: "#EAF3FF", sw: "#8ABFFF" },
+      { id: "lavender", ru: "Лаванда", en: "Lavender", dk: "#211A29", lt: "#F4EEFF", sw: "#C8A6F5" },
+      { id: "rose", ru: "Роза", en: "Rose", dk: "#2A181C", lt: "#FFEDF0", sw: "#F5A6B4" },
+      { id: "slate", ru: "Графит", en: "Slate", dk: "#1A1E24", lt: "#EEF1F5", sw: "#98A4B3" }
+    ];
+    const BRANCH_COLORS = ["#FF9F0A", "#3B82F6", "#A870E8", "#30B87A", "#E55C94"];
+    const ERASER_SIZES = { 2.5: 14, 4.0: 24, 9.0: 38, 16.0: 56 };
+
+    let settings = {
+      lang: "ru", theme: "dark", viewMode: "grid", sortMode: "updated",
+      telemetryEnabled: false, telemetryPromptShown: false, telemetryInstallId: ""
+    };
+    let store = { schemaVersion: 2, defaultFoldersSeeded: false, folders: [], notes: [], tasks: [], vault: { configured: false, salt: "", hash: "" } };
+    let activeTab = "notes";
+    let selectedGroupId = "all";
+    let selectedNoteId = null;
+    let searchQuery = "";
+    let newTaskPriority = 0;
+    let vaultKey = null; // CryptoKey or fallback token when unlocked
+    let vaultUnlocked = false;
+    let saveTimer = null;
+    let toastTimer = null;
+    let activeMapId = null;
+    let mmSelectedId = null;
+    let mmPanX = 40, mmPanY = 80, mmScale = 1.0;
+    let mmEditMode = null; // null | "child" | "sibling" | "edit"
+    let mmDidDrag = false;
+
+    function t(ru, en) { return settings.lang === "en" ? en : ru; }
+    function toast(msg) {
+      const el = $("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function recordAction(act, ok, ms, detail) {
+      try { if (hasNative() && window.LumiNative.telemetryRecordAction) window.LumiNative.telemetryRecordAction(act, !!ok, ms || 0, detail || ""); } catch (e) {}
+    }
+    function syncTelemetryContext() {
+      try {
+        if (!hasNative() || !window.LumiNative.telemetrySetContext) return;
+        const ctx = {
+          tab: activeTab,
+          mode: settings.viewMode,
+          ui: settings.theme + " / " + settings.lang,
+          notes: String(store.notes.filter((n) => !n.trashed).length),
+          groups: String(store.folders.length),
+          tasks: String(store.tasks.filter((x) => !x.done).length),
+          vault: store.vault && store.vault.configured ? (vaultUnlocked ? "unlocked" : "locked") : "none"
+        };
+        window.LumiNative.telemetrySetContext(JSON.stringify(ctx));
+      } catch (e) {}
+    }
+    function groupName(f) {
+      if (!f) return t("Без группы", "No group");
+      if (f.id === "personal" && (f.name === "Личное" || f.name === "Personal")) return t("Личное", "Personal");
+      if (f.id === "work" && (f.name === "Работа" || f.name === "Work")) return t("Работа", "Work");
+      if (f.id === "shopping" && (f.name === "Покупки" || f.name === "Shopping")) return t("Покупки", "Shopping");
+      if (f.id === "ideas" && (f.name === "Идеи" || f.name === "Ideas")) return t("Идеи", "Ideas");
+      return f.name;
+    }
+    function fmtRel(ts) {
+      if (!ts) return "";
+      const diff = (Date.now() - ts) / 60000;
+      if (diff < 1) return t("только что", "just now");
+      if (diff < 60) return Math.floor(diff) + " " + t("мин", "m");
+      const d = new Date(ts);
+      return d.toLocaleDateString(settings.lang === "en" ? "en-US" : "ru-RU", { day: "2-digit", month: "2-digit" });
+    }
+    function cmpVer(a, b) {
+      const pa = String(a || "").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+      const pb = String(b || "").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        const av = pa[i] || 0, bv = pb[i] || 0;
+        if (av !== bv) return av > bv ? 1 : -1;
+      }
+      return 0;
+    }
+    function skinOf(id) { return SKINS.find((s) => s.id === id) || SKINS[0]; }
+    function activeNote() { return store.notes.find((n) => n.id === selectedNoteId) || null; }
+
+    window.onerror = (msg) => {
+      recordAction("js_error", false, 0, String(msg || "").slice(0, 80));
+      toast(t("Ошибка: ", "Error: ") + String(msg || "").slice(0, 50));
+    };
+    window.onunhandledrejection = (ev) => {
+      const r = ev && ev.reason ? String(ev.reason.message || ev.reason) : "rejection";
+      recordAction("js_reject", false, 0, r.slice(0, 80));
+    };
+
+    // ====== 2. Storage & Defaults (starter groups seeded once, freely deletable!) ======
+    function ensureDefaults() {
+      if (!Array.isArray(store.folders)) store.folders = [];
+      if (!Array.isArray(store.notes)) store.notes = [];
+      if (!Array.isArray(store.tasks)) store.tasks = [];
+      if (!store.vault) store.vault = { configured: false, salt: "", hash: "" };
+      if (!store.defaultFoldersSeeded) {
+        if (store.folders.length === 0) {
+          store.folders.push(
+            { id: "personal", name: "Личное", icon: "✨" },
+            { id: "work", name: "Работа", icon: "💼" },
+            { id: "shopping", name: "Покупки", icon: "🛒" },
+            { id: "ideas", name: "Идеи", icon: "💡" }
+          );
+        }
+        store.defaultFoldersSeeded = true;
+      }
+      const validIds = new Set(store.folders.map((f) => f.id));
+      store.notes.forEach((n) => {
+        if (!Array.isArray(n.checklist)) n.checklist = [];
+        if (!Array.isArray(n.tags)) n.tags = [];
+        if (!Array.isArray(n.images)) n.images = [];
+        if (!Array.isArray(n.mindMaps)) n.mindMaps = [];
+        if (!n.skin) n.skin = "default";
+        if (n.folderId && !validIds.has(n.folderId)) n.folderId = "";
+      });
+    }
+
+    function seedWelcomeIfEmpty() {
+      if (store.notes.length > 0) return;
+      store.notes.push({
+        id: uid(), folderId: "personal", skin: "cream", pinned: true, hidden: false, trashed: false,
+        title: t("Добро пожаловать в LumiNote", "Welcome to LumiNote"),
+        body: t("Чистые и быстрые заметки на Android.\n\nПопробуйте:\n• Полосу групп (можно добавлять и удалять любые группы, кроме «Все», «Скрытые» и «Корзина»)\n• Визуальное древо мыслей (кнопка «Древо»)\n• Рисунок с контрастным ластиком (кнопка «Рисунок»)\n• Приватный сейф AES-256-GCM («Скрытые»)",
+                "Clean, fast notes on Android.\n\nTry:\n• Group bar (add/delete any group except All, Hidden & Trash)\n• Visual Mind Map canvas (Map button)\n• Touch Sketch Pad with theme-adaptive eraser\n• Private AES-256-GCM Hidden Vault"),
+        checklist: [
+          { id: uid(), text: t("Создать первую заметку кнопкой +", "Create your first note with +"), done: true },
+          { id: uid(), text: t("Попробовать древо мыслей и рисунок", "Try mind map & sketch pad"), done: false }
+        ],
+        tags: [], images: [],
+        mindMaps: [{
+          id: uid(), title: t("Идеи проекта", "Project ideas"),
+          nodes: [
+            { id: "r", parentId: "", text: t("Идеи проекта", "Project ideas"), color: "#FF9F0A", collapsed: false },
+            { id: "a", parentId: "r", text: t("Анализ", "Research"), color: "#3B82F6", collapsed: false },
+            { id: "b", parentId: "r", text: t("Дизайн", "Design"), color: "#FF9F0A", collapsed: false },
+            { id: "c", parentId: "b", text: t("Палитра", "Colors"), color: "#A870E8", collapsed: false },
+            { id: "d", parentId: "r", text: t("Релиз", "Launch"), color: "#30B87A", collapsed: false }
+          ]
+        }],
+        created: Date.now(), updated: Date.now(), reminder: null
+      });
+    }
+
+    function loadAll() {
+      try {
+        const rawS = hasNative() ? window.LumiNative.loadSettings() : (localStorage.getItem("luminote_settings") || "");
+        if (rawS) Object.assign(settings, JSON.parse(rawS));
+        else if (hasNative() && window.LumiNative.getDeviceLang) settings.lang = window.LumiNative.getDeviceLang();
+      } catch (e) {}
+      try {
+        const rawD = hasNative() ? window.LumiNative.loadStore() : (localStorage.getItem("luminote_store") || "");
+        if (rawD) store = JSON.parse(rawD);
+      } catch (e) {}
+      ensureDefaults();
+      seedWelcomeIfEmpty();
+    }
+
+    function saveSettings() {
+      try {
+        const json = JSON.stringify(settings);
+        if (hasNative()) window.LumiNative.saveSettings(json);
+        else localStorage.setItem("luminote_settings", json);
+      } catch (e) {}
+    }
+
+    function saveStoreNow() {
+      try {
+        const json = JSON.stringify(store);
+        if (hasNative()) window.LumiNative.saveStore(json);
+        else localStorage.setItem("luminote_store", json);
+        syncTelemetryContext();
+      } catch (e) { toast(t("Ошибка сохранения", "Save failed")); }
+    }
+
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (editDecrypted) flushEditorSave();
+        else saveStoreNow();
+      }, 320);
+    }
+
+    // ====== 3. Modal & Back-Button Stack Helpers (ZERO alert/confirm/prompt!) ======
+    function openModal(id) { $(id).classList.remove("hidden"); }
+    function closeModal(id) { $(id).classList.add("hidden"); }
+
+    function showConfirm(title, msg, okLabel, isDanger) {
+      return new Promise((resolve) => {
+        $("cfTitle").textContent = title;
+        $("cfMsg").textContent = msg;
+        $("cfCancel").textContent = t("Отмена", "Cancel");
+        const okBtn = $("cfOk");
+        okBtn.textContent = okLabel;
+        okBtn.className = "btn " + (isDanger ? "btn-danger" : "btn-amber");
+        openModal("confirmModal");
+        const done = (val) => { closeModal("confirmModal"); resolve(val); };
+        $("cfCancel").onclick = () => done(false);
+        okBtn.onclick = () => done(true);
+      });
+    }
+
+    function showPrompt(title, label, initial) {
+      return new Promise((resolve) => {
+        $("prTitle").textContent = title;
+        $("prLbl").textContent = label;
+        const inp = $("prInp");
+        inp.value = initial || "";
+        $("prCancel").textContent = t("Отмена", "Cancel");
+        $("prOk").textContent = t("Сохранить", "Save");
+        openModal("promptModal");
+        setTimeout(() => { inp.focus(); inp.select(); }, 80);
+        const done = (val) => { closeModal("promptModal"); resolve(val); };
+        $("prCancel").onclick = () => done(null);
+        $("prOk").onclick = () => { const v = inp.value.trim(); if (!v) return; done(v); };
+        inp.onkeydown = (e) => { if (e.key === "Enter") { const v = inp.value.trim(); if (v) done(v); } };
+      });
+    }
+
+    // ====== 4. Real AES-256-GCM Vault (Web Crypto on secure https://app.luminote.local origin) ======
+    const b64enc = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+    const b64dec = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+
+    async function deriveKey(password, saltBytes) {
+      const enc = new TextEncoder();
+      const base = await window.crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+      return window.crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: 50000, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      );
+    }
+    async function hashVerify(password, saltB64) {
+      const salt = b64dec(saltB64);
+      const key = await deriveKey(password, salt);
+      const iv = new Uint8Array(12);
+      const ct = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode("LUMINOTE_OK"));
+      return b64enc(ct);
+    }
+    async function encryptPayload(obj, key) {
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const pt = new TextEncoder().encode(JSON.stringify(obj));
+      const ct = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, pt);
+      return b64enc(iv) + "." + b64enc(ct);
+    }
+    async function decryptPayload(blob, key) {
+      const parts = String(blob || "").split(".");
+      if (parts.length !== 2) throw new Error("Bad vault blob");
+      const pt = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64dec(parts[0]) }, key, b64dec(parts[1]));
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+
+    function openVaultModal(mode) {
+      $("vmErr").style.display = "none";
+      $("vmOld").value = ""; $("vmPass1").value = ""; $("vmPass2").value = "";
+      $("vmOld").style.display = mode === "change" ? "block" : "none";
+      $("vmPass2").style.display = (mode === "setup" || mode === "change") ? "block" : "none";
+      $("vmTitle").textContent = mode === "setup" ? t("Создать пароль сейфа", "Create Vault Password")
+        : mode === "change" ? t("Сменить пароль сейфа", "Change Vault Password")
+        : t("Открыть сейф «Скрытые»", "Unlock Hidden Vault");
+      $("vmSub").textContent = mode === "unlock"
+        ? t("Введите пароль для расшифровки заметок AES-256-GCM.", "Enter password to decrypt AES-256-GCM vault notes.")
+        : t("Минимум 4 символа. Скрытые заметки шифруются настоящим AES-256-GCM.", "At least 4 characters. Hidden notes use real AES-256-GCM encryption.");
+      $("vmCancel").textContent = t("Отмена", "Cancel");
+      $("vmOk").textContent = mode === "unlock" ? t("Открыть", "Unlock") : t("Сохранить", "Save");
+      openModal("vaultModal");
+      setTimeout(() => (mode === "change" ? $("vmOld") : $("vmPass1")).focus(), 80);
+
+      $("vmClose").onclick = $("vmCancel").onclick = () => closeModal("vaultModal");
+      $("vmOk").onclick = async () => {
+        const err = $("vmErr"); err.style.display = "none";
+        if (!window.crypto || !window.crypto.subtle) {
+          err.textContent = t("WebCrypto недоступен на этом устройстве.", "WebCrypto unavailable on this device.");
+          err.style.display = "block"; return;
+        }
+        try {
+          if (mode === "unlock") {
+            const p = $("vmPass1").value;
+            const h = await hashVerify(p, store.vault.salt);
+            if (h !== store.vault.hash) { err.textContent = t("Неверный пароль", "Wrong password"); err.style.display = "block"; return; }
+            vaultKey = await deriveKey(p, b64dec(store.vault.salt));
+            vaultUnlocked = true;
+            closeModal("vaultModal");
+            renderAll();
+            toast(t("Сейф открыт", "Vault unlocked"));
+          } else {
+            const p1 = $("vmPass1").value, p2 = $("vmPass2").value;
+            if (mode === "change") {
+              const oh = await hashVerify($("vmOld").value, store.vault.salt);
+              if (oh !== store.vault.hash) { err.textContent = t("Текущий пароль неверен", "Current password wrong"); err.style.display = "block"; return; }
+            }
+            if (p1.length < 4) { err.textContent = t("Минимум 4 символа", "Minimum 4 characters"); err.style.display = "block"; return; }
+            if (p1 !== p2) { err.textContent = t("Пароли не совпадают", "Passwords do not match"); err.style.display = "block"; return; }
+            const oldKey = mode === "change" ? await deriveKey($("vmOld").value, b64dec(store.vault.salt)) : null;
+            const newSalt = b64enc(window.crypto.getRandomValues(new Uint8Array(16)));
+            const newHash = await hashVerify(p1, newSalt);
+            const newKey = await deriveKey(p1, b64dec(newSalt));
+            if (oldKey) {
+              for (let i = 0; i < store.notes.length; i++) {
+                const n = store.notes[i];
+                if (n.hidden && n.enc) {
+                  const data = await decryptPayload(n.enc, oldKey);
+                  n.enc = await encryptPayload(data, newKey);
+                }
+              }
+            }
+            store.vault = { configured: true, salt: newSalt, hash: newHash };
+            vaultKey = newKey; vaultUnlocked = true;
+            saveStoreNow(); closeModal("vaultModal"); renderAll();
+            toast(t("Пароль сейфа сохранён ✓", "Vault password saved ✓"));
+          }
+        } catch (ex) {
+          err.textContent = t("Ошибка шифрования", "Encryption error");
+          err.style.display = "block";
+        }
+      };
+    }
+
+    function lockVault(silent) {
+      vaultUnlocked = false;
+      vaultKey = null;
+      if (selectedGroupId === "hidden") renderFeed();
+      if (!silent) toast(t("Сейф заблокирован", "Vault locked"));
+    }
+
+    async function notePayload(n) {
+      if (!n.hidden) return n;
+      if (!vaultUnlocked || !vaultKey || !n.enc) return { title: t("Скрытая заметка", "Hidden note"), body: "", checklist: [], tags: [], images: [], mindMaps: [] };
+      try { return await decryptPayload(n.enc, vaultKey); }
+      catch (e) { return { title: t("Ошибка расшифровки", "Decrypt error"), body: "", checklist: [], tags: [], images: [], mindMaps: [] }; }
+    }
+
+    // ====== 5. UI Rendering & Localization ======
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", settings.theme === "light" ? "light" : "dark");
+      $("themeBtn").textContent = settings.theme === "light" ? "☾" : "☀";
+      if (hasNative() && window.LumiNative.setThemeBars) window.LumiNative.setThemeBars(settings.theme === "light");
+    }
+
+    function applyLocale() {
+      document.documentElement.lang = settings.lang;
+      $("tabNotesBtn").textContent = t("Заметки", "Notes");
+      $("tabTasksBtn").textContent = t("Задачи", "Tasks");
+      $("searchInp").placeholder = t("Поиск или /sendlogs", "Search or /sendlogs");
+      $("newTaskInp").placeholder = t("Новая задача…", "Add a task…");
+      $("prioLbl").textContent = t("Приоритет:", "Priority:");
+      $("prio0").textContent = t("Обычный", "Normal");
+      $("prio1").textContent = t("Важный", "Medium");
+      $("prio2").textContent = t("Срочный", "High");
+      $("edTitle").placeholder = t("Заголовок", "Title");
+      $("edBlocksHint").textContent = t("Тяните «⋮⋮» или ↑↓ · вставка делит текст по курсору", "Drag '⋮⋮' or ↑↓ · inserting splits text at cursor");
+      $("tlText").textContent = t("Текст", "Text");
+      $("tlCheck").textContent = t("Список", "List");
+      $("tlPhoto").textContent = t("Фото", "Photo");
+      $("tlSketch").textContent = t("Рисунок", "Sketch");
+      $("tlMap").textContent = t("Древо", "Map");
+      $("tlSkin").textContent = t("Фон", "Theme");
+      $("tlTag").textContent = t("Тег", "Tag");
+      $("edTrashTxt").textContent = t("В корзине", "In Trash");
+      $("edRestoreBtn").textContent = t("Восстановить", "Restore");
+      $("edPermDelBtn").textContent = t("Удалить", "Delete");
+      $("viewModeBtn").textContent = settings.viewMode === "grid" ? "▦" : "☰";
+      if (hasNative() && window.LumiNative.telemetrySetLang) window.LumiNative.telemetrySetLang(settings.lang);
+    }
+
+    function renderGroupStrip() {
+      const strip = $("groupStrip");
+      strip.innerHTML = "";
+      const addPill = (id, label) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pill" + (selectedGroupId === id ? " active" : "");
+        b.textContent = label;
+        b.onclick = () => { selectedGroupId = id; renderGroupStrip(); renderFeed(); };
+        strip.appendChild(b);
+      };
+      addPill("all", t("Все", "All"));
+      store.folders.forEach((f) => addPill(f.id, groupName(f)));
+      addPill("hidden", (vaultUnlocked ? "🔓 " : "🔒 ") + t("Скрытые", "Hidden"));
+      addPill("trash", t("Корзина", "Trash"));
+
+      if (selectedGroupId === "all") $("groupHeading").textContent = t("Все заметки", "All notes");
+      else if (selectedGroupId === "hidden") $("groupHeading").textContent = t("Скрытые", "Hidden");
+      else if (selectedGroupId === "trash") $("groupHeading").textContent = t("Корзина", "Trash");
+      else {
+        const f = store.folders.find((x) => x.id === selectedGroupId);
+        $("groupHeading").textContent = groupName(f);
+      }
+    }
+
+    function filteredNotes() {
+      let arr;
+      if (selectedGroupId === "trash") arr = store.notes.filter((n) => n.trashed);
+      else if (selectedGroupId === "hidden") arr = vaultUnlocked ? store.notes.filter((n) => !n.trashed && n.hidden) : [];
+      else if (selectedGroupId === "all") arr = store.notes.filter((n) => !n.trashed && !n.hidden);
+      else arr = store.notes.filter((n) => !n.trashed && !n.hidden && n.folderId === selectedGroupId);
+
+      const q = searchQuery.trim().toLowerCase();
+      if (q) {
+        arr = arr.filter((n) => {
+          if (n.hidden && !vaultUnlocked) return false;
+          const hay = ((n.title || "") + " " + (n.body || "") + " " + (n.tags || []).join(" ")).toLowerCase();
+          return hay.includes(q);
+        });
+      }
+      arr.sort((a, b) => {
+        if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+        if (settings.sortMode === "created") return (b.created || 0) - (a.created || 0);
+        if (settings.sortMode === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+        return (b.updated || 0) - (a.updated || 0);
+      });
+      return arr;
+    }
+
+    function renderFeed() {
+      const host = $("notesFeed");
+      host.innerHTML = "";
+
+      if (selectedGroupId === "hidden" && !vaultUnlocked) {
+        host.innerHTML = `<div class="empty-box"><div style="font-size:38px">🔒</div><div style="font-size:16px;font-weight:700;color:var(--text)">${t("Скрытые заметки", "Hidden Vault")}</div><div style="font-size:13px">${t("Зашифровано AES-256-GCM с вашим паролем.", "Encrypted with AES-256-GCM using your password.")}</div><button type="button" class="btn btn-amber" id="unlockVaultBtn">${store.vault.configured ? t("Ввести пароль", "Enter password") : t("Создать пароль", "Create password")}</button></div>`;
+        $("unlockVaultBtn").onclick = () => openVaultModal(store.vault.configured ? "unlock" : "setup");
+        return;
+      }
+
+      if (selectedGroupId === "hidden" && vaultUnlocked) {
+        const bn = document.createElement("div");
+        bn.className = "banner";
+        bn.innerHTML = `<span>🔓 ${t("Сейф открыт", "Vault unlocked")}</span><button type="button" class="btn btn-sm" id="lockBtn">${t("Закрыть", "Lock")}</button>`;
+        host.appendChild(bn);
+        $("lockBtn").onclick = () => lockVault(false);
+      }
+
+      if (selectedGroupId === "trash" && store.notes.some((n) => n.trashed)) {
+        const bn = document.createElement("div");
+        bn.className = "banner danger";
+        bn.innerHTML = `<span>${t("Корзина", "Trash")}</span><button type="button" class="btn btn-danger btn-sm" id="emptyTrashBtn">${t("Очистить", "Empty")}</button>`;
+        host.appendChild(bn);
+        $("emptyTrashBtn").onclick = async () => {
+          if (await showConfirm(t("Очистить корзину?", "Empty Trash?"), t("Все заметки в корзине будут удалены навсегда.", "All trashed notes will be permanently deleted."), t("Удалить", "Delete"), true)) {
+            store.notes = store.notes.filter((n) => !n.trashed);
+            saveStoreNow(); renderFeed(); toast(t("Корзина очищена", "Trash emptied"));
+          }
+        };
+      }
+
+      const items = filteredNotes();
+      if (items.length === 0) {
+        const e = document.createElement("div");
+        e.className = "empty-box";
+        e.innerHTML = `<div style="font-size:32px">📝</div><div>${searchQuery ? t("Ничего не найдено", "No matches") : t("Нет заметок — нажмите «+»", "No notes yet — tap '+'")}</div>`;
+        host.appendChild(e);
+        return;
+      }
+
+      const renderGroup = (label, list) => {
+        if (!list.length) return;
+        const lbl = document.createElement("div");
+        lbl.className = "sec-lbl"; lbl.textContent = label;
+        host.appendChild(lbl);
+        const grid = document.createElement("div");
+        grid.className = settings.viewMode === "grid" ? "cards-grid" : "cards-list";
+        list.forEach((n) => {
+          const sk = skinOf(n.skin);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "note-card";
+          card.style.background = settings.theme === "light" ? sk.lt : sk.dk;
+          const title = n.title || t("Без названия", "Untitled");
+          const body = String(n.body || "").slice(0, 120);
+          const doneC = (n.checklist || []).filter((c) => c.done).length;
+          const totC = (n.checklist || []).length;
+          const badges = [];
+          if (totC > 0) badges.push(`✓${doneC}/${totC}`);
+          if ((n.mindMaps || []).length > 0) badges.push(`⑂${n.mindMaps.length}`);
+          if (n.reminder) badges.push("⏰");
+          if (n.pinned) badges.push("📌");
+          card.innerHTML = `<div class="nc-title">${esc(title)}</div>${body ? `<div class="nc-body">${esc(body)}</div>` : ""}<div class="nc-meta"><span class="num">${esc(fmtRel(n.updated))}</span><span class="nc-badges num">${badges.join(" ")}</span></div>`;
+          card.onclick = () => openEditor(n.id);
+          grid.appendChild(card);
+        });
+        host.appendChild(grid);
+      };
+
+      const pinned = items.filter((n) => n.pinned);
+      const regular = items.filter((n) => !n.pinned);
+      if (pinned.length) renderGroup(t("Закреплённые", "Pinned"), pinned);
+      renderGroup(pinned.length ? t("Остальные", "Others") : t("Заметки", "Notes"), regular);
+    }
+
+    function renderTasks() {
+      const host = $("tasksHost");
+      host.innerHTML = "";
+      const act = store.tasks.filter((x) => !x.done).sort((a, b) => (b.priority || 0) - (a.priority || 0));
+      const done = store.tasks.filter((x) => x.done);
+      const mkTask = (item) => {
+        const card = document.createElement("div");
+        card.className = "task-card";
+        const cb = document.createElement("button");
+        cb.type = "button";
+        cb.className = "chk-box" + (item.done ? " done" : "");
+        cb.style.borderColor = item.done ? "var(--accent)" : (item.priority === 2 ? "var(--red)" : (item.priority === 1 ? "var(--accent)" : "var(--dim)"));
+        cb.textContent = item.done ? "✓" : "";
+        cb.onclick = () => { item.done = !item.done; saveStoreNow(); renderTasks(); };
+
+        const body = document.createElement("div"); body.className = "task-body";
+        const inp = document.createElement("input");
+        inp.className = "task-txt" + (item.done ? " done" : "");
+        inp.value = item.text || "";
+        inp.onchange = () => { const v = inp.value.trim(); if (v) { item.text = v; saveStoreNow(); } else inp.value = item.text; };
+        body.appendChild(inp);
+        if (item.due) {
+          const due = document.createElement("div");
+          due.className = "task-due" + (!item.done && item.due < Date.now() ? " overdue" : "");
+          due.textContent = "⏰ " + new Date(item.due).toLocaleString(settings.lang === "en" ? "en-US" : "ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+          body.appendChild(due);
+        }
+
+        const rm = document.createElement("button");
+        rm.type = "button"; rm.className = "icon-btn"; rm.style.width = "32px"; rm.style.height = "32px"; rm.textContent = "×";
+        rm.onclick = () => { store.tasks = store.tasks.filter((x) => x.id !== item.id); saveStoreNow(); renderTasks(); };
+
+        card.appendChild(cb); card.appendChild(body); card.appendChild(rm);
+        return card;
+      };
+
+      const aLbl = document.createElement("div"); aLbl.className = "sec-lbl num"; aLbl.textContent = `${t("Активные", "Active")} · ${act.length}`;
+      host.appendChild(aLbl);
+      if (act.length === 0) host.innerHTML += `<div class="empty-box" style="margin-top:4px">${t("Все задачи выполнены ✨", "All caught up ✨")}</div>`;
+      act.forEach((x) => host.appendChild(mkTask(x)));
+      if (done.length) {
+        const dLbl = document.createElement("div"); dLbl.className = "sec-lbl num"; dLbl.textContent = `${t("Выполненные", "Completed")} · ${done.length}`;
+        host.appendChild(dLbl);
+        done.forEach((x) => host.appendChild(mkTask(x)));
+      }
+    }
+
+    function syncPrioBtns() {
+      [0, 1, 2].forEach((p) => {
+        const b = $("prio" + p);
+        const on = p === newTaskPriority;
+        b.style.background = on ? (p === 2 ? "var(--red-soft)" : "var(--accent-soft)") : "var(--input)";
+        b.style.color = on ? (p === 2 ? "var(--red)" : "var(--accent-text)") : "var(--muted)";
+        b.style.borderColor = on ? (p === 2 ? "var(--red)" : "var(--accent-border)") : "var(--border)";
+      });
+    }
+
+    function renderAll() {
+      applyTheme();
+      applyLocale();
+      renderGroupStrip();
+      renderFeed();
+      renderTasks();
+      syncPrioBtns();
+      syncTelemetryContext();
+    }
+
+    // ====== 6. Unified Reorderable Block Note Editor + Inline Drawing Tab ======
+    let editDecrypted = null; // holds decrypted plain view when editing hidden note
+    let edMode = "note"; // "note" | "draw"
+    let edActiveBlockId = null;
+    let edActiveCursor = { start: 0, end: 0 };
+    let edSavedInsertTarget = null; // { blockId, start, end } captured before opening Draw tab or Photo picker
+    let skEditBlockId = null; // non-null when editing an existing drawing block
+
+    function ensureNoteBlocks(src) {
+      if (!Array.isArray(src.checklist)) src.checklist = [];
+      if (!Array.isArray(src.tags)) src.tags = [];
+      if (!Array.isArray(src.images)) src.images = [];
+      if (!Array.isArray(src.mindMaps)) src.mindMaps = [];
+      if (!Array.isArray(src.blocks) || src.blocks.length === 0) {
+        const blks = [];
+        const bText = String(src.body || "");
+        if (bText || (src.checklist.length === 0 && src.mindMaps.length === 0 && src.images.length === 0)) {
+          blks.push({ id: uid(), type: "text", text: bText });
+        }
+        if (src.checklist.length > 0) {
+          blks.push({ id: uid(), type: "checklist", items: src.checklist.map((c) => ({ id: c.id || uid(), text: c.text || "", done: !!c.done })) });
+        }
+        src.mindMaps.forEach((mm) => {
+          blks.push({ id: uid(), type: "mindmap", mapId: mm.id });
+        });
+        src.images.forEach((im) => {
+          blks.push({ id: uid(), type: "image", dataUrl: im.dataUrl, isDrawing: !!im.isDrawing, strokes: im.strokes || null, paper: !!im.paper, sw: im.sw || 0, sh: im.sh || 0 });
+        });
+        if (blks.length === 0) blks.push({ id: uid(), type: "text", text: "" });
+        src.blocks = blks;
+      }
+      return src.blocks;
+    }
+
+    function syncNoteLegacyFromBlocks(target) {
+      const blks = Array.isArray(target.blocks) ? target.blocks : [];
+      target.body = blks
+        .filter((b) => b.type === "text" || b.type === "callout")
+        .map((b) => String(b.text || ""))
+        .filter((s, idx, arr) => s.length > 0 || arr.length === 1)
+        .join("\n\n");
+      const allChk = [];
+      blks.forEach((b) => {
+        if (b.type === "checklist" && Array.isArray(b.items)) {
+          b.items.forEach((it) => allChk.push(it));
+        }
+      });
+      target.checklist = allChk;
+      target.images = blks
+        .filter((b) => b.type === "image" && b.dataUrl)
+        .map((b) => ({ id: b.id, dataUrl: b.dataUrl, isDrawing: !!b.isDrawing }));
+      const liveMapIds = new Set(blks.filter((b) => b.type === "mindmap").map((b) => b.mapId));
+      target.mindMaps = (target.mindMaps || []).filter((m) => liveMapIds.has(m.id));
+    }
+
+    function captureInsertTarget() {
+      const n = activeNote();
+      if (!n) return null;
+      const src = editDecrypted || n;
+      ensureNoteBlocks(src);
+      if (edActiveBlockId && src.blocks.some((b) => b.id === edActiveBlockId && (b.type === "text" || b.type === "callout"))) {
+        return { blockId: edActiveBlockId, start: edActiveCursor.start, end: edActiveCursor.end };
+      }
+      return null;
+    }
+
+    // Splits a text/callout block cleanly at cursor so inserted media/list/map/card NEVER overlaps!
+    function insertBlockAtCursor(newBlock, explicitTarget) {
+      const n = activeNote();
+      if (!n) return;
+      const src = editDecrypted || n;
+      const blks = ensureNoteBlocks(src);
+      const tgt = explicitTarget !== undefined ? explicitTarget : captureInsertTarget();
+      let idx = -1;
+      if (tgt && tgt.blockId) idx = blks.findIndex((b) => b.id === tgt.blockId);
+      if (idx === -1 && edActiveBlockId) idx = blks.findIndex((b) => b.id === edActiveBlockId);
+
+      if (idx >= 0 && (blks[idx].type === "text" || blks[idx].type === "callout")) {
+        const cur = blks[idx];
+        const full = String(cur.text || "");
+        const s = tgt && tgt.blockId === cur.id ? clamp(tgt.start, 0, full.length) : clamp(edActiveCursor.start, 0, full.length);
+        const e = tgt && tgt.blockId === cur.id ? clamp(tgt.end, s, full.length) : clamp(edActiveCursor.end, s, full.length);
+        const before = full.slice(0, s).replace(/\n$/, "");
+        const after = full.slice(e).replace(/^\n/, "");
+        const pieces = [];
+        if (before.length > 0) pieces.push({ id: cur.id, type: cur.type, skin: cur.skin || "default", text: before });
+        pieces.push(newBlock);
+        const tailId = uid();
+        if (after.length > 0) {
+          pieces.push({ id: tailId, type: cur.type, skin: cur.skin || "default", text: after });
+          edActiveBlockId = tailId;
+          edActiveCursor = { start: 0, end: 0 };
+        } else {
+          pieces.push({ id: tailId, type: "text", text: "" });
+          edActiveBlockId = tailId;
+          edActiveCursor = { start: 0, end: 0 };
+        }
+        blks.splice(idx, 1, ...pieces);
+      } else if (idx >= 0) {
+        const insertAt = idx + 1;
+        const needTail = insertAt >= blks.length || blks[insertAt].type !== "text";
+        const pieces = [newBlock];
+        if (needTail) pieces.push({ id: uid(), type: "text", text: "" });
+        blks.splice(insertAt, 0, ...pieces);
+        edActiveBlockId = newBlock.id;
+      } else {
+        blks.push(newBlock);
+        const tail = { id: uid(), type: "text", text: "" };
+        blks.push(tail);
+        edActiveBlockId = tail.id;
+        edActiveCursor = { start: 0, end: 0 };
+      }
+      renderEditorExtras(src, n);
+      flushEditorSave();
+      setTimeout(() => {
+        const el = document.querySelector(`[data-blk-id="${newBlock.id}"]`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 60);
+    }
+
+    function moveBlock(fromIdx, toIdx) {
+      const n = activeNote(); if (!n) return;
+      const src = editDecrypted || n;
+      const blks = ensureNoteBlocks(src);
+      if (fromIdx < 0 || fromIdx >= blks.length || toIdx < 0 || toIdx >= blks.length || fromIdx === toIdx) return;
+      const [item] = blks.splice(fromIdx, 1);
+      blks.splice(toIdx, 0, item);
+      renderEditorExtras(src, n);
+      flushEditorSave();
+      recordAction("block_move", true, 0, item.type);
+    }
+
+    function autoGrowTa(el) {
+      if (!el || !el.style) return;
+      el.style.height = "auto";
+      const h = el.scrollHeight || 44;
+      el.style.height = Math.max(44, h) + "px";
+    }
+
+    function openSketchEditorModal(editBlk) {
+      if (editBlk) {
+        skEditBlockId = editBlk.id;
+        skPaper = !!editBlk.paper;
+        skItems = Array.isArray(editBlk.strokes) ? JSON.parse(JSON.stringify(editBlk.strokes)) : [];
+        skRedo = [];
+        skOrigW = editBlk.sw || 0;
+        skOrigH = editBlk.sh || 0;
+        $("skInsert").textContent = t("Обновить", "Update");
+      } else {
+        skEditBlockId = null;
+        skPaper = settings.theme === "light";
+        skColor = skPaper ? "#1A1A1C" : "#FF9F0A";
+        skTool = "pen"; skSize = 4.0; skItems = []; skRedo = []; skOrigW = 0; skOrigH = 0;
+        edSavedInsertTarget = captureInsertTarget();
+        $("skInsert").textContent = t("Вставить", "Insert");
+      }
+      $("skPadTitle").textContent = t("Рисунок / Набросок", "Sketch Pad");
+      $("skPen").textContent = t("Перо", "Pen");
+      $("skMarker").textContent = t("Маркер", "Marker");
+      $("skLine").textContent = t("Линия", "Line");
+      $("skBox").textContent = t("Рамка", "Box");
+      $("skEraser").textContent = t("Ластик", "Eraser");
+      $("skCancel").textContent = t("Отмена", "Cancel");
+      openModal("sketchModal");
+      setTimeout(() => {
+        sizeSketchCanvases();
+        if (skOrigW > 0 && skOrigH > 0 && (Math.abs(skOrigW - skLogicalW) > 1 || Math.abs(skOrigH - skLogicalH) > 1)) {
+          const sx = skLogicalW / skOrigW;
+          const sy = skLogicalH / skOrigH;
+          skItems.forEach((it) => {
+            if (it.tool === "line" || it.tool === "box") {
+              it.x1 *= sx; it.x2 *= sx; it.y1 *= sy; it.y2 *= sy;
+            } else if (Array.isArray(it.pts)) {
+              it.pts.forEach((p) => { p.x *= sx; p.y *= sy; });
+            }
+          });
+          skOrigW = 0; skOrigH = 0;
+        }
+        renderSketchToolUi();
+        redrawSketch();
+        drawToolPreview(true);
+      }, 40);
+    }
+
+    async function openEditor(id) {
+      const n = store.notes.find((x) => x.id === id);
+      if (!n) return;
+      selectedNoteId = id;
+      editDecrypted = n.hidden ? await notePayload(n) : null;
+      const src = editDecrypted || n;
+      ensureNoteBlocks(src);
+      edActiveBlockId = src.blocks[0] ? src.blocks[0].id : null;
+      edActiveCursor = { start: 0, end: 0 };
+      edSavedInsertTarget = null;
+      skEditBlockId = null; skItems = []; skRedo = []; skOrigW = 0; skOrigH = 0;
+      const sk = skinOf(n.skin);
+      $("editorView").style.background = settings.theme === "light" ? sk.lt : sk.dk;
+      $("edTitle").value = src.title || "";
+      $("edTrashBanner").style.display = n.trashed ? "flex" : "none";
+      const grp = store.folders.find((f) => f.id === n.folderId);
+      $("edGroupBtn").textContent = groupName(grp) + " ▾";
+      $("edPinBtn").style.color = n.pinned ? "var(--accent-text)" : "var(--muted)";
+      renderEditorExtras(src, n);
+      $("editorView").classList.remove("hidden");
+      $("fabBtn").classList.add("hidden");
+      recordAction("note_open", true, 0, n.hidden ? "vault" : "plain");
+    }
+
+    function closeEditor() {
+      flushEditorSave();
+      closeModal("sketchModal");
+      skEditBlockId = null; skItems = []; skRedo = []; edSavedInsertTarget = null;
+      $("editorView").classList.add("hidden");
+      $("fabBtn").classList.remove("hidden");
+      editDecrypted = null;
+      renderGroupStrip();
+      renderFeed();
+    }
+
+    async function flushEditorSave() {
+      const n = activeNote();
+      if (!n) return;
+      const target = editDecrypted || n;
+      target.title = $("edTitle").value;
+      ensureNoteBlocks(target);
+      syncNoteLegacyFromBlocks(target);
+      n.updated = Date.now();
+      if (n.hidden && vaultUnlocked && vaultKey && editDecrypted) {
+        n.enc = await encryptPayload(editDecrypted, vaultKey);
+      }
+      saveStoreNow();
+    }
+
+    function updateEdMeta(src, n) {
+      const blks = ensureNoteBlocks(src);
+      const joined = blks.filter((b) => b.type === "text" || b.type === "callout").map((b) => b.text || "").join(" ").trim();
+      const words = joined ? joined.split(/\s+/).length : 0;
+      const parts = [fmtRel(n.updated), words + " " + t("сл.", "w"), blks.length + " " + t("бл.", "blk")];
+      if (n.reminder) parts.push("⏰ " + new Date(n.reminder).toLocaleString(settings.lang === "en" ? "en-US" : "ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
+      $("edMeta").textContent = parts.join(" · ");
+    }
+
+    function attachBlockDrag(handle, wrap, idx, total) {
+      handle.onpointerdown = (e) => {
+        if (total < 2) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+        wrap.classList.add("dragging");
+        const host = $("edBlocksHost");
+        const scroller = $("edScroll");
+        let targetIdx = idx;
+        let dropAfter = false;
+
+        const clearMarks = () => {
+          const all = host.querySelectorAll(".blk-wrap");
+          for (let i = 0; i < all.length; i++) all[i].classList.remove("drop-before", "drop-after");
+        };
+
+        const onMove = (ev) => {
+          const y = ev.clientY;
+          const sRect = scroller.getBoundingClientRect();
+          if (y < sRect.top + 56) scroller.scrollTop -= 12;
+          else if (y > sRect.bottom - 56) scroller.scrollTop += 12;
+          clearMarks();
+          const all = host.querySelectorAll(".blk-wrap");
+          targetIdx = idx;
+          dropAfter = false;
+          for (let i = 0; i < all.length; i++) {
+            const el = all[i];
+            const r = el.getBoundingClientRect();
+            if (y >= r.top && y <= r.bottom) {
+              dropAfter = y > (r.top + r.bottom) / 2;
+              targetIdx = i;
+              if (i !== idx) el.classList.add(dropAfter ? "drop-after" : "drop-before");
+              break;
+            } else if (i === all.length - 1 && y > r.bottom) {
+              targetIdx = i;
+              dropAfter = true;
+              if (i !== idx) el.classList.add("drop-after");
+            } else if (i === 0 && y < r.top) {
+              targetIdx = 0;
+              dropAfter = false;
+              if (idx !== 0) el.classList.add("drop-before");
+            }
+          }
+        };
+
+        const onUp = () => {
+          wrap.classList.remove("dragging");
+          clearMarks();
+          handle.onpointermove = null;
+          handle.onpointerup = null;
+          handle.onpointercancel = null;
+          let dest = targetIdx + (dropAfter ? 1 : 0);
+          if (dest > idx) dest -= 1;
+          if (dest !== idx) moveBlock(idx, dest);
+        };
+
+        handle.onpointermove = onMove;
+        handle.onpointerup = onUp;
+        handle.onpointercancel = onUp;
+      };
+    }
+
+    function renderEditorExtras(src, n) {
+      const blks = ensureNoteBlocks(src);
+      updateEdMeta(src, n);
+
+      const tagsEl = $("edTags"); tagsEl.innerHTML = "";
+      (src.tags || []).forEach((tg) => {
+        const c = document.createElement("span");
+        c.className = "tag-chip";
+        c.innerHTML = `#${esc(tg)} <button type="button" style="color:inherit;font-size:13px">×</button>`;
+        c.querySelector("button").onclick = () => { src.tags = src.tags.filter((x) => x !== tg); renderEditorExtras(src, n); flushEditorSave(); };
+        tagsEl.appendChild(c);
+      });
+
+      const host = $("edBlocksHost");
+      host.innerHTML = "";
+
+      blks.forEach((blk, idx) => {
+        const isTextish = blk.type === "text" || blk.type === "callout";
+        const wrap = document.createElement("div");
+        wrap.className = "blk-wrap " + (blk.type === "text" ? "blk-text" : "blk-card");
+        wrap.setAttribute("data-blk-id", blk.id);
+        if (blk.type === "callout") {
+          const sk = skinOf(blk.skin || "amber");
+          wrap.style.background = settings.theme === "light" ? sk.lt : sk.dk;
+          wrap.style.borderColor = "var(--accent-border)";
+        }
+
+        // Block control bar (⋮⋮ drag handle + ↑↓ + optional tint/edit + delete)
+        const bar = document.createElement("div");
+        bar.className = "blk-bar";
+        const bl = document.createElement("div");
+        bl.className = "blk-bar-l";
+        const handle = document.createElement("span");
+        handle.className = "blk-handle";
+        handle.textContent = "⋮⋮";
+        handle.title = t("Перетащить", "Drag");
+        bl.appendChild(handle);
+        if (blk.type !== "text") {
+          const lbl = document.createElement("span");
+          lbl.className = "blk-tag";
+          lbl.textContent = blk.type === "image" ? (blk.isDrawing ? t("Рисунок", "Drawing") : t("Фото", "Photo"))
+            : blk.type === "checklist" ? t("Список", "Checklist")
+            : blk.type === "mindmap" ? t("Древо", "Mind Map")
+            : t("Фон-блок", "Color Card");
+          bl.appendChild(lbl);
+        }
+
+        const br = document.createElement("div");
+        br.className = "blk-bar-r";
+        const mkMini = (txt, fn, dis, cls) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "blk-mini" + (cls ? " " + cls : "");
+          b.textContent = txt;
+          if (dis) b.disabled = true;
+          b.onclick = (e) => { e.stopPropagation(); fn(); };
+          return b;
+        };
+
+        if (blk.type === "image" && blk.isDrawing && Array.isArray(blk.strokes)) {
+          br.appendChild(mkMini("✎", () => openSketchEditorModal(blk), false));
+        }
+        if (blk.type === "callout") {
+          br.appendChild(mkMini("◐", () => {
+            const curI = SKINS.findIndex((s) => s.id === (blk.skin || "amber"));
+            blk.skin = SKINS[(curI + 1) % SKINS.length].id;
+            renderEditorExtras(src, n); flushEditorSave();
+          }, false));
+        }
+        br.appendChild(mkMini("↑", () => moveBlock(idx, idx - 1), idx === 0));
+        br.appendChild(mkMini("↓", () => moveBlock(idx, idx + 1), idx === blks.length - 1));
+        br.appendChild(mkMini("×", async () => {
+          if (blk.type === "mindmap") {
+            const mm = (src.mindMaps || []).find((m) => m.id === blk.mapId);
+            if (mm && !(await showConfirm(t("Удалить древо?", "Delete mind map?"), mm.title, t("Удалить", "Delete"), true))) return;
+          }
+          blks.splice(idx, 1);
+          if (blks.length === 0) blks.push({ id: uid(), type: "text", text: "" });
+          if (edActiveBlockId === blk.id) { edActiveBlockId = blks[0].id; edActiveCursor = { start: 0, end: 0 }; }
+          renderEditorExtras(src, n); flushEditorSave();
+        }, false, "danger"));
+
+        bar.appendChild(bl);
+        bar.appendChild(br);
+        wrap.appendChild(bar);
+        attachBlockDrag(handle, wrap, idx, blks.length);
+
+        // Block Body
+        if (isTextish) {
+          const ta = document.createElement("textarea");
+          ta.className = "blk-ta";
+          ta.value = blk.text || "";
+          ta.placeholder = blk.type === "callout"
+            ? t("Текст в выделенном блоке…", "Highlighted note text…")
+            : (idx === 0 ? t("Начните писать…", "Start writing…") : t("Продолжение текста…", "Continue writing…"));
+          const syncCursor = () => {
+            edActiveBlockId = blk.id;
+            edActiveCursor = { start: ta.selectionStart || 0, end: ta.selectionEnd || 0 };
+          };
+          ta.onfocus = () => { wrap.classList.add("focused"); syncCursor(); };
+          ta.onblur = () => { wrap.classList.remove("focused"); };
+          ta.onclick = syncCursor;
+          ta.onkeyup = syncCursor;
+          ta.onselect = syncCursor;
+          ta.oninput = () => {
+            blk.text = ta.value;
+            syncCursor();
+            autoGrowTa(ta);
+            updateEdMeta(src, n);
+            scheduleSave();
+          };
+          wrap.appendChild(ta);
+          setTimeout(() => autoGrowTa(ta), 0);
+        } else if (blk.type === "image") {
+          const box = document.createElement("div");
+          box.className = "blk-img-box";
+          const img = document.createElement("img");
+          img.src = blk.dataUrl || "";
+          img.alt = "";
+          if (blk.isDrawing && Array.isArray(blk.strokes)) {
+            img.onclick = () => openSketchEditorModal(blk);
+          }
+          box.appendChild(img);
+          wrap.appendChild(box);
+        } else if (blk.type === "checklist") {
+          if (!Array.isArray(blk.items)) blk.items = [];
+          blk.items.forEach((it) => {
+            const row = document.createElement("div"); row.className = "chk-row";
+            const box = document.createElement("button"); box.type = "button"; box.className = "chk-box" + (it.done ? " done" : ""); box.textContent = it.done ? "✓" : "";
+            box.onclick = () => { it.done = !it.done; renderEditorExtras(src, n); flushEditorSave(); };
+            const inp = document.createElement("input"); inp.className = "chk-inp" + (it.done ? " done" : ""); inp.value = it.text || "";
+            inp.placeholder = t("Пункт списка…", "List item…");
+            inp.oninput = () => { it.text = inp.value; scheduleSave(); };
+            const rm = document.createElement("button"); rm.type = "button"; rm.className = "icon-btn"; rm.style.width = "28px"; rm.style.height = "28px"; rm.textContent = "×";
+            rm.onclick = () => { blk.items = blk.items.filter((x) => x.id !== it.id); renderEditorExtras(src, n); flushEditorSave(); };
+            row.appendChild(box); row.appendChild(inp); row.appendChild(rm);
+            wrap.appendChild(row);
+          });
+          const addBtn = document.createElement("button");
+          addBtn.type = "button"; addBtn.className = "btn btn-sm"; addBtn.style.marginTop = "6px";
+          addBtn.textContent = t("+ Пункт", "+ Item");
+          addBtn.onclick = () => {
+            blk.items.push({ id: uid(), text: "", done: false });
+            renderEditorExtras(src, n); flushEditorSave();
+          };
+          wrap.appendChild(addBtn);
+        } else if (blk.type === "mindmap") {
+          const mm = (src.mindMaps || []).find((m) => m.id === blk.mapId);
+          const row = document.createElement("div");
+          row.className = "blk-mm-row";
+          const info = document.createElement("div");
+          info.innerHTML = `<div style="font-weight:700;font-size:14px">⑂ ${esc(mm ? mm.title : t("Древо мыслей", "Mind Map"))}</div><div style="font-size:11.5px;color:var(--muted)" class="num">${mm && mm.nodes ? mm.nodes.length : 0} ${t("узлов", "nodes")}</div>`;
+          const openBtn = document.createElement("button");
+          openBtn.type = "button"; openBtn.className = "btn btn-amber btn-sm";
+          openBtn.textContent = t("Открыть", "Open");
+          openBtn.onclick = () => { if (mm) openMindMap(mm.id); };
+          row.appendChild(info); row.appendChild(openBtn);
+          wrap.appendChild(row);
+        }
+
+        host.appendChild(wrap);
+      });
+    }
+
+    async function createNewNote() {
+      if (selectedGroupId === "hidden" && !vaultUnlocked) {
+        openVaultModal(store.vault.configured ? "unlock" : "setup"); return;
+      }
+      const firstBlk = { id: uid(), type: "text", text: "" };
+      const n = {
+        id: uid(),
+        folderId: (selectedGroupId === "all" || selectedGroupId === "hidden" || selectedGroupId === "trash") ? "" : selectedGroupId,
+        skin: "default", pinned: false, hidden: selectedGroupId === "hidden", trashed: false,
+        title: "", body: "", checklist: [], tags: [], images: [], mindMaps: [], blocks: [firstBlk],
+        created: Date.now(), updated: Date.now(), reminder: null
+      };
+      if (n.hidden && vaultUnlocked && vaultKey) {
+        n.enc = await encryptPayload({ title: "", body: "", checklist: [], tags: [], images: [], mindMaps: [], blocks: [firstBlk] }, vaultKey);
+      }
+      store.notes.unshift(n);
+      saveStoreNow();
+      recordAction("note_create", true, 0, "total=" + store.notes.length);
+      openEditor(n.id);
+    }
+
+    // ====== 7. Groups Management (All / Hidden / Trash protected; ALL custom/starter groups deletable!) ======
+    function openGroupsModal() {
+      $("gmTitle").textContent = t("Управление группами", "Manage Groups");
+      $("gmHint").textContent = t("Защищены только «Все», «Скрытые» и «Корзина».", "Built-in All, Hidden & Trash cannot be deleted.");
+      $("gmAddBtn").textContent = t("+ Группа", "+ Group");
+      renderGroupsModalList();
+      openModal("groupsModal");
+    }
+    function renderGroupsModalList() {
+      const host = $("gmList"); host.innerHTML = "";
+      if (store.folders.length === 0) {
+        host.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px">${t("Групп нет — нажмите «+ Группа»", "No groups yet — tap '+ Group'")}</div>`;
+        return;
+      }
+      store.folders.forEach((f) => {
+        const cnt = store.notes.filter((n) => !n.trashed && !n.hidden && n.folderId === f.id).length;
+        const row = document.createElement("div"); row.className = "mm-card";
+        row.innerHTML = `<div><div style="font-weight:600">${esc(f.icon || "📁")} ${esc(groupName(f))}</div><div style="font-size:11.5px;color:var(--muted)" class="num">${cnt} ${t("заметок", "notes")}</div></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-sm">✎</button><button type="button" class="btn btn-danger btn-sm">🗑</button></div>`;
+        const btns = row.querySelectorAll("button");
+        btns[0].onclick = async () => {
+          const nn = await showPrompt(t("Переименовать группу", "Rename group"), t("Название", "Name"), groupName(f));
+          if (nn) { f.name = nn; saveStoreNow(); renderGroupsModalList(); renderGroupStrip(); }
+        };
+        btns[1].onclick = async () => {
+          const msg = cnt > 0
+            ? t(`Группа «${groupName(f)}» будет удалена. Заметки (${cnt}) останутся в «Все».`, `Group "${groupName(f)}" will be deleted. All ${cnt} note(s) stay under All.`)
+            : t(`Удалить группу «${groupName(f)}»?`, `Delete group "${groupName(f)}"?`);
+          if (await showConfirm(t("Удалить группу?", "Delete group?"), msg, t("Удалить", "Delete"), true)) {
+            store.notes.forEach((n) => { if (n.folderId === f.id) n.folderId = ""; });
+            store.folders = store.folders.filter((x) => x.id !== f.id);
+            if (selectedGroupId === f.id) selectedGroupId = "all";
+            saveStoreNow(); renderGroupsModalList(); renderGroupStrip(); renderFeed();
+            recordAction("group_delete", true, 0, "total=" + store.folders.length);
+            toast(t("Группа удалена", "Group deleted"));
+          }
+        };
+        host.appendChild(row);
+      });
+    }
+
+    // ====== 8. Inline Drawing Engine (lives inside Note Editor "Рисунок" tab!) ======
+    let skTool = "pen", skColor = "#FF9F0A", skSize = 4.0, skPaper = false;
+    let skItems = [], skRedo = [], skDrawing = false, skCur = null, skPt = { x: -999, y: -999 };
+    let skOrigW = 0, skOrigH = 0;
+    const skBgHex = () => skPaper ? "#FFFDF8" : "#15161B";
+
+    function openSketchModal() {
+      openSketchEditorModal(null);
+    }
+
+    let skDpr = 1, skLogicalW = 360, skLogicalH = 480;
+    function sizeSketchCanvases() {
+      const st = $("sketchStage");
+      skDpr = Math.min(2, window.devicePixelRatio || 1);
+      skLogicalW = Math.max(280, st.clientWidth || 360);
+      skLogicalH = Math.max(240, st.clientHeight || 420);
+      ["sketchCanvas", "sketchOverlay"].forEach((cid) => {
+        const c = $(cid);
+        c.width = Math.round(skLogicalW * skDpr);
+        c.height = Math.round(skLogicalH * skDpr);
+        const cx = c.getContext("2d");
+        if (cx && cx.setTransform) cx.setTransform(skDpr, 0, 0, skDpr, 0, 0);
+      });
+      st.style.background = skBgHex();
+    }
+
+    function renderSketchToolUi() {
+      [["skPen", "pen"], ["skMarker", "marker"], ["skLine", "line"], ["skBox", "box"], ["skEraser", "eraser"]].forEach(([id, k]) => {
+        const b = $(id); const on = skTool === k;
+        b.style.background = on ? "var(--accent-soft)" : "var(--input)";
+        b.style.color = on ? "var(--accent-text)" : "var(--text)";
+        b.style.borderColor = on ? "var(--accent-border)" : "var(--border)";
+      });
+      $("skPaperBtn").textContent = skPaper ? t("☀ Бумага", "☀ Paper") : t("☾ Графит", "☾ Dark");
+
+      const cols = $("skColors"); cols.innerHTML = "";
+      ["#1A1A1C", "#FFFFFF", "#FF9F0A", "#3B82F6", "#A870E8", "#30B87A", "#E53935"].forEach((hex) => {
+        const d = document.createElement("button");
+        d.type = "button"; d.className = "color-dot" + (skColor === hex ? " active" : "");
+        d.style.background = hex;
+        d.onclick = () => { skColor = hex; if (skTool === "eraser") skTool = "pen"; renderSketchToolUi(); drawToolPreview(true); };
+        cols.appendChild(d);
+      });
+
+      const sz = $("skSizes"); sz.innerHTML = "";
+      [[2.5, "S"], [4.0, "M"], [9.0, "L"], [16.0, "XL"]].forEach(([v, lbl]) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-sm"; b.textContent = lbl;
+        const on = skSize === v;
+        b.style.background = on ? "var(--accent-soft)" : "var(--input)";
+        b.style.color = on ? "var(--accent-text)" : "var(--text)";
+        b.style.borderColor = on ? "var(--accent-border)" : "var(--border)";
+        b.onclick = () => { skSize = v; renderSketchToolUi(); drawToolPreview(true); };
+        sz.appendChild(b);
+      });
+    }
+
+    function redrawSketch() {
+      const c = $("sketchCanvas");
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = skBgHex();
+      ctx.fillRect(0, 0, skLogicalW, skLogicalH);
+      const list = skCur ? skItems.concat([skCur]) : skItems;
+      list.forEach((it) => {
+        ctx.save();
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = it.tool === "eraser" ? skBgHex() : it.color;
+        ctx.globalAlpha = it.tool === "marker" ? 0.4 : 1.0;
+        ctx.lineWidth = it.width;
+        if (it.tool === "line") {
+          ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+        } else if (it.tool === "box") {
+          ctx.strokeRect(Math.min(it.x1, it.x2), Math.min(it.y1, it.y2), Math.abs(it.x2 - it.x1), Math.abs(it.y2 - it.y1));
+        } else {
+          ctx.beginPath();
+          it.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    function toolStrokeWidth(tool, size) {
+      if (tool === "eraser") return ERASER_SIZES[size] || 24;
+      if (tool === "marker") return Math.max(16, size * 2.4);
+      return size;
+    }
+
+    function drawToolPreview(centerFallback) {
+      const oc = $("sketchOverlay");
+      const ctx = oc.getContext("2d");
+      ctx.clearRect(0, 0, skLogicalW, skLogicalH);
+      const x = skPt.x >= 0 ? skPt.x : (centerFallback ? skLogicalW / 2 : -999);
+      const y = skPt.y >= 0 ? skPt.y : (centerFallback ? skLogicalH / 2 : -999);
+      if (x < 0) return;
+
+      const strokeD = toolStrokeWidth(skTool, skSize);
+      const boxD = Math.max(strokeD, 14);
+      const r = boxD / 2;
+      const outerStroke = skPaper ? "rgba(26,26,28,0.88)" : "rgba(255,255,255,0.92)";
+      const innerStroke = skPaper ? "rgba(255,255,255,0.82)" : "rgba(0,0,0,0.58)";
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (skTool === "eraser") {
+        ctx.fillStyle = skPaper ? "rgba(26,26,28,0.08)" : "rgba(255,255,255,0.10)";
+      } else if (skTool === "marker") {
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = skColor;
+      } else {
+        ctx.fillStyle = skPaper ? "rgba(26,26,28,0.06)" : "rgba(255,255,255,0.08)";
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+
+      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = outerStroke;
+      ctx.stroke();
+
+      ctx.beginPath(); ctx.arc(x, y, Math.max(2, r - 1.6), 0, Math.PI * 2);
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = innerStroke;
+      ctx.stroke();
+
+      const dotR = (skTool === "eraser" || skTool === "marker") ? 1.8 : Math.max(1.5, Math.min(r - 1, strokeD / 2));
+      ctx.beginPath(); ctx.arc(x, y, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = (skTool === "eraser" || skTool === "marker") ? outerStroke : skColor;
+      ctx.fill();
+      ctx.restore();
+    }
+    const drawEraserRing = drawToolPreview;
+
+    function canvasPt(ev) {
+      const r = $("sketchCanvas").getBoundingClientRect();
+      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+
+    // ====== 9. Visual Touch Mind Map Engine (dot grid, Bezier arrows, floating +, pinch-zoom, inline edit dock) ======
+    function ensureMindMapRoot(mm) {
+      if (!Array.isArray(mm.nodes)) mm.nodes = [];
+      if (mm.nodes.length === 0) {
+        mm.nodes.push({ id: "r", parentId: "", text: t("Главная идея", "Main idea"), color: "#FF9F0A", collapsed: false });
+      }
+      if (!mmSelectedId || !mm.nodes.some((x) => x.id === mmSelectedId)) {
+        mmSelectedId = mm.nodes[0].id;
+      }
+    }
+
+    function nodeWidthFor(text) {
+      const len = String(text || "").length;
+      return clamp(Math.round(Math.max(114, len * 8.1 + 38)), 114, 232);
+    }
+
+    function syncMmDock(mm) {
+      const sel = (mm.nodes || []).find((x) => x.id === mmSelectedId) || null;
+      const isRoot = !!(sel && !sel.parentId);
+      $("mmAddChild").disabled = !sel;
+      $("mmAddSib").disabled = !sel || isRoot;
+      $("mmEditBtn").disabled = !sel;
+      $("mmDelNodeBtn").disabled = !sel || isRoot;
+      $("mmSelLabel").textContent = sel
+        ? (isRoot ? t("Корень: ", "Root: ") : t("Узел: ", "Node: ")) + "«" + String(sel.text || "") + "»"
+        : t("Выберите узел", "Select a node");
+      const dots = $("mmColorRow").querySelectorAll(".color-dot");
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        d.className = "color-dot" + (sel && d.getAttribute("data-col") === (sel.color || "#FF9F0A") ? " active" : "");
+      }
+    }
+
+    function closeMmEdit() {
+      mmEditMode = null;
+      $("mmEditDock").classList.remove("active");
+      $("mmViewDock").style.display = "flex";
+    }
+
+    function openMmEdit(mode) {
+      const mm = currentMindMap(); if (!mm) return;
+      ensureMindMapRoot(mm);
+      const sel = mm.nodes.find((x) => x.id === mmSelectedId); if (!sel) return;
+      if (mode === "sibling" && !sel.parentId) { toast(t("У корня нет соседей", "Root has no siblings")); return; }
+      mmEditMode = mode;
+      $("mmEditModeLbl").textContent = mode === "child"
+        ? t("+ Новая ветка", "+ New branch")
+        : mode === "sibling" ? t("+ Новый сосед", "+ New sibling")
+        : t("✎ Изменить текст", "✎ Edit text");
+      $("mmEditTargetLbl").textContent = mode === "edit" ? "" : "→ " + String(sel.text || "").slice(0, 22);
+      const inp = $("mmEditInp");
+      inp.placeholder = t("Введите текст узла...", "Enter node text...");
+      inp.value = mode === "edit" ? (sel.text || "") : "";
+      $("mmViewDock").style.display = "none";
+      $("mmEditDock").classList.add("active");
+      setTimeout(() => { inp.focus(); if (mode === "edit") inp.select(); }, 50);
+    }
+
+    function commitMmEdit() {
+      const mm = currentMindMap(); if (!mm || !mmEditMode) return;
+      const txt = $("mmEditInp").value.trim();
+      if (!txt) { $("mmEditInp").focus(); return; }
+      const sel = mm.nodes.find((x) => x.id === mmSelectedId);
+      if (!sel) { closeMmEdit(); return; }
+      if (mmEditMode === "child") {
+        sel.collapsed = false;
+        const id = uid();
+        mm.nodes.push({ id, parentId: sel.id, text: txt, color: BRANCH_COLORS[mm.nodes.length % BRANCH_COLORS.length], collapsed: false });
+        mmSelectedId = id;
+        recordAction("mm_add_child", true, 0, "");
+      } else if (mmEditMode === "sibling" && sel.parentId) {
+        const id = uid();
+        mm.nodes.push({ id, parentId: sel.parentId, text: txt, color: sel.color || "#FF9F0A", collapsed: false });
+        mmSelectedId = id;
+        recordAction("mm_add_sibling", true, 0, "");
+      } else if (mmEditMode === "edit") {
+        sel.text = txt;
+        recordAction("mm_edit_node", true, 0, "");
+      }
+      closeMmEdit();
+      renderMindMap(mm);
+      flushEditorSave();
+    }
+
+    function fitMindMap(mm) {
+      if (!mm) return;
+      const layout = layoutTree(mm.nodes || []);
+      const pos = layout.pos;
+      const keys = Object.keys(pos);
+      if (keys.length === 0) { mmPanX = 36; mmPanY = 120; mmScale = 1.0; return; }
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      keys.forEach((k) => {
+        const p = pos[k];
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        const rx = p.x + p.w + (k === mmSelectedId ? 58 : (p.kidsCount > 0 ? 28 : 12));
+        const by = p.y + p.h + (k === mmSelectedId ? 38 : 12);
+        if (rx > maxX) maxX = rx;
+        if (by > maxY) maxY = by;
+      });
+      const svg = $("mmSvg");
+      const vw = svg.clientWidth || 360;
+      const vh = svg.clientHeight || 480;
+      const bw = Math.max(120, maxX - minX);
+      const bh = Math.max(80, maxY - minY);
+      const pad = 28;
+      mmScale = clamp(Math.min((vw - pad * 2) / bw, (vh - pad * 2) / bh), 0.45, 1.25);
+      mmPanX = (vw - bw * mmScale) / 2 - minX * mmScale;
+      mmPanY = (vh - bh * mmScale) / 2 - minY * mmScale;
+    }
+
+    function openMindMap(id) {
+      const n = activeNote(); if (!n) return;
+      const src = editDecrypted || n;
+      const mm = (src.mindMaps || []).find((m) => m.id === id);
+      if (!mm) return;
+      activeMapId = id;
+      mmSelectedId = null;
+      ensureMindMapRoot(mm);
+      closeMmEdit();
+      $("mmModalTitle").textContent = mm.title || t("Древо мыслей", "Mind Map");
+      $("mmAddChild").textContent = t("+ Ветка", "+ Child");
+      $("mmAddSib").textContent = t("+ Сосед", "+ Sibling");
+      $("mmEditBtn").textContent = t("✎ Текст", "✎ Text");
+      $("mmHint").textContent = t("Тап — выбрать · 2 тапа — текст · «+» рядом — ветка", "Tap to select · 2x tap to edit · «+» adds branch");
+      $("mmStage").className = "mm-stage" + (settings.theme === "light" ? " paper" : "");
+      const crow = $("mmColorRow"); crow.innerHTML = "";
+      BRANCH_COLORS.forEach((hex) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "color-dot";
+        d.setAttribute("data-col", hex);
+        d.style.width = "24px"; d.style.height = "24px"; d.style.background = hex;
+        d.onclick = () => {
+          const cur = currentMindMap(); if (!cur) return;
+          const node = (cur.nodes || []).find((x) => x.id === mmSelectedId);
+          if (node) { node.color = hex; renderMindMap(cur); flushEditorSave(); }
+        };
+        crow.appendChild(d);
+      });
+      openModal("mindMapModal");
+      setTimeout(() => { fitMindMap(mm); renderMindMap(mm); }, 20);
+      renderMindMap(mm);
+    }
+
+    function currentMindMap() {
+      const n = activeNote(); if (!n) return null;
+      const src = editDecrypted || n;
+      return (src.mindMaps || []).find((m) => m.id === activeMapId) || null;
+    }
+
+    function layoutTree(nodes) {
+      const byParent = {};
+      nodes.forEach((nd) => {
+        const k = nd.parentId || "";
+        if (!byParent[k]) byParent[k] = [];
+        byParent[k].push(nd);
+      });
+      const pos = {};
+      const nh = 44, gx = 74, gy = 30;
+      let cursorY = 0;
+      function place(node, depth, x) {
+        const kids = node.collapsed ? [] : (byParent[node.id] || []);
+        const nw = nodeWidthFor(node.text);
+        if (kids.length === 0) {
+          pos[node.id] = { x, y: cursorY, w: nw, h: nh, kidsCount: (byParent[node.id] || []).length };
+          cursorY += nh + gy;
+          return pos[node.id].y;
+        }
+        let first = 0, last = 0;
+        const childX = x + nw + gx;
+        kids.forEach((k, i) => {
+          const ky = place(k, depth + 1, childX);
+          if (i === 0) first = ky;
+          last = ky;
+        });
+        const y = (first + last) / 2;
+        pos[node.id] = { x, y, w: nw, h: nh, kidsCount: (byParent[node.id] || []).length };
+        return y;
+      }
+      (byParent[""] || []).forEach((r) => place(r, 0, 0));
+      return { pos, byParent };
+    }
+
+    function renderMindMap(mm) {
+      const svg = $("mmSvg");
+      const isLight = settings.theme === "light";
+      ensureMindMapRoot(mm);
+      const { pos } = layoutTree(mm.nodes || []);
+      const ns = "http://www.w3.org/2000/svg";
+      svg.setAttribute("xmlns", ns);
+      svg.setAttribute("width", String(svg.clientWidth || 360));
+      svg.setAttribute("height", String(svg.clientHeight || 480));
+      svg.innerHTML = "";
+      const g = document.createElementNS(ns, "g");
+      g.setAttribute("transform", `translate(${mmPanX},${mmPanY}) scale(${mmScale})`);
+
+      // Connectors (Bezier + arrowhead)
+      (mm.nodes || []).forEach((nd) => {
+        if (!nd.parentId || !pos[nd.parentId] || !pos[nd.id]) return;
+        const p1 = pos[nd.parentId], p2 = pos[nd.id];
+        const x1 = p1.x + p1.w, y1 = p1.y + p1.h / 2;
+        const x2 = p2.x - 4, y2 = p2.y + p2.h / 2;
+        const cx = (x1 + x2) / 2;
+        const sel = nd.id === mmSelectedId;
+        const col = sel ? "#FF9F0A" : (isLight ? "rgba(100,92,80,0.52)" : "rgba(255,255,255,0.28)");
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute("fill", "none"); path.setAttribute("stroke", col); path.setAttribute("stroke-width", sel ? "2.4" : "1.8");
+        g.appendChild(path);
+        const tri = document.createElementNS(ns, "polygon");
+        tri.setAttribute("points", `${x2 + 4},${y2} ${x2 - 5},${y2 - 4} ${x2 - 5},${y2 + 4}`);
+        tri.setAttribute("fill", col);
+        g.appendChild(tri);
+      });
+
+      // Nodes
+      (mm.nodes || []).forEach((nd) => {
+        const p = pos[nd.id]; if (!p) return;
+        const sel = nd.id === mmSelectedId;
+        const ng = document.createElementNS(ns, "g");
+        ng.style.cursor = "pointer";
+        if (sel) {
+          const halo = document.createElementNS(ns, "rect");
+          halo.setAttribute("x", p.x - 4); halo.setAttribute("y", p.y - 4);
+          halo.setAttribute("width", p.w + 8); halo.setAttribute("height", p.h + 8);
+          halo.setAttribute("rx", 14); halo.setAttribute("fill", "none");
+          halo.setAttribute("stroke", "#FF9F0A"); halo.setAttribute("stroke-width", "3");
+          halo.setAttribute("opacity", "0.68");
+          ng.appendChild(halo);
+        }
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", p.x); rect.setAttribute("y", p.y);
+        rect.setAttribute("width", p.w); rect.setAttribute("height", p.h);
+        rect.setAttribute("rx", 11);
+        rect.setAttribute("fill", isLight ? "#EFECE5" : "#222328");
+        rect.setAttribute("stroke", sel ? "#FF9F0A" : (isLight ? "#C8C1B4" : "rgba(255,255,255,0.22)"));
+        rect.setAttribute("stroke-width", sel ? "2" : "1.2");
+        ng.appendChild(rect);
+        const bar = document.createElementNS(ns, "rect");
+        bar.setAttribute("x", p.x + 7); bar.setAttribute("y", p.y + 9);
+        bar.setAttribute("width", 4); bar.setAttribute("height", p.h - 18);
+        bar.setAttribute("rx", 2); bar.setAttribute("fill", nd.color || "#FF9F0A");
+        ng.appendChild(bar);
+        const txt = document.createElementNS(ns, "text");
+        txt.setAttribute("x", p.x + 19); txt.setAttribute("y", p.y + 27);
+        txt.setAttribute("fill", isLight ? "#1A1A1C" : "#F5F5F7");
+        txt.setAttribute("font-size", "13.5"); txt.setAttribute("font-weight", "600");
+        const label = String(nd.text || "");
+        txt.textContent = label.length > 26 ? label.slice(0, 25) + "…" : label;
+        ng.appendChild(txt);
+        ng.onclick = (e) => {
+          e.stopPropagation();
+          if (mmDidDrag) return;
+          if (mmSelectedId === nd.id) {
+            openMmEdit("edit");
+            return;
+          }
+          mmSelectedId = nd.id;
+          closeMmEdit();
+          renderMindMap(mm);
+        };
+
+        // Collapse / expand badge
+        if (p.kidsCount > 0) {
+          const cb = document.createElementNS(ns, "g");
+          cb.style.cursor = "pointer";
+          const cx = p.x + p.w + 13, cy = p.y + p.h / 2;
+          const cc = document.createElementNS(ns, "circle");
+          cc.setAttribute("cx", cx); cc.setAttribute("cy", cy); cc.setAttribute("r", 10);
+          cc.setAttribute("fill", isLight ? "#E6E2DA" : "#2D2F36");
+          cc.setAttribute("stroke", isLight ? "#BEB6A7" : "rgba(255,255,255,0.28)");
+          cb.appendChild(cc);
+          const ct = document.createElementNS(ns, "text");
+          ct.setAttribute("x", cx); ct.setAttribute("y", cy + 3.8);
+          ct.setAttribute("text-anchor", "middle"); ct.setAttribute("font-size", "10.5"); ct.setAttribute("font-weight", "700");
+          ct.setAttribute("fill", isLight ? "#1A1A1C" : "#F5F5F7");
+          ct.textContent = nd.collapsed ? "+" + p.kidsCount : "−";
+          cb.appendChild(ct);
+          cb.onclick = (e) => {
+            e.stopPropagation();
+            if (mmDidDrag) return;
+            nd.collapsed = !nd.collapsed;
+            renderMindMap(mm);
+            flushEditorSave();
+          };
+          ng.appendChild(cb);
+        }
+
+        // Floating quick-add pills on the SELECTED node (matches desktop feel!)
+        if (sel) {
+          const addRightX = p.x + p.w + (p.kidsCount > 0 ? 44 : 24);
+          const addRightY = p.y + p.h / 2;
+          const connLine = document.createElementNS(ns, "line");
+          connLine.setAttribute("x1", p.x + p.w + (p.kidsCount > 0 ? 23 : 0));
+          connLine.setAttribute("y1", addRightY);
+          connLine.setAttribute("x2", addRightX - 13);
+          connLine.setAttribute("y2", addRightY);
+          connLine.setAttribute("stroke", "#FF9F0A"); connLine.setAttribute("stroke-width", "1.4");
+          connLine.setAttribute("stroke-dasharray", "3 3");
+          ng.appendChild(connLine);
+
+          const cr = document.createElementNS(ns, "g");
+          cr.style.cursor = "pointer";
+          const crc = document.createElementNS(ns, "circle");
+          crc.setAttribute("cx", addRightX); crc.setAttribute("cy", addRightY); crc.setAttribute("r", 14);
+          crc.setAttribute("fill", "#FF9F0A");
+          crc.setAttribute("stroke", isLight ? "#FAF8F4" : "#15161A"); crc.setAttribute("stroke-width", "2");
+          cr.appendChild(crc);
+          const crt = document.createElementNS(ns, "text");
+          crt.setAttribute("x", addRightX); crt.setAttribute("y", addRightY + 5.5);
+          crt.setAttribute("text-anchor", "middle"); crt.setAttribute("font-size", "18"); crt.setAttribute("font-weight", "700");
+          crt.setAttribute("fill", "#1A1A1C");
+          crt.textContent = "+";
+          cr.appendChild(crt);
+          cr.onclick = (e) => {
+            e.stopPropagation();
+            if (mmDidDrag) return;
+            openMmEdit("child");
+          };
+          ng.appendChild(cr);
+
+          if (nd.parentId) {
+            const sx = p.x + p.w / 2, sy = p.y + p.h + 22;
+            const cs = document.createElementNS(ns, "g");
+            cs.style.cursor = "pointer";
+            const csc = document.createElementNS(ns, "circle");
+            csc.setAttribute("cx", sx); csc.setAttribute("cy", sy); csc.setAttribute("r", 12);
+            csc.setAttribute("fill", isLight ? "#E6E2DA" : "#2D2F36");
+            csc.setAttribute("stroke", "#FF9F0A"); csc.setAttribute("stroke-width", "1.6");
+            cs.appendChild(csc);
+            const cst = document.createElementNS(ns, "text");
+            cst.setAttribute("x", sx); cst.setAttribute("y", sy + 4.5);
+            cst.setAttribute("text-anchor", "middle"); cst.setAttribute("font-size", "15"); cst.setAttribute("font-weight", "700");
+            cst.setAttribute("fill", isLight ? "#1A1A1C" : "#FF9F0A");
+            cst.textContent = "+";
+            cs.appendChild(cst);
+            cs.onclick = (e) => {
+              e.stopPropagation();
+              if (mmDidDrag) return;
+              openMmEdit("sibling");
+            };
+            ng.appendChild(cs);
+          }
+        }
+        g.appendChild(ng);
+      });
+      svg.appendChild(g);
+      syncMmDock(mm);
+    }
+
+    function exportMindMapPng() {
+      const mm = currentMindMap(); if (!mm) return;
+      const svg = $("mmSvg");
+      const xml = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = Math.max(800, svg.clientWidth || 800);
+        c.height = Math.max(500, svg.clientHeight || 500);
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = settings.theme === "light" ? "#FAF8F4" : "#15161A";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        const url = c.toDataURL("image/png");
+        if (hasNative() && window.LumiNative.shareImageBase64) window.LumiNative.shareImageBase64("mindmap.png", url);
+        else toast("PNG ready");
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    }
+
+    // ====== 10. Settings & Opt-In Consent ======
+    function openSettingsModal() {
+      $("stTitle").textContent = t("Настройки и диагностика", "Settings & Diagnostics");
+      $("stThemeLbl").textContent = t("Светлая тема (Бумага)", "Light Theme (Paper)");
+      $("stLangLbl").textContent = t("Язык / Language", "Language / Язык");
+      $("stTeleLbl").textContent = t("Анонимная диагностика (Opt-In)", "Anonymous Diagnostics (Opt-In)");
+      $("stTeleSub").textContent = t("Выключена по умолчанию. Без текстов заметок, путей и ссылок.", "OFF by default. Zero note contents, paths, or URLs.");
+      $("stWhatBtn").textContent = t("Что отправляется?", "What is sent?");
+      $("stLogBtn").textContent = t("Лог действий", "Action log");
+      $("stSendLogBtn").textContent = t("Отправить лог", "Send log");
+      $("stVaultLbl").textContent = t("Сейф AES-256-GCM", "AES-256-GCM Vault");
+      $("stVaultSub").textContent = store.vault.configured ? t("Пароль установлен", "Password configured") : t("Ещё не настроен", "Not set up yet");
+      $("stVaultBtn").textContent = store.vault.configured ? t("Сменить", "Change") : t("Создать", "Set up");
+      $("stUpdLbl").textContent = t("Версия LumiNote", "LumiNote Version");
+      $("stUpdStatus").textContent = "v" + APP_VER;
+      $("stUpdBtn").textContent = t("Обновления", "Updates");
+      $("stImportBtn").textContent = t("Импорт .txt/.md", "Import .txt/.md");
+      $("stSiteBtn").textContent = t("Сайт ↗", "Website ↗");
+
+      $("stThemeSw").className = "toggle" + (settings.theme === "light" ? " on" : "");
+      $("stTeleSw").className = "toggle" + (settings.telemetryEnabled ? " on" : "");
+      $("stLangRu").className = settings.lang === "ru" ? "active" : "";
+      $("stLangEn").className = settings.lang === "en" ? "active" : "";
+      openModal("settingsModal");
+    }
+
+    function openJsonModal(title, content) {
+      $("jmTitle").textContent = title;
+      $("jmPre").textContent = content || "";
+      $("jmCopy").textContent = t("Копировать", "Copy");
+      $("jmOk").textContent = t("Закрыть", "Close");
+      openModal("jsonModal");
+    }
+
+    function openConsentIfNeeded() {
+      if (settings.telemetryPromptShown) return;
+      let opt = false;
+      $("cmTitle").textContent = t("Анонимная диагностика (Opt-In)", "Anonymous Diagnostics (Opt-In)");
+      $("cmLead").textContent = t("Помогает быстрее находить и исправлять ошибки LumiNote. Отправка строго добровольна и выключена по умолчанию.", "Helps fix LumiNote bugs faster. Telemetry is strictly optional and OFF by default.");
+      $("cmSub").textContent = t("Без текстов заметок, заголовков, имён файлов, ссылок, путей и личных данных.", "Zero note contents, titles, file names, URLs, paths, or personal data.");
+      $("cmToggleLbl").textContent = t("Отправлять анонимную статистику и отчёты о вылетах", "Send anonymous diagnostics & crash reports");
+      $("cmWhatBtn").textContent = t("Что именно отправляется?", "What exactly is sent?");
+      $("cmSaveBtn").textContent = t("Сохранить и продолжить", "Save & Continue");
+      $("cmToggle").className = "toggle";
+      $("cmToggle").onclick = () => { opt = !opt; $("cmToggle").className = "toggle" + (opt ? " on" : ""); };
+      $("cmWhatBtn").onclick = () => {
+        const sample = hasNative() && window.LumiNative.telemetryPreviewJson ? window.LumiNative.telemetryPreviewJson() : JSON.stringify({ app: "LumiNote", version: APP_VER, event: "op", ok: true }, null, 2);
+        openJsonModal(t("Пример анонимного JSON", "Sample Anonymous JSON"), sample);
+      };
+      $("cmSaveBtn").onclick = () => {
+        settings.telemetryEnabled = opt;
+        settings.telemetryPromptShown = true;
+        if (hasNative() && window.LumiNative.telemetrySetEnabled) {
+          settings.telemetryInstallId = window.LumiNative.telemetrySetEnabled(opt);
+        }
+        saveSettings();
+        closeModal("consentModal");
+        if (opt && hasNative() && window.LumiNative.telemetryTrackEvent) {
+          window.LumiNative.telemetryTrackEvent("start", "first_run_opt_in", 0, true);
+        }
+      };
+      openModal("consentModal");
+    }
+
+    // ====== 11. Wire Events ======
+    function bindEvents() {
+      $("tabNotesBtn").onclick = () => {
+        activeTab = "notes";
+        $("mainTabs").classList.remove("is-tasks");
+        $("tabNotesBtn").classList.add("active"); $("tabTasksBtn").classList.remove("active");
+        $("notesView").classList.remove("hidden"); $("tasksView").classList.add("hidden");
+        recordAction("tab_open", true, 0, "tasks -> notes");
+      };
+      $("tabTasksBtn").onclick = () => {
+        activeTab = "tasks";
+        $("mainTabs").classList.add("is-tasks");
+        $("tabTasksBtn").classList.add("active"); $("tabNotesBtn").classList.remove("active");
+        $("tasksView").classList.remove("hidden"); $("notesView").classList.add("hidden");
+        renderTasks();
+        recordAction("tab_open", true, 0, "notes -> tasks");
+      };
+      $("themeBtn").onclick = () => {
+        settings.theme = settings.theme === "light" ? "dark" : "light";
+        saveSettings(); applyTheme(); renderFeed();
+        recordAction("theme_change", true, 0, settings.theme);
+      };
+      $("settingsBtn").onclick = openSettingsModal;
+      $("sortBtn").onclick = () => {
+        settings.sortMode = settings.sortMode === "updated" ? "created" : (settings.sortMode === "created" ? "title" : "updated");
+        saveSettings(); renderFeed();
+        toast(t("Сортировка: ", "Sort: ") + settings.sortMode);
+      };
+      $("viewModeBtn").onclick = () => {
+        settings.viewMode = settings.viewMode === "grid" ? "list" : "grid";
+        saveSettings(); applyLocale(); renderFeed();
+      };
+      $("groupStrip").addEventListener("wheel", (e) => {
+        if ($("groupStrip").scrollWidth <= $("groupStrip").clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $("groupStrip").scrollLeft += e.deltaY; }
+      }, { passive: false });
+      $("groupMenuBtn").onclick = openGroupsModal;
+      $("addGroupBtn").onclick = async () => {
+        const name = await showPrompt(t("Новая группа", "New Group"), t("Название группы", "Group name"), "");
+        if (name) {
+          store.folders.push({ id: uid(), name, icon: "📁" });
+          saveStoreNow(); renderGroupStrip();
+          recordAction("group_add", true, 0, "total=" + store.folders.length);
+          toast(t("Группа добавлена", "Group added"));
+        }
+      };
+      $("searchInp").oninput = () => {
+        searchQuery = $("searchInp").value;
+        $("searchClr").style.display = searchQuery ? "inline-flex" : "none";
+        renderFeed();
+      };
+      $("searchInp").onkeydown = (e) => {
+        if (e.key === "Enter") {
+          const cmd = searchQuery.trim().toLowerCase();
+          if (cmd === "/sendlogs" || cmd === "/logs") {
+            $("searchInp").value = ""; searchQuery = ""; $("searchClr").style.display = "none"; renderFeed();
+            if (hasNative() && window.LumiNative.telemetrySendLogs) {
+              toast(t("Отправляем лог…", "Sending log…"));
+              window.LumiNative.telemetrySendLogs("command_sendlogs");
+            }
+          }
+        }
+      };
+      $("searchClr").onclick = () => { $("searchInp").value = ""; searchQuery = ""; $("searchClr").style.display = "none"; renderFeed(); };
+      $("fabBtn").onclick = () => { if (activeTab === "tasks") $("newTaskInp").focus(); else createNewNote(); };
+
+      // Tasks
+      [0, 1, 2].forEach((p) => { $("prio" + p).onclick = () => { newTaskPriority = p; syncPrioBtns(); }; });
+      const addTask = () => {
+        const txt = $("newTaskInp").value.trim();
+        if (!txt) return;
+        store.tasks.unshift({ id: uid(), text: txt, done: false, priority: newTaskPriority, due: null });
+        $("newTaskInp").value = ""; newTaskPriority = 0; syncPrioBtns();
+        saveStoreNow(); renderTasks();
+      };
+      $("addTaskBtn").onclick = addTask;
+      $("newTaskInp").onkeydown = (e) => { if (e.key === "Enter") addTask(); };
+
+      // Editor
+      $("edBackBtn").onclick = $("edDoneBtn").onclick = closeEditor;
+      $("edTitle").oninput = scheduleSave;
+      $("edPinBtn").onclick = () => {
+        const n = activeNote(); if (!n) return;
+        n.pinned = !n.pinned; $("edPinBtn").style.color = n.pinned ? "var(--accent-text)" : "var(--muted)";
+        saveStoreNow(); toast(n.pinned ? t("Закреплено", "Pinned") : t("Откреплено", "Unpinned"));
+      };
+      $("edGroupBtn").onclick = () => {
+        const n = activeNote(); if (!n) return;
+        const host = $("mrList"); host.innerHTML = "";
+        $("mrTitle").textContent = t("Перенести в группу", "Move to group");
+        const addChoice = (id, label) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.style.justifyContent = "flex-start"; b.textContent = label;
+          b.onclick = () => { n.folderId = id; $("edGroupBtn").textContent = label + " ▾"; saveStoreNow(); closeModal("moreModal"); };
+          host.appendChild(b);
+        };
+        addChoice("", "○ " + t("Без группы", "No group"));
+        store.folders.forEach((f) => addChoice(f.id, (f.icon || "📁") + " " + groupName(f)));
+        openModal("moreModal");
+      };
+      $("edMoreBtn").onclick = () => {
+        const n = activeNote(); if (!n) return;
+        const src = editDecrypted || n;
+        const host = $("mrList"); host.innerHTML = "";
+        $("mrTitle").textContent = t("Действия с заметкой", "Note Actions");
+        const mk = (lbl, fn, danger) => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (danger ? " btn-danger" : ""); b.style.justifyContent = "flex-start"; b.textContent = lbl;
+          b.onclick = () => { closeModal("moreModal"); fn(); };
+          host.appendChild(b);
+        };
+        mk("⏰ " + t("Напоминание", "Reminder"), () => {
+          const d = n.reminder ? new Date(n.reminder) : new Date(Date.now() + 3600000);
+          $("rmInp").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+          $("rmTitle").textContent = t("Напоминание", "Reminder");
+          openModal("reminderModal");
+        });
+        mk("↗ " + t("Поделиться (.txt)", "Share (.txt)"), () => {
+          const text = (src.title || "") + "\n\n" + (src.body || "");
+          if (hasNative() && window.LumiNative.shareTextFile) window.LumiNative.shareTextFile("note.txt", text, "text/plain");
+          else toast(t("Экспортировано", "Exported"));
+        });
+        mk("⧉ " + t("Копировать текст", "Copy text"), () => {
+          const text = (src.title || "") + "\n\n" + (src.body || "");
+          if (hasNative() && window.LumiNative.copyText) window.LumiNative.copyText(text);
+          toast(t("Скопировано ✓", "Copied ✓"));
+        });
+        mk(n.hidden ? "🔓 " + t("Вернуть из сейфа", "Restore from vault") : "🔒 " + t("Скрыть в сейф", "Hide in vault"), async () => {
+          if (!n.hidden) {
+            if (!vaultUnlocked || !vaultKey) { openVaultModal(store.vault.configured ? "unlock" : "setup"); return; }
+            syncNoteLegacyFromBlocks(src);
+            const plain = { title: src.title, body: src.body, checklist: src.checklist, tags: src.tags, images: src.images, mindMaps: src.mindMaps, blocks: src.blocks };
+            n.enc = await encryptPayload(plain, vaultKey);
+            n.title = ""; n.body = ""; n.checklist = []; n.tags = []; n.images = []; n.mindMaps = []; n.blocks = []; n.hidden = true;
+            saveStoreNow(); closeEditor(); toast(t("Скрыто в сейф 🔒", "Hidden in vault 🔒"));
+          } else if (vaultUnlocked && vaultKey && n.enc) {
+            const plain = await decryptPayload(n.enc, vaultKey);
+            Object.assign(n, plain, { hidden: false, enc: "" });
+            ensureNoteBlocks(n);
+            saveStoreNow(); closeEditor(); toast(t("Возвращено из сейфа", "Restored from vault"));
+          }
+        });
+        mk(n.trashed ? "↺ " + t("Восстановить", "Restore") : "🗑 " + t("В корзину", "Move to Trash"), () => {
+          n.trashed = !n.trashed; saveStoreNow(); closeEditor();
+          toast(n.trashed ? t("В корзине", "Moved to Trash") : t("Восстановлено", "Restored"));
+        }, !n.trashed);
+        openModal("moreModal");
+      };
+      $("edRestoreBtn").onclick = () => { const n = activeNote(); if (!n) return; n.trashed = false; saveStoreNow(); $("edTrashBanner").style.display = "none"; toast(t("Восстановлено", "Restored")); };
+      $("edPermDelBtn").onclick = async () => {
+        const n = activeNote(); if (!n) return;
+        if (await showConfirm(t("Удалить навсегда?", "Delete permanently?"), t("Восстановление будет невозможно.", "This cannot be undone."), t("Удалить", "Delete"), true)) {
+          store.notes = store.notes.filter((x) => x.id !== n.id); saveStoreNow(); closeEditor();
+        }
+      };
+      $("toolTextBtn").onclick = () => {
+        insertBlockAtCursor({ id: uid(), type: "text", text: "" });
+        toast(t("Новый текстовый блок", "New text block"));
+      };
+      $("toolCheckBtn").onclick = () => {
+        insertBlockAtCursor({ id: uid(), type: "checklist", items: [{ id: uid(), text: "", done: false }] });
+        recordAction("block_insert", true, 0, "checklist");
+      };
+      $("toolPhotoBtn").onclick = () => {
+        edSavedInsertTarget = captureInsertTarget();
+        if (hasNative() && window.LumiNative.pickPhoto) window.LumiNative.pickPhoto();
+        else toast(t("Доступно в APK", "Available in APK"));
+      };
+      $("toolSketchBtn").onclick = openSketchModal;
+      $("toolMapBtn").onclick = () => {
+        const n = activeNote(); if (!n) return; const src = editDecrypted || n;
+        const mm = { id: uid(), title: t("Древо мыслей", "Mind Map"), nodes: [{ id: "r", parentId: "", text: t("Главная идея", "Main idea"), color: "#FF9F0A", collapsed: false }] };
+        src.mindMaps.push(mm);
+        insertBlockAtCursor({ id: uid(), type: "mindmap", mapId: mm.id });
+        openMindMap(mm.id);
+      };
+      $("toolSkinBtn").onclick = () => {
+        const n = activeNote(); if (!n) return;
+        const savedTgt = captureInsertTarget();
+        $("skTitle").textContent = t("Оформление и цветной блок", "Theme & Color Card");
+        $("skNoteBgLbl").textContent = t("Фон всей заметки", "Entire note background");
+        $("skCalloutLbl").textContent = t("Вставить цветной блок по курсору (делит текст)", "Insert color card at cursor (splits text)");
+        const g = $("skGrid"); g.innerHTML = "";
+        const cg = $("skCalloutGrid"); cg.innerHTML = "";
+        SKINS.forEach((s) => {
+          const b = document.createElement("button"); b.type = "button";
+          b.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px;border-radius:10px;border:1px solid " + (n.skin === s.id ? "var(--accent)" : "var(--border)");
+          b.innerHTML = `<span style="width:30px;height:30px;border-radius:15px;background:${s.sw};border:1px solid var(--border-strong)"></span><span style="font-size:11px;color:var(--muted)">${t(s.ru, s.en)}</span>`;
+          b.onclick = () => {
+            n.skin = s.id;
+            $("editorView").style.background = settings.theme === "light" ? s.lt : s.dk;
+            saveStoreNow(); closeModal("skinModal");
+          };
+          g.appendChild(b);
+
+          const cb = document.createElement("button"); cb.type = "button";
+          cb.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px;border-radius:10px;border:1px solid var(--border);background:" + (settings.theme === "light" ? s.lt : s.dk);
+          cb.innerHTML = `<span style="width:30px;height:18px;border-radius:6px;background:${s.sw};border:1px solid var(--border-strong)"></span><span style="font-size:10.5px;color:var(--muted)">${t(s.ru, s.en)}</span>`;
+          cb.onclick = () => {
+            closeModal("skinModal");
+            insertBlockAtCursor({ id: uid(), type: "callout", skin: s.id, text: "" }, savedTgt);
+            recordAction("block_insert", true, 0, "callout");
+          };
+          cg.appendChild(cb);
+        });
+        openModal("skinModal");
+      };
+      $("toolTagBtn").onclick = async () => {
+        const n = activeNote(); if (!n) return; const src = editDecrypted || n;
+        const tg = await showPrompt(t("Добавить тег", "Add tag"), "#tag", "");
+        if (tg) { const c = tg.replace(/^#/, ""); if (!src.tags.includes(c)) { src.tags.push(c); renderEditorExtras(src, n); flushEditorSave(); } }
+      };
+
+      // Modal close buttons
+      $("gmClose").onclick = () => closeModal("groupsModal");
+      $("gmAddBtn").onclick = async () => {
+        const name = await showPrompt(t("Новая группа", "New Group"), t("Название", "Name"), "");
+        if (name) { store.folders.push({ id: uid(), name, icon: "📁" }); saveStoreNow(); renderGroupsModalList(); renderGroupStrip(); }
+      };
+      $("skClose").onclick = () => closeModal("skinModal");
+      $("mrClose").onclick = () => closeModal("moreModal");
+      $("rmClose").onclick = () => closeModal("reminderModal");
+      $("rmP1").onclick = () => { const d = new Date(Date.now() + 3600000); $("rmInp").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+      $("rmP2").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); $("rmInp").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+      $("rmP3").onclick = () => { const d = new Date(Date.now() + 7 * 86400000); $("rmInp").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+      $("rmClear").onclick = () => { const n = activeNote(); if (n) { n.reminder = null; saveStoreNow(); renderEditorExtras(editDecrypted || n, n); } closeModal("reminderModal"); };
+      $("rmSave").onclick = () => { const n = activeNote(); if (n && $("rmInp").value) { n.reminder = new Date($("rmInp").value).getTime(); saveStoreNow(); renderEditorExtras(editDecrypted || n, n); } closeModal("reminderModal"); };
+
+      // Settings events
+      $("stClose").onclick = () => closeModal("settingsModal");
+      $("stThemeSw").onclick = () => { settings.theme = settings.theme === "light" ? "dark" : "light"; saveSettings(); applyTheme(); openSettingsModal(); renderFeed(); };
+      $("stLangRu").onclick = () => { settings.lang = "ru"; saveSettings(); renderAll(); openSettingsModal(); };
+      $("stLangEn").onclick = () => { settings.lang = "en"; saveSettings(); renderAll(); openSettingsModal(); };
+      $("stTeleSw").onclick = () => {
+        settings.telemetryEnabled = !settings.telemetryEnabled;
+        settings.telemetryPromptShown = true;
+        if (hasNative() && window.LumiNative.telemetrySetEnabled) settings.telemetryInstallId = window.LumiNative.telemetrySetEnabled(settings.telemetryEnabled);
+        saveSettings(); openSettingsModal();
+        toast(settings.telemetryEnabled ? t("Диагностика включена", "Diagnostics enabled") : t("Выключена, очередь очищена", "Disabled & cleared"));
+      };
+      $("stWhatBtn").onclick = () => {
+        const s = hasNative() && window.LumiNative.telemetryPreviewJson ? window.LumiNative.telemetryPreviewJson() : "{}";
+        openJsonModal(t("Пример анонимного JSON", "Sample Anonymous JSON"), s);
+      };
+      $("stLogBtn").onclick = () => {
+        const l = hasNative() && window.LumiNative.telemetryGetActionLog ? window.LumiNative.telemetryGetActionLog() : "";
+        openJsonModal(t("Лог действий", "Action Log"), l || t("(пусто)", "(empty)"));
+      };
+      $("stSendLogBtn").onclick = () => {
+        if (hasNative() && window.LumiNative.telemetrySendLogs) { toast(t("Отправка…", "Sending…")); window.LumiNative.telemetrySendLogs("settings_send_logs"); }
+        else toast(t("Доступно в APK", "Available in APK"));
+      };
+      $("stVaultBtn").onclick = () => { closeModal("settingsModal"); openVaultModal(store.vault.configured ? "change" : "setup"); };
+      $("stUpdBtn").onclick = () => {
+        $("stUpdStatus").textContent = t("Проверка…", "Checking…");
+        if (hasNative() && window.LumiNative.checkUpdates) window.LumiNative.checkUpdates();
+        else toast(t("Доступно в APK", "Available in APK"));
+      };
+      $("stImportBtn").onclick = () => { if (hasNative() && window.LumiNative.importFile) window.LumiNative.importFile(); };
+      $("stSiteBtn").onclick = () => {
+        const u = "https://master202p-dev.github.io/LumiNote/" + (settings.lang === "en" ? "?lang=en" : "");
+        if (hasNative() && window.LumiNative.openExternalUrl) window.LumiNative.openExternalUrl(u);
+      };
+
+      $("jmClose").onclick = $("jmOk").onclick = () => closeModal("jsonModal");
+      $("jmCopy").onclick = () => { if (hasNative() && window.LumiNative.copyText) window.LumiNative.copyText($("jmPre").textContent); toast(t("Скопировано ✓", "Copied ✓")); };
+
+      // Sketch Pad Modal events
+      $("skPadClose").onclick = $("skCancel").onclick = () => { skEditBlockId = null; closeModal("sketchModal"); };
+      $("skPen").onclick = () => { skTool = "pen"; renderSketchToolUi(); drawToolPreview(true); };
+      $("skMarker").onclick = () => { skTool = "marker"; renderSketchToolUi(); drawToolPreview(true); };
+      $("skLine").onclick = () => { skTool = "line"; renderSketchToolUi(); drawToolPreview(true); };
+      $("skBox").onclick = () => { skTool = "box"; renderSketchToolUi(); drawToolPreview(true); };
+      $("skEraser").onclick = () => { skTool = "eraser"; renderSketchToolUi(); drawToolPreview(true); };
+      $("skPaperBtn").onclick = () => { skPaper = !skPaper; $("sketchStage").style.background = skBgHex(); renderSketchToolUi(); redrawSketch(); drawToolPreview(true); };
+      $("skUndo").onclick = () => { if (skItems.length) { skRedo.push(skItems.pop()); redrawSketch(); } };
+      $("skRedo").onclick = () => { if (skRedo.length) { skItems.push(skRedo.pop()); redrawSketch(); } };
+      $("skClear").onclick = () => { skItems = []; skRedo = []; redrawSketch(); };
+      $("skInsert").onclick = () => {
+        const n = activeNote(); if (!n) return;
+        const src = editDecrypted || n;
+        const dataUrl = $("sketchCanvas").toDataURL("image/png");
+        const strokesCopy = JSON.parse(JSON.stringify(skItems));
+        if (skEditBlockId) {
+          const blk = ensureNoteBlocks(src).find((b) => b.id === skEditBlockId);
+          if (blk) {
+            blk.dataUrl = dataUrl;
+            blk.isDrawing = true;
+            blk.strokes = strokesCopy;
+            blk.paper = skPaper;
+            blk.sw = skLogicalW;
+            blk.sh = skLogicalH;
+          }
+          skEditBlockId = null; skItems = []; skRedo = [];
+          renderEditorExtras(src, n); flushEditorSave();
+          closeModal("sketchModal");
+          toast(t("Рисунок обновлён ✓", "Drawing updated ✓"));
+          return;
+        }
+        const tgt = edSavedInsertTarget;
+        edSavedInsertTarget = null;
+        skItems = []; skRedo = [];
+        const newBlk = { id: uid(), type: "image", dataUrl, isDrawing: true, strokes: strokesCopy, paper: skPaper, sw: skLogicalW, sh: skLogicalH };
+        closeModal("sketchModal");
+        insertBlockAtCursor(newBlk, tgt);
+        recordAction("block_insert", true, 0, "drawing");
+        toast(t("Рисунок вставлен в текст ✓", "Drawing inserted ✓"));
+      };
+      const sc = $("sketchCanvas");
+      sc.onpointerdown = (e) => {
+        sc.setPointerCapture(e.pointerId);
+        skPt = canvasPt(e); skDrawing = true; skRedo = [];
+        const lw = toolStrokeWidth(skTool, skSize);
+        if (skTool === "line" || skTool === "box") skCur = { tool: skTool, color: skColor, width: skSize, x1: skPt.x, y1: skPt.y, x2: skPt.x, y2: skPt.y };
+        else skCur = { tool: skTool, color: skColor, width: lw, pts: [skPt, { x: skPt.x + 0.1, y: skPt.y + 0.1 }] };
+        redrawSketch(); drawToolPreview(false);
+      };
+      sc.onpointermove = (e) => {
+        skPt = canvasPt(e);
+        if (skDrawing && skCur) {
+          if (skCur.tool === "line" || skCur.tool === "box") { skCur.x2 = skPt.x; skCur.y2 = skPt.y; }
+          else skCur.pts.push(skPt);
+          redrawSketch();
+        }
+        drawEraserRing(false);
+      };
+      sc.onpointerup = sc.onpointercancel = () => {
+        if (skDrawing && skCur) { skItems.push(skCur); skCur = null; skDrawing = false; redrawSketch(); }
+      };
+
+      // Mind Map events
+      $("mmClose").onclick = () => { closeMmEdit(); closeModal("mindMapModal"); };
+      $("mmZoomIn").onclick = () => { mmScale = clamp(mmScale + 0.15, 0.45, 2.4); const m = currentMindMap(); if (m) renderMindMap(m); };
+      $("mmZoomOut").onclick = () => { mmScale = clamp(mmScale - 0.15, 0.45, 2.4); const m = currentMindMap(); if (m) renderMindMap(m); };
+      $("mmFit").onclick = () => { const m = currentMindMap(); if (m) { fitMindMap(m); renderMindMap(m); } };
+      $("mmPngBtn").onclick = exportMindMapPng;
+      $("mmAddChild").onclick = () => openMmEdit("child");
+      $("mmAddSib").onclick = () => openMmEdit("sibling");
+      $("mmEditBtn").onclick = () => openMmEdit("edit");
+      $("mmEditCancel").onclick = closeMmEdit;
+      $("mmEditSave").onclick = commitMmEdit;
+      $("mmEditInp").onkeydown = (e) => {
+        if (e.key === "Enter") { e.preventDefault(); commitMmEdit(); }
+        else if (e.key === "Escape") { e.preventDefault(); closeMmEdit(); }
+      };
+      $("mmDelNodeBtn").onclick = async () => {
+        const mm = currentMindMap(); if (!mm || !mmSelectedId) return;
+        const sel = mm.nodes.find((x) => x.id === mmSelectedId); if (!sel || !sel.parentId) { toast(t("Корень нельзя удалить", "Root cannot be deleted")); return; }
+        const drop = new Set([sel.id]);
+        let added = true;
+        while (added) {
+          added = false;
+          mm.nodes.forEach((x) => { if (drop.has(x.parentId) && !drop.has(x.id)) { drop.add(x.id); added = true; } });
+        }
+        if (drop.size > 1) {
+          const ok = await showConfirm(
+            t("Удалить ветку?", "Delete branch?"),
+            t(`Будут удалены «${sel.text}» и вложенные узлы (${drop.size - 1}).`, `Will delete "${sel.text}" and ${drop.size - 1} nested node(s).`),
+            t("Удалить", "Delete"), true
+          );
+          if (!ok) return;
+        }
+        mm.nodes = mm.nodes.filter((x) => !drop.has(x.id));
+        mmSelectedId = sel.parentId;
+        closeMmEdit();
+        renderMindMap(mm); flushEditorSave();
+      };
+      const mmPointers = new Map();
+      let mmPanStart = null;
+      let mmPinchStart = null;
+      const ms = $("mmStage");
+      ms.onpointerdown = (e) => {
+        mmPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (mmPointers.size === 1) {
+          mmDidDrag = false;
+          mmPanStart = { x: e.clientX, y: e.clientY, px: mmPanX, py: mmPanY };
+          mmPinchStart = null;
+        } else if (mmPointers.size === 2) {
+          const pts = Array.from(mmPointers.values());
+          const dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const rect = ms.getBoundingClientRect();
+          mmPinchStart = {
+            dist, scale: mmScale, px: mmPanX, py: mmPanY,
+            mx: (pts[0].x + pts[1].x) / 2 - rect.left,
+            my: (pts[0].y + pts[1].y) / 2 - rect.top
+          };
+          mmPanStart = null;
+          mmDidDrag = true;
+        }
+      };
+      ms.onpointermove = (e) => {
+        if (!mmPointers.has(e.pointerId)) return;
+        mmPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (mmPinchStart && mmPointers.size === 2) {
+          const pts = Array.from(mmPointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const nextScale = clamp(mmPinchStart.scale * (dist / mmPinchStart.dist), 0.4, 2.4);
+          const ratio = nextScale / mmPinchStart.scale;
+          mmScale = nextScale;
+          mmPanX = mmPinchStart.mx - (mmPinchStart.mx - mmPinchStart.px) * ratio;
+          mmPanY = mmPinchStart.my - (mmPinchStart.my - mmPinchStart.py) * ratio;
+          const m = currentMindMap(); if (m) renderMindMap(m);
+        } else if (mmPanStart && mmPointers.size === 1) {
+          const dx = e.clientX - mmPanStart.x, dy = e.clientY - mmPanStart.y;
+          if (!mmDidDrag && Math.hypot(dx, dy) > 7) mmDidDrag = true;
+          if (mmDidDrag) {
+            mmPanX = mmPanStart.px + dx;
+            mmPanY = mmPanStart.py + dy;
+            const m = currentMindMap(); if (m) renderMindMap(m);
+          }
+        }
+      };
+      const endMmPtr = (e) => {
+        mmPointers.delete(e.pointerId);
+        if (mmPointers.size < 2) mmPinchStart = null;
+        if (mmPointers.size === 0) {
+          mmPanStart = null;
+          setTimeout(() => { mmDidDrag = false; }, 30);
+        }
+      };
+      ms.onpointerup = ms.onpointercancel = ms.onpointerleave = endMmPtr;
+    }
+
+    // Native Bridge Callbacks
+    window.LumiApp = {
+      handleBack() {
+        if ($("mmEditDock") && $("mmEditDock").classList.contains("active")) { closeMmEdit(); return true; }
+        const modalOrder = ["jsonModal", "confirmModal", "promptModal", "reminderModal", "skinModal", "moreModal", "vaultModal", "groupsModal", "settingsModal", "sketchModal", "mindMapModal", "consentModal"];
+        for (let i = 0; i < modalOrder.length; i++) {
+          const el = $(modalOrder[i]);
+          if (el && !el.classList.contains("hidden")) {
+            if (modalOrder[i] === "consentModal") return true;
+            closeModal(modalOrder[i]); return true;
+          }
+        }
+        if (!$("editorView").classList.contains("hidden")) { closeEditor(); return true; }
+        return false;
+      },
+      onBackground() {
+        flushEditorSave();
+        if (vaultUnlocked) lockVault(true);
+      },
+      onPhotoPicked(dataUrl) {
+        const n = activeNote(); if (!n || !dataUrl) return;
+        const tgt = edSavedInsertTarget;
+        edSavedInsertTarget = null;
+        insertBlockAtCursor({ id: uid(), type: "image", dataUrl, isDrawing: false }, tgt);
+        recordAction("block_insert", true, 0, "photo");
+        toast(t("Фото вставлено в текст ✓", "Photo inserted ✓"));
+      },
+      onFileImported(text) {
+        if (!text) return;
+        const n = { id: uid(), folderId: "", skin: "default", pinned: false, hidden: false, trashed: false, title: t("Импортированная заметка", "Imported note"), body: text, checklist: [], tags: [], images: [], mindMaps: [], created: Date.now(), updated: Date.now(), reminder: null };
+        store.notes.unshift(n); saveStoreNow(); renderFeed();
+        toast(t("Файл импортирован ✓", "File imported ✓"));
+      },
+      onManifestLoaded(raw, err) {
+        if (err || !raw) { $("stUpdStatus").textContent = t("Нет сети", "Offline"); return; }
+        try {
+          const m = JSON.parse(raw);
+          if (cmpVer(m.version, APP_VER) <= 0) {
+            $("stUpdStatus").textContent = t(`✓ Версия ${APP_VER} актуальна`, `✓ Version ${APP_VER} is current`);
+          } else {
+            const targetTag = "/releases/download/v" + String(m.version).replace(/^v/i, "") + "/";
+            const safeApk = m.androidUrl && String(m.androidUrl).startsWith("https://") && String(m.androidUrl).includes(targetTag);
+            $("stUpdStatus").textContent = t(`Доступна v${m.version}`, `v${m.version} available`);
+            const dl = safeApk ? m.androidUrl : "https://master202p-dev.github.io/LumiNote/";
+            if (hasNative() && window.LumiNative.openExternalUrl) window.LumiNative.openExternalUrl(dl);
+          }
+        } catch (e) { $("stUpdStatus").textContent = t("Ошибка манифеста", "Manifest error"); }
+      },
+      onLogsSent(ok) {
+        toast(ok ? t("Лог действий отправлен ✓", "Action log sent ✓") : t("Не удалось отправить лог", "Could not send log"));
+      }
+    };
+
+    // ====== 12. Boot ======
+    function init() {
+      loadAll();
+      if (hasNative() && window.LumiNative.telemetryInit) {
+        window.LumiNative.telemetryInit(!!settings.telemetryEnabled, settings.telemetryInstallId || "", settings.lang);
+      }
+      bindEvents();
+      renderAll();
+      if (settings.telemetryEnabled && hasNative() && window.LumiNative.telemetryTrackEvent) {
+        window.LumiNative.telemetryTrackEvent("start", "app_start", 0, true);
+      }
+      openConsentIfNeeded();
+    }
+    init();
+  </script>
+</body>
+</html>

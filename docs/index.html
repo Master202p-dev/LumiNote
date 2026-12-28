@@ -583,7 +583,7 @@
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill num-live" id="navVer">v2.5</span>
+        <span class="ver-pill num-live" id="navVer">v2.6</span>
       </a>
       <div class="nav-links">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -598,7 +598,7 @@
           <button id="btnRu" class="active" type="button">RU</button>
           <button id="btnEn" type="button">EN</button>
         </div>
-        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
@@ -608,7 +608,7 @@
     <header class="hero">
       <div class="reveal in">
         <div class="hero-pills">
-          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.5 · Windows 10 / 11</span></span>
+          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.6 · Windows и Android</span></span>
           <span class="pill-fact">Open Source · MIT</span>
         </div>
         <h1>
@@ -617,8 +617,11 @@
         </h1>
         <p class="hero-lead" data-i18n="hero_lead">Нативное приложение WPF (~510 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, интерактивным древом мыслей, голосовыми заметками, рисунками и шифрованным сейфом AES-256.</p>
         <div class="hero-cta">
-          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe">
-            <span id="heroDlText">↓ Скачать LumiNoteSetup.exe</span>
+          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe">
+            <span id="heroDlText">↓ Скачать Windows</span>
+          </a>
+          <a id="heroAndroidDl" class="ui-btn" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNote.apk">
+            <span id="heroApkText">↓ Android (.apk)</span>
           </a>
           <a class="ui-btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener" data-i18n="hero_src">Открытый код ↗</a>
         </div>
@@ -636,7 +639,7 @@
       <div class="reveal in">
         <div class="stage-tabs" role="tablist">
           <button type="button" id="tabDemo" class="active" data-i18n="tab_demo">Интерактивное демо</button>
-          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.5</button>
+          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.6</button>
         </div>
 
         <div class="tilt-stage" id="demoWrap">
@@ -769,7 +772,7 @@
         <aside class="devlog-menu" aria-label="Release versions">
           <div class="devlog-menu-head">
             <span data-i18n="vl_head">Обновления</span>
-            <span class="num-live" id="vlCount">8</span>
+            <span class="num-live" id="vlCount">9</span>
           </div>
           <div id="vlMenuList"></div>
         </aside>
@@ -812,16 +815,33 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "2.5",
+      version: "2.6",
       released: "2026-12-28",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
-      installerSize: 872448,
-      installerSha256: "2c53f11e310313da91b1daf84a52a0817ca18d7f1a7a7f8e39266a6fd8774a40"
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe",
+      installerSize: 901120,
+      installerSha256: "47887a0961e9356c8505a92bfc2edd18f367ea6df26d070a6fd154ff8b9431df",
+      androidUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNote.apk",
+      androidSize: 140140,
+      androidSha256: "09fc774e51c224d4bfc4b8c18efaa3e2feb32fe0a6bab94123b883bd0937977d"
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "2.5", date: "2026-12-28", latest: true,
+        version: "2.6", date: "2026-12-28", latest: true,
+        title: "Android-приложение (APK) и анонимная диагностика (Opt-In)",
+        title_en: "Android App (APK) & Opt-In Anonymous Diagnostics",
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.6",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe",
+        story: "Выпустил мобильную версию LumiNote.apk для Android 7–16+ и добавил строго добровольную (Opt-In) анонимную диагностику с перехватом вылетов и журналом действий — без личных данных и без секретов в коде.",
+        story_en: "Built the companion LumiNote.apk for Android 7–16+ and added strictly Opt-In anonymous diagnostics with crash capture and action logs — zero personal data and zero embedded secrets.",
+        highlights: [
+          { type: "new", text: "Нативное LumiNote.apk (Android 7–16+): блочный редактор (перестановка за ⋮⋮ и ↑↓, деление текста по курсору при вставке фото/рисунка/списка/древа/фон-блока), светлая/тёмная темы, RU/EN, группы и сейф AES-256-GCM.", text_en: "Native LumiNote.apk (Android 7–16+): reorderable block editor (drag via ⋮⋮ or ↑↓, splits text at cursor when inserting photo/sketch/list/map/color card), Light/Dark themes, RU/EN, full group CRUD & AES-256-GCM vault." },
+          { type: "new", text: "Живой предпросмотр размера и цвета для всех инструментов в «Рисунке» (Перо, Маркер, Линия, Рамка, Ластик) на Windows и Android + анонимная диагностика (строго Opt-In, /sendlogs, --send-logs).", text_en: "Live size & color preview ring for every Sketch Pad tool (Pen, Marker, Line, Box, Eraser) on Windows & Android + strictly Opt-In anonymous diagnostics (/sendlogs, --send-logs)." },
+          { type: "fix", text: "Исправлены слои модальных окон на Android (z-index) и полностью обновлён интерфейс «Древа мыслей» (нижняя панель, инлайн-ввод, плавающие +, автоширина, зум двумя пальцами и автовыравнивание ⊞).", text_en: "Fixed Android modal z-index layering and upgraded Mind Map touch UX (bottom dock, inline editor, floating + pills, auto-width nodes, pinch-to-zoom & auto-fit ⊞)." }
+        ]
+      },
+      {
+        version: "2.5", date: "2026-12-28", latest: false,
         title: "Живой контур радиуса ластика и адаптация к теме холста",
         title_en: "Live Theme-Adaptive Eraser Radius Outline in Sketch Pad",
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.5",
@@ -1267,14 +1287,21 @@
     }
 
     function renderManifestUI() {
-      const v = manifest.version || "2.5";
+      const v = manifest.version || "2.6";
       const shortV = v.split(".").slice(0, 2).join(".");
       document.getElementById("navVer").textContent = "v" + v;
-      document.getElementById("heroRelPill").textContent = lang === "en" ? `Release v${v} · Windows 10 / 11` : `Релиз v${v} · Windows 10 / 11`;
+      document.getElementById("heroRelPill").textContent = lang === "en" ? `Release v${v} · Windows & Android` : `Релиз v${v} · Windows и Android`;
       document.getElementById("tabShot").textContent = lang === "en" ? `Live Screenshot v${shortV}` : `Живой скриншот v${shortV}`;
       document.getElementById("navDownload").href = manifest.installerUrl;
       document.getElementById("heroDownload").href = manifest.installerUrl;
-      document.getElementById("heroDlText").textContent = lang === "en" ? `↓ Download LumiNoteSetup.exe` : `↓ Скачать LumiNoteSetup.exe`;
+      document.getElementById("heroDlText").textContent = lang === "en" ? `↓ Windows (.exe)` : `↓ Windows (.exe)`;
+      const apkBtn = document.getElementById("heroAndroidDl");
+      if (apkBtn) {
+        apkBtn.href = manifest.androidUrl || `https://github.com/Master202p-dev/LumiNote/releases/download/v${v}/LumiNote.apk`;
+        document.getElementById("heroApkText").textContent = lang === "en"
+          ? `↓ Android (.apk${manifest.androidSize ? " · " + fmtSize(manifest.androidSize) : ""})`
+          : `↓ Android (.apk${manifest.androidSize ? " · " + fmtSize(manifest.androidSize) : ""})`;
+      }
       document.getElementById("heroSize").textContent = fmtSize(manifest.installerSize);
       const s = manifest.installerSha256 || "";
       document.getElementById("shaShort").textContent = s ? s.slice(0, 8) + "…" + s.slice(-6) : "—";

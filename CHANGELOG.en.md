@@ -2,6 +2,13 @@
 
 # LumiNote Changelog
 
+## [2.6] — 2026-12-28
+
+### Android App (APK) & Opt-In Anonymous Diagnostics
+- **New:** native Android app **`LumiNote.apk`** (Android 7–16+, API 24–34, built without Android Studio/Gradle via `aapt2` + `javac` + `d8` + `zipalign` + `apksigner v2/v3`): Light/Dark themes, RU/EN, full group management (except All, Hidden & Trash), rich note editor, checklists, `#tags`, reminders, photos, `.txt` share, visual **Mind Maps** (collapse badges, colors, PNG export), touch **Sketch Pad with theme-adaptive eraser**, and **AES-256-GCM** Hidden Vault.
+- **New:** strictly **Opt-In** anonymous crash & diagnostics telemetry (**OFF by default**): installer checkbox, first-run consent dialog on Windows & Android, Settings toggle with sample JSON & local action log viewer, `/sendlogs` command, `LumiNote.exe --send-logs` CLI (user `PATH` registered outside `%TEMP%`), and all 3 unhandled crash hooks.
+- **Fixed:** `FunnelWindowAnimator` now closes its overlay before invoking `onDone` (prevents blocking startup modals). Fixed Android WebView pitfalls: zero `alert/confirm/prompt`, runtime Node.js `vm` smoke-test for TDZ/`ReferenceError`, POSIX `/` ZIP entries, HiDPI sketch canvas scaling, and debounced vault re-encryption during edits.
+
 ## [2.5] — 2026-12-28
 
 ### Live Theme-Adaptive Eraser Radius Outline in Sketch Pad

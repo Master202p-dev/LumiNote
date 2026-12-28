@@ -79,6 +79,8 @@ $sources = @(
     "$root\src\Win32Helper.cs",
     "$root\src\FunnelWindowAnimator.cs",
     "$root\src\UpdateEngine.cs",
+    "$root\src\TelemetryScrubber.cs",
+    "$root\src\TelemetryClient.cs",
     "$root\src\Storage.cs",
     "$root\src\Dialogs.cs",
     "$root\src\MindMapCanvas.cs",
@@ -112,14 +114,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Живой контрастный контур радиуса ластика в окне «Рисунок»: видны точные края круга и центр, 4 чётких размера (S/M/L/XL + прокрутка колёсиком) без попадания контура в итоговый PNG",
-        "При смене темы холста («Графит» ↔ «Бумага») контур ластика мгновенно меняет контраст под новый фон, а ранее стёртые штрихи автоматически перекрашиваются без тёмных/светлых следов",
-        "Точечное стирание и рисование по одиночному клику, плюс все улучшения полосы групп и атомарного апдейтера из предыдущих обновлений"
+        "Добавлено полноценное Android-приложение LumiNote.apk (Android 7–16+, API 24–34): светлая/тёмная темы, RU/EN, группы (добавление и удаление любых кроме «Все», «Скрытые», «Корзина»), древо мыслей, сенсорный рисунок с контрастным ластиком, сейф AES-256-GCM и экспорт/фото",
+        "Добавлена честная анонимная диагностика и отчёты о вылетах (строго Opt-In, выключена по умолчанию): окно согласия при первом запуске и в установщике, тумблер и просмотр JSON в Настройках, журнал действий, /sendlogs и --send-logs",
+        "Добавлена кнопка скачивания LumiNote.apk на сайте и исправлена потенциальная гонка Funnel Warp при показе модального окна при старте"
     )
     notes_en = @(
-        "Live high-contrast eraser radius outline in Sketch Pad: crisp dual-ring edge + center dot matching the exact diameter across S/M/L/XL (plus mouse-wheel resize) without ever baking into the saved PNG",
-        "Switching canvas theme (Dark ↔ Paper) immediately adapts the eraser ring contrast and re-colors existing eraser strokes so no ghost marks appear",
-        "Single-click dabbing for pen, marker, and eraser alongside wheel-scrollable groups and atomic updater"
+        "Added native Android app LumiNote.apk (Android 7–16+, API 24–34): Light/Dark themes, RU/EN, full group CRUD (except All, Hidden & Trash), visual Mind Maps, touch Sketch Pad with theme-adaptive eraser, AES-256-GCM vault & photo/export support",
+        "Added strictly Opt-In anonymous crash & diagnostics telemetry (OFF by default): first-run & installer consent, Settings toggle with JSON preview & action log viewer, /sendlogs command, and --send-logs CLI",
+        "Added Android APK download button on the website and fixed Funnel Warp overlay timing when opening a startup dialog"
     )
     files = @(
         [ordered]@{

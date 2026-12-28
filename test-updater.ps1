@@ -71,10 +71,9 @@ try {
 
     Write-Host "=== [5/8] Real Atomic Update E2E (--pid wait + .staging + SwapWithRollback + settings preservation) ===" -ForegroundColor Cyan
     New-Item -ItemType Directory -Force $appDataDir | Out-Null
-    $customSettings = '{"lang":"en","theme":"light","minimizeToTray":false,"trayPrefVersion":2}'
-    [System.IO.File]::WriteAllText($settingsPath, $customSettings, (New-Object System.Text.UTF8Encoding($false)))
-
     # Spawn a short-lived dummy process so Setup proves it waits for --pid cleanly
+    $customSettings = '{"lang":"en","theme":"light","minimizeToTray":false,"trayPrefVersion":2,"telemetryEnabled":false,"telemetryPromptShown":true}'
+    [System.IO.File]::WriteAllText($settingsPath, $customSettings, (New-Object System.Text.UTF8Encoding($false)))
     $dummy = Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -Command Start-Sleep -Milliseconds 350" -WindowStyle Hidden -PassThru
     $updOut = & $setupExe --test-update-e2e $tmpDir --pid $dummy.Id --target-ver $version --lang ru | Out-String
     if ($LASTEXITCODE -ne 0 -or $updOut -notmatch "TEST_UPDATE_E2E_OK") { throw "Atomic E2E update failed: $updOut" }

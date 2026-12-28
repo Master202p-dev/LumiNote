@@ -1,28 +1,28 @@
 {
     "app":  "LumiNote",
-    "version":  "2.5",
+    "version":  "2.6",
     "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
-    "installerSize":  872448,
-    "installerSha256":  "2c53f11e310313da91b1daf84a52a0817ca18d7f1a7a7f8e39266a6fd8774a40",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe",
+    "installerSize":  901120,
+    "installerSha256":  "47887a0961e9356c8505a92bfc2edd18f367ea6df26d070a6fd154ff8b9431df",
     "notes":  [
-                  "Живой контрастный контур радиуса ластика в окне «Рисунок»: видны точные края круга и центр, 4 чётких размера (S/M/L/XL + прокрутка колёсиком) без попадания контура в итоговый PNG",
-                  "При смене темы холста («Графит» ↔ «Бумага») контур ластика мгновенно меняет контраст под новый фон, а ранее стёртые штрихи автоматически перекрашиваются без тёмных/светлых следов",
-                  "Точечное стирание и рисование по одиночному клику, плюс все улучшения полосы групп и атомарного апдейтера из предыдущих обновлений"
+                  "Добавлено полноценное Android-приложение LumiNote.apk (Android 7–16+, API 24–34): светлая/тёмная темы, RU/EN, группы (добавление и удаление любых кроме «Все», «Скрытые», «Корзина»), древо мыслей, сенсорный рисунок с контрастным ластиком, сейф AES-256-GCM и экспорт/фото",
+                  "Добавлена честная анонимная диагностика и отчёты о вылетах (строго Opt-In, выключена по умолчанию): окно согласия при первом запуске и в установщике, тумблер и просмотр JSON в Настройках, журнал действий, /sendlogs и --send-logs",
+                  "Добавлена кнопка скачивания LumiNote.apk на сайте и исправлена потенциальная гонка Funnel Warp при показе модального окна при старте"
               ],
     "notes_en":  [
-                     "Live high-contrast eraser radius outline in Sketch Pad: crisp dual-ring edge + center dot matching the exact diameter across S/M/L/XL (plus mouse-wheel resize) without ever baking into the saved PNG",
-                     "Switching canvas theme (Dark ↔ Paper) immediately adapts the eraser ring contrast and re-colors existing eraser strokes so no ghost marks appear",
-                     "Single-click dabbing for pen, marker, and eraser alongside wheel-scrollable groups and atomic updater"
+                     "Added native Android app LumiNote.apk (Android 7–16+, API 24–34): Light/Dark themes, RU/EN, full group CRUD (except All, Hidden \u0026 Trash), visual Mind Maps, touch Sketch Pad with theme-adaptive eraser, AES-256-GCM vault \u0026 photo/export support",
+                     "Added strictly Opt-In anonymous crash \u0026 diagnostics telemetry (OFF by default): first-run \u0026 installer consent, Settings toggle with JSON preview \u0026 action log viewer, /sendlogs command, and --send-logs CLI",
+                     "Added Android APK download button on the website and fixed Funnel Warp overlay timing when opening a startup dialog"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "0f05603f7cd1ca7a32fea67336aedce24c27b9171a2587c2bd66fa5051000cf1",
-                      "size":  563712,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNote.exe",
+                      "sha256":  "7256c16819cd878435b37f5f4cdf53e630395116c424b2791ed6ab287407cfb7",
+                      "size":  590848,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNote.exe",
                       "required":  true
                   }
               ],
@@ -38,5 +38,8 @@
                              "*.luminote.tmp",
                              "*.luminote.part",
                              "*.luminote.bak"
-                         ]
+                         ],
+    "androidUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNote.apk",
+    "androidSize":  140140,
+    "androidSha256":  "09fc774e51c224d4bfc4b8c18efaa3e2feb32fe0a6bab94123b883bd0937977d"
 }

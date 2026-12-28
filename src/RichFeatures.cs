@@ -49,6 +49,13 @@ namespace LumiNote
             return 56.0;
         }
 
+        private static double GetToolStrokeDiameter(DrawTool tool, double thickness)
+        {
+            if (tool == DrawTool.Eraser) return GetEraserDiameter(thickness);
+            if (tool == DrawTool.Highlighter) return Math.Max(16.0, thickness * 2.4);
+            return thickness;
+        }
+
         public SketchDialog(Window owner)
             : base(owner, Loc.T("Рисунок / Набросок", "Sketch & Drawing"), 880, 640)
         {
@@ -77,7 +84,7 @@ namespace LumiNote
                 SetChipActive(bLine, _tool == DrawTool.Line);
                 SetChipActive(bRect, _tool == DrawTool.Rect);
                 SetChipActive(bEr, _tool == DrawTool.Eraser);
-                UpdateEraserCursorStyle(_tool == DrawTool.Eraser && !_pointerInCanvas);
+                UpdateToolCursorStyle(!_pointerInCanvas);
             };
             bPen.Click += delegate { _tool = DrawTool.Pen; updateToolUi(); };
             bHi.Click += delegate { _tool = DrawTool.Highlighter; updateToolUi(); };
@@ -129,7 +136,7 @@ namespace LumiNote
                 {
                     _thickness = cap;
                     SyncSizeChips();
-                    if (_tool == DrawTool.Eraser) UpdateEraserCursorStyle(!_pointerInCanvas);
+                    UpdateToolCursorStyle(!_pointerInCanvas);
                 };
                 _sizeBtns.Add(sb);
                 tools.Children.Add(sb);
@@ -161,8 +168,8 @@ namespace LumiNote
                         pl.Stroke = bgBrush;
                 }
 
-                // Adapt eraser outline colors immediately to the new canvas theme
-                UpdateEraserCursorStyle(_tool == DrawTool.Eraser && !_pointerInCanvas);
+                // Adapt active tool preview outline colors immediately to the new canvas theme
+                UpdateToolCursorStyle(!_pointerInCanvas);
             };
             tools.Children.Add(paperToggle);
 
@@ -258,7 +265,7 @@ namespace LumiNote
             layout.Children.Add(footer);
 
             ContentHost.Children.Add(layout);
-            UpdateEraserCursorStyle(false);
+            UpdateToolCursorStyle(false);
         }
 
         private void SyncSizeChips()
@@ -266,42 +273,60 @@ namespace LumiNote
             foreach (Button o in _sizeBtns) SetChipActive(o, ((double)o.Tag) == _thickness);
         }
 
-        private void UpdateEraserCursorStyle(bool flashCenterPreview)
+        private double GetCurrentCursorBoxSize()
+        {
+            double strokeD = GetToolStrokeDiameter(_tool, _thickness);
+            return Math.Max(strokeD, _tool == DrawTool.Eraser ? 14.0 : 14.0);
+        }
+
+        private void UpdateToolCursorStyle(bool flashCenterPreview)
         {
             if (_canvas == null || _eraserCursor == null) return;
-            bool isEraser = _tool == DrawTool.Eraser;
-            _canvas.Cursor = isEraser ? Cursors.None : Cursors.Cross;
+            _canvas.Cursor = Cursors.None;
 
-            double d = GetEraserDiameter(_thickness);
-            _eraserCursor.Width = d;
-            _eraserCursor.Height = d;
-            _eraserOuterRing.Width = d;
-            _eraserOuterRing.Height = d;
-            double inner = Math.Max(4.0, d - 2.8);
+            double strokeD = GetToolStrokeDiameter(_tool, _thickness);
+            double boxD = GetCurrentCursorBoxSize();
+            _eraserCursor.Width = boxD;
+            _eraserCursor.Height = boxD;
+            _eraserOuterRing.Width = boxD;
+            _eraserOuterRing.Height = boxD;
+            double inner = Math.Max(4.0, boxD - 2.8);
             _eraserInnerRing.Width = inner;
             _eraserInnerRing.Height = inner;
 
-            // Dual high-contrast outline adapts cleanly to Light Paper & Dark Graphite (visible over both empty canvas & strokes!)
-            if (_lightPaper)
+            Color outerStroke = _lightPaper ? UiTheme.ColorFrom("#D81A1A1C") : UiTheme.ColorFrom("#EBFFFFFF");
+            Color innerStroke = _lightPaper ? UiTheme.ColorFrom("#C8FFFFFF") : UiTheme.ColorFrom("#88000000");
+
+            if (_tool == DrawTool.Eraser)
             {
-                _eraserOuterRing.Stroke = UiTheme.B("#D81A1A1C");
-                _eraserOuterRing.Fill = UiTheme.B("#121A1A1C");
-                _eraserInnerRing.Stroke = UiTheme.B("#C8FFFFFF");
-                _eraserCenterDot.Fill = UiTheme.B("#CC1A1A1C");
+                _eraserOuterRing.Stroke = UiTheme.B(outerStroke);
+                _eraserOuterRing.Fill = UiTheme.B(_lightPaper ? "#121A1A1C" : "#16FFFFFF");
+                _eraserInnerRing.Stroke = UiTheme.B(innerStroke);
+                _eraserCenterDot.Width = 3;
+                _eraserCenterDot.Height = 3;
+                _eraserCenterDot.Fill = UiTheme.B(_lightPaper ? "#CC1A1A1C" : "#D8FFFFFF");
+            }
+            else if (_tool == DrawTool.Highlighter)
+            {
+                Color c = UiTheme.ColorFrom(_colorHex);
+                _eraserOuterRing.Stroke = UiTheme.B(outerStroke);
+                _eraserOuterRing.Fill = UiTheme.B(Color.FromArgb(95, c.R, c.G, c.B));
+                _eraserInnerRing.Stroke = UiTheme.B(innerStroke);
+                _eraserCenterDot.Width = 3;
+                _eraserCenterDot.Height = 3;
+                _eraserCenterDot.Fill = UiTheme.B(outerStroke);
             }
             else
             {
-                _eraserOuterRing.Stroke = UiTheme.B("#EBFFFFFF");
-                _eraserOuterRing.Fill = UiTheme.B("#16FFFFFF");
-                _eraserInnerRing.Stroke = UiTheme.B("#88000000");
-                _eraserCenterDot.Fill = UiTheme.B("#D8FFFFFF");
-            }
-
-            if (!isEraser)
-            {
-                StopPreviewTimer();
-                _eraserCursor.Visibility = Visibility.Collapsed;
-                return;
+                // Pen, Line, Box: show exact color stroke diameter inside a high-contrast outer guide ring
+                Color c = UiTheme.ColorFrom(_colorHex);
+                _eraserOuterRing.Stroke = UiTheme.B(outerStroke);
+                _eraserOuterRing.Fill = UiTheme.B(_lightPaper ? "#0E1A1A1C" : "#12FFFFFF");
+                _eraserInnerRing.Stroke = UiTheme.B(innerStroke);
+                double dotD = Math.Max(2.5, Math.Min(boxD - 2.0, strokeD));
+                _eraserCenterDot.Width = dotD;
+                _eraserCenterDot.Height = dotD;
+                _eraserCenterDot.Fill = UiTheme.B(c);
             }
 
             if (_pointerInCanvas)
@@ -336,7 +361,7 @@ namespace LumiNote
 
         private void PositionEraserCursor(Point pt)
         {
-            double d = GetEraserDiameter(_thickness);
+            double d = GetCurrentCursorBoxSize();
             Canvas.SetLeft(_eraserCursor, pt.X - d * 0.5);
             Canvas.SetTop(_eraserCursor, pt.Y - d * 0.5);
         }
@@ -345,12 +370,9 @@ namespace LumiNote
         {
             _pointerInCanvas = true;
             _lastCursorPos = e.GetPosition(_canvas);
-            if (_tool == DrawTool.Eraser)
-            {
-                StopPreviewTimer();
-                PositionEraserCursor(_lastCursorPos);
-                _eraserCursor.Visibility = Visibility.Visible;
-            }
+            StopPreviewTimer();
+            PositionEraserCursor(_lastCursorPos);
+            _eraserCursor.Visibility = Visibility.Visible;
         }
 
         private void OnCanvasMouseLeave(object sender, MouseEventArgs e)
@@ -363,7 +385,6 @@ namespace LumiNote
 
         private void OnCanvasMouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if (_tool != DrawTool.Eraser) return;
             e.Handled = true;
             int idx = Array.IndexOf(_brushSizes, _thickness);
             if (idx < 0) idx = 1;
@@ -372,7 +393,7 @@ namespace LumiNote
             {
                 _thickness = _brushSizes[next];
                 SyncSizeChips();
-                UpdateEraserCursorStyle(false);
+                UpdateToolCursorStyle(false);
             }
         }
 
@@ -403,11 +424,8 @@ namespace LumiNote
             Point pt = e.GetPosition(_canvas);
             _lastCursorPos = pt;
             _pointerInCanvas = true;
-            if (_tool == DrawTool.Eraser)
-            {
-                PositionEraserCursor(pt);
-                _eraserCursor.Visibility = Visibility.Visible;
-            }
+            PositionEraserCursor(pt);
+            _eraserCursor.Visibility = Visibility.Visible;
             _shapeStart = pt;
             _redoStack.Clear();
 
@@ -444,7 +462,7 @@ namespace LumiNote
                 _currentStroke = new Polyline
                 {
                     Stroke = brush,
-                    StrokeThickness = _tool == DrawTool.Eraser ? GetEraserDiameter(_thickness) : (_tool == DrawTool.Highlighter ? Math.Max(16, _thickness * 2.4) : _thickness),
+                    StrokeThickness = GetToolStrokeDiameter(_tool, _thickness),
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round,
                     StrokeLineJoin = PenLineJoin.Round,
@@ -462,11 +480,8 @@ namespace LumiNote
         {
             Point pt = e.GetPosition(_canvas);
             _lastCursorPos = pt;
-            if (_tool == DrawTool.Eraser)
-            {
-                PositionEraserCursor(pt);
-                if (_pointerInCanvas) _eraserCursor.Visibility = Visibility.Visible;
-            }
+            PositionEraserCursor(pt);
+            if (_pointerInCanvas) _eraserCursor.Visibility = Visibility.Visible;
             if (e.LeftButton != MouseButtonState.Pressed) return;
             if (_currentStroke != null)
             {

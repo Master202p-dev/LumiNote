@@ -172,7 +172,37 @@ namespace LumiNote
             {
                 Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
                 RefreshAll();
+                UpdateLayout();
+                TelemetryClient.SetContextProvider(CollectTelemetryContext);
+                if (!_demoMode && _settings.telemetryEnabled)
+                    TelemetryClient.TrackEventAsync("start", "app_start", null, 0, true, null);
+
+                Action afterOpen = delegate
+                {
+                    if (!_demoMode && !_settings.telemetryPromptShown)
+                    {
+                        Dispatcher.BeginInvoke((Action)delegate
+                        {
+                            if (_isExiting || !IsVisible) return;
+                            TelemetryConsentDialog dlg = new TelemetryConsentDialog(this);
+                            dlg.ShowDialog();
+                            string nextId;
+                            TelemetryClient.SetEnabled(dlg.OptInEnabled, out nextId);
+                            _settings.telemetryEnabled = dlg.OptInEnabled;
+                            _settings.telemetryPromptShown = true;
+                            _settings.telemetryInstallId = nextId;
+                            _storage.SaveSettings(_settings);
+                            if (dlg.OptInEnabled)
+                            {
+                                TelemetryClient.RecordAction("telemetry_opt_in", true, 0, "first_run");
+                                TelemetryClient.TrackEventAsync("start", "first_run_opt_in", null, 0, true, null);
+                            }
+                        }, DispatcherPriority.ApplicationIdle);
+                    }
+                };
+
                 if (!_demoMode && _funnel != null) _funnel.PlayOpen(380);
+                afterOpen();
                 if (!_demoMode && !string.IsNullOrEmpty(_updatedFromVersion))
                 {
                     ShowToast(string.Format(Loc.T("LumiNote обновлён до v{0} ✓", "LumiNote updated to v{0} ✓"), AppMeta.Version));
@@ -454,11 +484,27 @@ namespace LumiNote
             return btn;
         }
 
+        private Dictionary<string, object> CollectTelemetryContext()
+        {
+            Dictionary<string, object> ctx = new Dictionary<string, object>();
+            ctx["platform"] = "windows-wpf";
+            ctx["tab"] = _activeTab;
+            ctx["mode"] = _settings.viewMode;
+            ctx["ui"] = (_settings.theme == "light" ? "light" : "dark") + " / " + Loc.CurrentLang;
+            ctx["notes"] = _store.Notes.Count(n => !n.IsTrashed).ToString();
+            ctx["groups"] = _store.Folders.Count.ToString();
+            ctx["tasks"] = _store.Tasks.Count(t => !t.IsCompleted).ToString();
+            ctx["vault"] = _store.Vault.IsConfigured ? (_vaultUnlocked ? "unlocked" : "locked") : "none";
+            return ctx;
+        }
+
         private void SwitchTab(string tab, Button tabNotes, Button tabTasks)
         {
             if (_activeTab == tab) return;
             FlushActiveNoteIfDirty();
+            string prev = _activeTab;
             _activeTab = tab;
+            TelemetryClient.RecordAction("tab_open", true, 0, prev + " -> " + tab);
 
             TranslateTransform tt = _tabIndicator.RenderTransform as TranslateTransform;
             if (tt != null)
@@ -511,8 +557,10 @@ namespace LumiNote
         {
             if (string.Equals(Loc.CurrentLang, lang, StringComparison.OrdinalIgnoreCase)) return;
             Loc.SetLang(lang);
+            TelemetryClient.SetLang(lang);
             _settings.lang = lang;
             _storage.SaveSettings(_settings);
+            TelemetryClient.RecordAction("lang_change", true, 0, lang);
             RebuildUiPreservingState();
             ShowToast(lang == "ru" ? "Язык: Русский" : "Language: English");
         }
@@ -578,6 +626,27 @@ namespace LumiNote
             _searchBox.Height = 40;
             _searchBox.Padding = new Thickness(34, 0, 30, 0);
             _searchBox.TextChanged += delegate { _searchQuery = _searchBox.Text ?? ""; RefreshNotesList(); };
+            _searchBox.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Enter)
+                {
+                    string cmd = (_searchBox.Text ?? "").Trim().ToLowerInvariant();
+                    if (cmd == "/sendlogs" || cmd == "/logs")
+                    {
+                        e.Handled = true;
+                        _searchBox.Text = "";
+                        ShowToast(Loc.T("Отправляем лог действий…", "Sending action log…"));
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            bool ok = TelemetryClient.SendActionLogNow("command_sendlogs");
+                            Dispatcher.BeginInvoke((Action)delegate
+                            {
+                                ShowToast(ok ? Loc.T("Лог действий отправлен ✓", "Action log sent ✓") : Loc.T("Не удалось отправить лог", "Could not send action log"));
+                            });
+                        });
+                    }
+                }
+            };
             TextBlock sIcon = new TextBlock { Text = "⌕", Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 17, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 0, 0), IsHitTestVisible = false };
             TextBlock sPh = new TextBlock { Text = Loc.T("Поиск заметок", "Search notes"), Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(35, 0, 0, 0), IsHitTestVisible = false };
             _searchBox.TextChanged += delegate { sPh.Visibility = string.IsNullOrEmpty(_searchBox.Text) ? Visibility.Visible : Visibility.Collapsed; };
@@ -1493,6 +1562,7 @@ namespace LumiNote
                 _store.Folders.Add(nf);
                 SaveStoreAndMaybeSync();
                 RefreshFolderStrip();
+                TelemetryClient.RecordAction("group_add", true, 0, "total=" + _store.Folders.Count);
                 ShowToast(Loc.T("Группа создана: ", "Group created: ") + nf.Name);
                 Dispatcher.BeginInvoke((Action)delegate
                 {
@@ -1537,6 +1607,7 @@ namespace LumiNote
             if (_selectedFolderId == folder.Id) _selectedFolderId = "all";
             SaveStoreAndMaybeSync();
             RefreshAll();
+            TelemetryClient.RecordAction("group_delete", true, 0, "total=" + _store.Folders.Count);
             ShowToast(Loc.T("Группа удалена: ", "Group deleted: ") + displayName);
         }
 
@@ -2457,6 +2528,7 @@ namespace LumiNote
             _store.Notes.Insert(0, n); _selectedNoteId = n.Id;
             if (_selectedFolderId == "trash") _selectedFolderId = "all";
             SaveStoreAndMaybeSync(); RefreshNotesView(); _editorTitleBox.Focus();
+            TelemetryClient.RecordAction("note_create", true, 0, "total=" + _store.Notes.Count(x => !x.IsTrashed));
             UiTheme.AnimateFadeSlide(_editorContentGrid, 8, 200);
         }
 
@@ -2899,7 +2971,11 @@ namespace LumiNote
             if (!_demoMode && !_isExiting && _settings.minimizeToTray && _trayIcon != null)
             { e.Cancel = true; Hide(); if (_settings.autoLockVault && _vaultUnlocked) LockVault(false); return; }
             _isExiting = true;
-            if (!_demoMode) _storage.SaveSettings(_settings);
+            if (!_demoMode)
+            {
+                _storage.SaveSettings(_settings);
+                TelemetryClient.SaveSessionSummaryOnExit();
+            }
             CleanupTimersAndHandles();
         }
     }

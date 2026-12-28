@@ -1,8 +1,38 @@
 [
   {
-    "version": "2.5",
+    "version": "2.6",
     "date": "2026-12-28",
     "latest": true,
+    "title": "Android-приложение (APK) и анонимная диагностика (Opt-In)",
+    "title_en": "Android App (APK) & Opt-In Anonymous Diagnostics",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.6",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.6/LumiNoteSetup.exe",
+    "story": "Выпустил мобильную версию LumiNote.apk для Android 7–16+ и добавил строго добровольную (Opt-In) анонимную диагностику с перехватом вылетов и журналом действий — без личных данных и без секретов в коде.",
+    "story_en": "Built the companion LumiNote.apk for Android 7–16+ and added strictly Opt-In anonymous diagnostics with crash capture and action logs — zero personal data and zero embedded secrets.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Нативное приложение LumiNote.apk (Android 7–16+): блочный редактор (перестановка за ⋮⋮ и ↑↓, деление текста по курсору при вставке фото/рисунка/списка/древа/фон-блока), светлая/тёмная темы, RU/EN, группы и сейф AES-256-GCM.",
+        "text_en": "Native LumiNote.apk (Android 7–16+): reorderable block editor (drag via ⋮⋮ or ↑↓, splits text at cursor when inserting photo/sketch/list/map/color card), Light/Dark themes, RU/EN, full group CRUD & AES-256-GCM vault."
+      },
+      {
+        "type": "new",
+        "text": "Живой предпросмотр размера и цвета для всех инструментов в «Рисунке» (Перо, Маркер, Линия, Рамка, Ластик) на Windows и Android + анонимная диагностика (строго Opt-In, просмотр JSON, /sendlogs, --send-logs).",
+        "text_en": "Live size & color preview ring for every Sketch Pad tool (Pen, Marker, Line, Box, Eraser) on Windows & Android + strictly Opt-In anonymous diagnostics (JSON preview, /sendlogs, --send-logs)."
+      },
+      {
+        "type": "fix",
+        "text": "Исправлены слои модальных окон на Android (z-index) и обновлён интерфейс «Древа мыслей» (нижняя панель, инлайн-ввод, плавающие +, автоширина, зум двумя пальцами и автовыравнивание ⊞); закрытие оверлея Funnel Warp до стартовых диалогов.",
+        "text_en": "Fixed Android modal z-index layering and upgraded Mind Map touch UX (bottom dock, inline editor, floating + pills, auto-width nodes, pinch-to-zoom & auto-fit ⊞); closes Funnel Warp overlay before startup dialogs."
+      }
+    ]
+  },
+  {
+    "version": "2.5",
+    "date": "2026-12-28",
+    "latest": false,
     "title": "Живой контур радиуса ластика и адаптация к теме холста",
     "title_en": "Live Theme-Adaptive Eraser Radius Outline in Sketch Pad",
     "tag": "release",

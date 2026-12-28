@@ -60,6 +60,7 @@ $whitelist = @(
     "CHANGELOG.en.md",
     "RELEASE_MANUAL.md",
     "build.ps1",
+    "build-android.ps1",
     "test-updater.ps1",
     "release.ps1",
     "build/app.manifest",
@@ -74,6 +75,8 @@ $whitelist = @(
     "src/Win32Helper.cs",
     "src/FunnelWindowAnimator.cs",
     "src/UpdateEngine.cs",
+    "src/TelemetryScrubber.cs",
+    "src/TelemetryClient.cs",
     "src/Storage.cs",
     "src/Dialogs.cs",
     "src/MindMapCanvas.cs",
@@ -81,6 +84,12 @@ $whitelist = @(
     "src/MainWindow.cs",
     "src/Program.cs",
     "src/Setup/SetupProgram.cs",
+    "android/AndroidManifest.xml",
+    "android/res/values/styles.xml",
+    "android/src/com/master202p/luminote/TelemetryClient.java",
+    "android/src/com/master202p/luminote/LumiFileProvider.java",
+    "android/src/com/master202p/luminote/MainActivity.java",
+    "android/assets/www/index.html",
     "docs/index.html",
     "docs/manifest.json",
     "docs/changelog.json",
@@ -147,7 +156,7 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
 $parents = New-Object System.Collections.ArrayList
 $null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
-    message = "Release v${Version}: LumiNote (theme-adaptive eraser radius ring & canvas stroke recolor, RU+EN)"
+    message = "Release v${Version}: LumiNote (Windows + Android APK, Opt-In diagnostics, all-tools sketch preview, block editor & Mind Map fixes)"
     tree = $treeResp.sha
     parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
@@ -179,29 +188,31 @@ $notesTmp = [System.IO.Path]::GetTempFileName()
 $bilingualNotes = @'
 ### Русский
 
-**LumiNote v__VER__** — быстрые и чистые заметки для Windows с интерактивным древом мыслей, светлой («Бумага») и тёмной темами, нативным перетаскиванием 1:1 и GPU-воронкой Funnel Warp.
+**LumiNote v__VER__** — быстрые и чистые заметки для Windows и Android с интерактивным древом мыслей, блочным редактором, светлой («Бумага») и тёмной темами, нативным перетаскиванием 1:1 и GPU-воронкой Funnel Warp.
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
-- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~510 КБ), `LumiNoteSetup.exe` (~798 КБ), без прав администратора (UAC)
-- ✨ **Новое в v__VER__:** живой двойной контрастный контур радиуса ластика в «Рисунке» (точные края + центральная точка, 4 чётких размера `S/M/L/XL` и изменение радиуса колёсиком мыши над холстом, мгновенный предпросмотр при переключении размера/темы, никогда не попадает в сохранённый PNG)
-- 🛠 **Исправлено:** при смене темы холста («Графит» ↔ «Бумага») контур ластика автоматически адаптирует контраст под новый фон, а все ранее стёртые участки перекрашиваются в цвет нового холста без следов; также работает точечное рисование и стирание по одному клику
-- 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
-- 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
+- ⚡ **Windows (нативный WPF):** `LumiNote.exe` (~577 КБ), `LumiNoteSetup.exe` (~880 КБ), без прав администратора (UAC)
+- 📱 **Android 7–16+ (API 24–34):** `LumiNote.apk` (~137 КБ, подпись v2+v3) — светлая/тёмная темы, RU/EN, группы (создание/удаление любых кроме «Все», «Скрытые», «Корзина»), сейф AES-256-GCM, фото и экспорт
+- ✨ **Блочный редактор на Android:** вставка фото, рисунков, списков, древа и цветных фон-блоков прямо в середину текста (автоматически делит текст по курсору) + перетаскивание блоков за `⋮⋮` и кнопки `↑↓`
+- 🧠 **Обновлённое «Древо мыслей» на Android:** исправлено перекрытие модальных окон (`z-index`), добавлена удобная нижняя панель под большой палец, инлайн-редактор текста, плавающие `+` рядом с узлом, автоширина узлов, автовыравнивание (`⊞`) и зум двумя пальцами
+- 🎨 **Живой предпросмотр всех инструментов в «Рисунке» (Windows + Android):** Перо, Маркер, Линия, Рамка и Ластик показывают точный размер, цвет и контрастный контур под тему холста
+- 🛡 **Анонимная диагностика (строго Opt-In):** выключена по умолчанию; окно согласия, тумблер и просмотр JSON в Настройках, журнал действий, `/sendlogs` и `--send-logs`. Без текстов заметок, путей, ссылок и личных данных
 
 ---
 
 ### English
 
-**LumiNote v__VER__** — clean, fast native notes app for Windows featuring an interactive Mind Map canvas, Light Paper & Dark Graphite themes, 1:1 native dragging, and GPU Funnel Warp.
+**LumiNote v__VER__** — clean, fast native notes app for Windows & Android featuring a reorderable block editor, visual Mind Map canvas, Light Paper & Dark Graphite themes, 1:1 native dragging, and GPU Funnel Warp.
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
-- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~510 KB), `LumiNoteSetup.exe` (~798 KB), zero UAC required
-- ✨ **New in v__VER__:** live dual-ring high-contrast eraser radius preview in Sketch Pad (exact edge outline + center dot, 4 distinct `S/M/L/XL` diameters + mouse-wheel resizing over canvas, instant preview on size/theme change, never baked into exported PNGs)
-- 🛠 **Fixed:** switching canvas theme (Dark ↔ Paper) now immediately adapts the eraser ring contrast and re-colors all previous eraser strokes to match the new background without leaving ghost marks; single-click dabbing works for pen, marker, and eraser
-- 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
-- 🛡 **SHA-256 verified:** every release binary is verified by the smart installer
+- ⚡ **Windows (native WPF):** `LumiNote.exe` (~577 KB), `LumiNoteSetup.exe` (~880 KB), zero UAC required
+- 📱 **Android 7–16+ (API 24–34):** `LumiNote.apk` (~137 KB, signed v2+v3) — Light/Dark themes, RU/EN, full group CRUD (except All, Hidden & Trash), AES-256-GCM vault, photos & export
+- ✨ **Block Editor on Android:** insert photos, sketches, checklists, Mind Maps, and color cards right in the middle of text (automatically splits text at cursor) + drag blocks via `⋮⋮` or `↑↓` buttons
+- 🧠 **Upgraded Mind Map on Android:** fixed modal `z-index` layering, added thumb-friendly bottom dock, inline text editor, floating `+` pills beside the selected node, auto-sized nodes, auto-fit (`⊞`), and 2-finger pinch-to-zoom
+- 🎨 **All-Tools Live Preview in Sketch Pad (Windows + Android):** Pen, Marker, Line, Box, and Eraser display an exact-diameter, color- and theme-adaptive preview ring
+- 🛡 **Anonymous Diagnostics (strictly Opt-In):** OFF by default; consent prompt, Settings toggle with JSON preview, action log viewer, `/sendlogs` & `--send-logs`. Zero note contents, paths, URLs, or personal data
 '@.Replace('__VER__', $Version).Replace('__REPO__', $RepoName).Replace('__OWNER__', $owner)
 
 try {
@@ -216,17 +227,19 @@ try {
 
     $setupAsset = Join-Path $root "dist\LumiNoteSetup.exe"
     $appAsset = Join-Path $root "dist\LumiNote.exe"
+    $apkAsset = Join-Path $root "dist\LumiNote.apk"
     $manAsset = Join-Path $root "docs\manifest.json"
+    if (!(Test-Path $apkAsset)) { throw "dist\LumiNote.apk missing. Run build-android.ps1 first." }
 
     if (!$relExists) {
         Write-Host "Creating GitHub Release v$Version..." -ForegroundColor Cyan
-        & $gh release create "v$Version" $setupAsset $appAsset $manAsset -R "$owner/$RepoName" --title "LumiNote v$Version" --notes-file $notesTmp
+        & $gh release create "v$Version" $setupAsset $appAsset $apkAsset $manAsset -R "$owner/$RepoName" --title "LumiNote v$Version" --notes-file $notesTmp
         if ($LASTEXITCODE -ne 0) { throw "gh release create failed." }
     } else {
         Write-Host "Updating GitHub Release v$Version..." -ForegroundColor Cyan
         & $gh release edit "v$Version" -R "$owner/$RepoName" --title "LumiNote v$Version" --notes-file $notesTmp
         if ($LASTEXITCODE -ne 0) { throw "gh release edit failed." }
-        & $gh release upload "v$Version" $setupAsset $appAsset $manAsset -R "$owner/$RepoName" --clobber
+        & $gh release upload "v$Version" $setupAsset $appAsset $apkAsset $manAsset -R "$owner/$RepoName" --clobber
         if ($LASTEXITCODE -ne 0) { throw "gh release upload failed." }
     }
 }
