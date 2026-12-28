@@ -474,7 +474,7 @@
     .dl-group h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--dim); }
     .dl-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
     .dl-group li {
-      position: relative; padding-left: 16px;
+      position: relative; padding-left: 20px;
       font-size: 13.8px; line-height: 1.56; color: var(--text); opacity: 0.90;
     }
     .dl-group li::before { content: "—"; position: absolute; left: 0; color: var(--dim); }
@@ -583,7 +583,7 @@
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill num-live" id="navVer">v2.1.0</span>
+        <span class="ver-pill num-live" id="navVer">v2.2</span>
       </a>
       <div class="nav-links">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -598,7 +598,7 @@
           <button id="btnRu" class="active" type="button">RU</button>
           <button id="btnEn" type="button">EN</button>
         </div>
-        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
@@ -608,16 +608,16 @@
     <header class="hero">
       <div class="reveal in">
         <div class="hero-pills">
-          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.1.0 · Windows 10 / 11</span></span>
+          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.2 · Windows 10 / 11</span></span>
           <span class="pill-fact">Open Source · MIT</span>
         </div>
         <h1>
           <span data-i18n="h1_l1">Чистые и быстрые заметки</span><br />
-          <span class="accent-line" data-i18n="h1_l2">с пружинной физикой 144+ FPS</span>
+          <span class="accent-line" data-i18n="h1_l2">с живым древом мыслей и воронкой</span>
         </h1>
-        <p class="hero-lead" data-i18n="hero_lead">Нативное приложение WPF (~470 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, плавающей панелью редактора, голосовыми заметками, рисунками и шифрованным сейфом AES-256.</p>
+        <p class="hero-lead" data-i18n="hero_lead">Нативное приложение WPF (~510 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, интерактивным древом мыслей, голосовыми заметками, рисунками и шифрованным сейфом AES-256.</p>
         <div class="hero-cta">
-          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe">
+          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe">
             <span id="heroDlText">↓ Скачать LumiNoteSetup.exe</span>
           </a>
           <a class="ui-btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener" data-i18n="hero_src">Открытый код ↗</a>
@@ -636,7 +636,7 @@
       <div class="reveal in">
         <div class="stage-tabs" role="tablist">
           <button type="button" id="tabDemo" class="active" data-i18n="tab_demo">Интерактивное демо</button>
-          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.1</button>
+          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.2</button>
         </div>
 
         <div class="tilt-stage" id="demoWrap">
@@ -684,13 +684,13 @@
       <div class="bento">
         <article class="fcard choice-card">
           <div class="ficon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-          <h3 data-i18n="f1_t">Нативный WPF ~470 КБ</h3>
-          <p data-i18n="f1_d">Zero Electron и zero NuGet: сборка через встроенный csc.exe (.NET 4.x), мгновенный запуск и минимальный расход памяти.</p>
+          <h3 data-i18n="f1_t">Нативный WPF ~510 КБ</h3>
+          <p data-i18n="f1_d">Без Electron и NuGet: сборка через встроенный csc.exe (.NET 4.x), мгновенный запуск и минимальный расход памяти.</p>
         </article>
         <article class="fcard choice-card">
           <div class="ficon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-          <h3 data-i18n="f2_t">Физика 144+ FPS</h3>
-          <p data-i18n="f2_d">Снят лимит 60 кадров: перетаскивание окна Spring Follow (субшаг 1/240 с, 0% CPU в покое) и уважение Reduced Motion.</p>
+          <h3 data-i18n="f2_t">Воронка и отклик 1:1</h3>
+          <p data-i18n="f2_d">Нативное перетаскивание окна 1:1 без задержек, GPU-эффект воронки на открытие/сворачивание и учёт «Уменьшить движение».</p>
         </article>
         <article class="fcard choice-card">
           <div class="ficon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
@@ -769,7 +769,7 @@
         <aside class="devlog-menu" aria-label="Release versions">
           <div class="devlog-menu-head">
             <span data-i18n="vl_head">Обновления</span>
-            <span class="num-live" id="vlCount">4</span>
+            <span class="num-live" id="vlCount">5</span>
           </div>
           <div id="vlMenuList"></div>
         </aside>
@@ -812,16 +812,31 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "2.1.0",
-      released: "2026-12-27",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe",
-      installerSize: 768000,
-      installerSha256: "dbf2a3dcd1b246b54cfa8d73c18d2be6310eb703c622ff25d3903129b2ed196a"
+      version: "2.2",
+      released: "2026-12-28",
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
+      installerSize: 816640,
+      installerSha256: "4804832288b46373cc4772965c1013153a1f074c7a76f10e36d739f3a28b90a5"
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "2.1.0", date: "2026-12-27", latest: true,
+        version: "2.2", date: "2026-12-28", latest: true,
+        title: "Интерактивное древо мыслей, эффект воронки и крупная полировка багов",
+        title_en: "Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass",
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.2",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
+        story: "Полностью переписал древо мыслей в настоящий визуальный холст с точечной сеткой и кривыми Безье, заменил лагавшее перетаскивание на нативное 1:1 с GPU-воронкой Funnel Warp, перевёл версии на единый файл VERSION (X.Y) и устранил больше десятка багов интерфейса.",
+        story_en: "Rebuilt Mind Maps into a true dot-grid Bezier tree canvas with unlimited diagrams per note, replaced rubber-band dragging with 1:1 DragMove + GPU Funnel Warp, unified versioning in a single VERSION (X.Y) file, and fixed over a dozen UI and data bugs.",
+        highlights: [
+          { type: "new", text: "Настоящее визуальное древо мыслей: точечный фон, сглаженные кривые Безье со стрелками, неограниченная вложенность и несколько схем на заметку, кнопки «+ ветка» (Tab) и «+ сосед» (Enter) прямо у узла, цвета веток, зум/панорамирование, PNG-экспорт и полноэкранный режим.", text_en: "True visual Mind Map canvas: dot grid, curved Bezier arrows, unlimited depth and multiple diagrams per note, floating + child (Tab) & + sibling (Enter) pills, branch colors, pan/zoom, PNG export & fullscreen mode." },
+          { type: "new", text: "Правый клик на карточках заметок (закрепить, дублировать, перенести в папку, скрыть, удалить), баннер восстановления в Корзине, выбор приоритета и инлайн-редактирование задач, фигуры и светлый холст в Рисунке.", text_en: "Right-click note context menus, Trash restore/permanent-delete banner, task priority selector & inline editing, plus shapes and light canvas mode in Sketch Pad." },
+          { type: "perf", text: "Нативное перетаскивание окна 1:1 (DragMove) без задержек + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + учёт текущего монитора при развороте.", text_en: "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize & restore + multi-monitor WorkArea maximize." },
+          { type: "fix", text: "Исправлен невидимый RTF-текст после переключения Светлой/Тёмной темы, потеря скролла при автосохранении, незакрывающиеся поповеры, контраст Рисунка и Записи голоса в светлой теме, перешифрование голосовых заметок при смене пароля сейфа и перевод установщика на месте без сброса пути/прогресса.", text_en: "Fixed invisible RTF ink after toggling Light/Dark themes, sidebar scroll jumps on autosave, sticky popovers, Sketch/Voice contrast in Light theme, vault voice memo re-encryption on password change, and in-place installer translation without resetting path or progress." }
+        ]
+      },
+      {
+        version: "2.1.0", date: "2026-12-27", latest: false,
         title: "Физика Spring Follow 144+ FPS, кнопки Glass Circles и редакционный влог",
         title_en: "144+ FPS Spring Follow Physics, Glass Circles & Editorial Devlog",
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.1.0",
@@ -880,14 +895,14 @@
     const I18N = {
       ru: {
         nav_features: "Возможности", nav_updater: "Апдейтер", nav_vlog: "Влог обновлений", nav_oss: "Open Source", nav_dl: "Скачать",
-        h1_l1: "Чистые и быстрые заметки", h1_l2: "с пружинной физикой 144+ FPS",
-        hero_lead: "Нативное приложение WPF (~470 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, плавающей панелью редактора, голосовыми заметками, рисунками и шифрованным сейфом AES-256.",
+        h1_l1: "Чистые и быстрые заметки", h1_l2: "с живым древом мыслей и воронкой",
+        hero_lead: "Нативное приложение WPF (~510 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, интерактивным древом мыслей, голосовыми заметками, рисунками и шифрованным сейфом AES-256.",
         hero_src: "Открытый код ↗", meta_uac: "Без прав администратора",
         tab_demo: "Интерактивное демо", tab_shot: "Живой скриншот",
         demo_notes: "Заметки", demo_tasks: "Задачи",
         feat_title: "Продумано до мелочей", feat_sub: "Спокойная геометрия, один янтарный акцент и конкретная инженерия без лишнего веса.",
-        f1_t: "Нативный WPF ~470 КБ", f1_d: "Zero Electron и zero NuGet: сборка через встроенный csc.exe (.NET 4.x), мгновенный запуск и минимальный расход памяти.",
-        f2_t: "Физика 144+ FPS", f2_d: "Снят лимит 60 кадров: перетаскивание окна Spring Follow (субшаг 1/240 с, 0% CPU в покое) и уважение Reduced Motion.",
+        f1_t: "Нативный WPF ~510 КБ", f1_d: "Без Electron и NuGet: сборка через встроенный csc.exe (.NET 4.x), мгновенный запуск и минимальный расход памяти.",
+        f2_t: "Воронка и отклик 1:1", f2_d: "Нативное перетаскивание окна 1:1 без задержек, GPU-эффект воронки на открытие/сворачивание и учёт «Уменьшить движение».",
         f3_t: "Сейф AES-256-CBC + HMAC", f3_d: "PBKDF2 (50 000 итераций) + случайная соль шифруют текст, фото (.enc) и голосовые записи с автоблокировкой при сворачивании.",
         f4_t: "Светлая и тёмная темы", f4_d: "Мгновенный переключатель ☀/☾, 8 спокойных бумажных оформлений заметок и контрастность текста ≥ 4.5:1 (WCAG AA).",
         f5_t: "Плавающая панель редактора", f5_d: "Чек-листы, запись с микрофона (MCI), фото через Ctrl+V, наброски, всплывающее форматирование Aa, схема и 6 шаблонов.",
@@ -906,14 +921,14 @@
       },
       en: {
         nav_features: "Features", nav_updater: "Updater", nav_vlog: "Devlog", nav_oss: "Open Source", nav_dl: "Download",
-        h1_l1: "Clean, fast notes", h1_l2: "with 144+ FPS spring physics",
-        hero_lead: "Featherweight native WPF app (~470 KB, zero Electron) featuring a single amber accent, Light Paper & Dark Graphite themes, floating editor toolbar, voice memos, sketches, and an AES-256 Hidden Vault.",
+        h1_l1: "Clean, fast notes", h1_l2: "with visual mind maps & funnel warp",
+        hero_lead: "Featherweight native WPF app (~510 KB, zero Electron) featuring a single amber accent, Light Paper & Dark Graphite themes, interactive Mind Map trees, voice memos, sketches, and an AES-256 Hidden Vault.",
         hero_src: "Source Code ↗", meta_uac: "No Admin / UAC Required",
         tab_demo: "Interactive Demo", tab_shot: "Live Screenshot",
         demo_notes: "Notes", demo_tasks: "Tasks",
         feat_title: "Engineered with Care", feat_sub: "Calm geometry, a single amber accent, and measurable performance without bloat.",
-        f1_t: "Native WPF ~470 KB", f1_d: "Zero Electron and zero NuGet: compiles via built-in csc.exe (.NET 4.x) for instant startup and minimal memory use.",
-        f2_t: "144+ FPS Physics", f2_d: "Lifted the 60 FPS cap: damped Spring Follow dragging (1/240 s substep, 0% idle CPU) with full Reduced Motion support.",
+        f1_t: "Native WPF ~510 KB", f1_d: "Zero Electron and zero NuGet: compiles via built-in csc.exe (.NET 4.x) for instant startup and minimal memory use.",
+        f2_t: "Funnel Warp & 1:1 Drag", f2_d: "Zero-lag 1:1 native window dragging, GPU Funnel Warp on open/minimize/restore, and full Reduced Motion support.",
         f3_t: "AES-256-CBC + HMAC Vault", f3_d: "PBKDF2 (50,000 iterations) + random salt encrypts text, photos (.enc), and voice memos with auto-lock on minimize.",
         f4_t: "Light & Dark Themes", f4_d: "Instant ☀/☾ switcher, 8 calm paper note skins, and ≥ 4.5:1 text contrast (WCAG AA).",
         f5_t: "Floating Editor Toolbar", f5_d: "Checklists, microphone recording (MCI), Ctrl+V photos, sketches, Aa formatting popover, mind maps, and 6 templates.",
@@ -1036,7 +1051,7 @@
         ? (lang === "en" ? "Keep both Light Paper and calm Dark themes with one amber accent." : "Оставляем светлую «Бумагу» и тёмный графит с одним янтарным акцентом.")
         : DEMO_STATE.folder === "vault"
           ? (lang === "en" ? "Stored encrypted on disk — plaintext is wiped immediately when locked." : "На диске хранится шифротекст — при блокировке память очищается мгновенно.")
-          : (lang === "en" ? "Clean workspace, floating bottom tools, and 144+ FPS spring dragging." : "Чистый лист, плавающая панель снизу и перетаскивание окна на 144+ FPS.");
+          : (lang === "en" ? "Clean workspace, floating bottom tools, visual mind maps, and 1:1 dragging." : "Чистый лист, плавающая панель снизу, живое древо мыслей и плавная воронка.");
 
       const doneCnt = DEMO_STATE.checks.filter(Boolean).length;
       ed.innerHTML = `
@@ -1205,13 +1220,13 @@
     }
 
     function initSelectedFromHash() {
-      const m = (location.hash || "").match(/^#v([\d.]+)$/);
+      const m = (location.hash || "").match(/^#v(\d+\.\d+(?:\.\d+)?)$/);
       const found = m ? allPosts.findIndex(p => p.version === m[1]) : -1;
       selectedIdx = found >= 0 ? found : Math.max(0, allPosts.findIndex(p => p.latest));
     }
 
     function renderManifestUI() {
-      const v = manifest.version || "2.1.0";
+      const v = manifest.version || "2.2";
       const shortV = v.split(".").slice(0, 2).join(".");
       document.getElementById("navVer").textContent = "v" + v;
       document.getElementById("heroRelPill").textContent = lang === "en" ? `Release v${v} · Windows 10 / 11` : `Релиз v${v} · Windows 10 / 11`;
@@ -1284,17 +1299,17 @@
       el.style.setProperty("--my", (e.clientY - r.top) + "px");
     });
 
-    // Subtle ±4.5° 3D tilt on demo window (disabled on prefers-reduced-motion)
+    // Subtle ±3.5° 3D tilt on demo window (resets on interactive controls & respects prefers-reduced-motion)
     const demoWin = document.getElementById("demoWin");
     const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
     demoWin.addEventListener("pointermove", e => {
-      if (reducedMq.matches) return;
+      if (reducedMq.matches || e.target.closest("button, input, a")) { demoWin.style.transform = ""; return; }
       const r = demoWin.getBoundingClientRect();
       const px = (e.clientX - r.left) / r.width - 0.5;
       const py = (e.clientY - r.top) / r.height - 0.5;
-      demoWin.style.transform = `rotateY(${(px * 9).toFixed(2)}deg) rotateX(${(-py * 9).toFixed(2)}deg)`;
+      demoWin.style.transform = `rotateY(${(px * 7).toFixed(2)}deg) rotateX(${(-py * 7).toFixed(2)}deg)`;
     });
-    demoWin.addEventListener("pointerleave", () => { demoWin.style.transform = "rotateY(0deg) rotateX(0deg)"; });
+    demoWin.addEventListener("pointerleave", () => { demoWin.style.transform = ""; });
 
     // Ambient orb parallax + pause when tab hidden
     const orb = document.getElementById("orb");
@@ -1317,11 +1332,11 @@
     setTimeout(runScanSimulation, 700);
 
     if (location.protocol.startsWith("http")) {
-      fetch("manifest.json?v=2.1.0", { cache: "no-store" })
+      fetch("manifest.json?v=2.2", { cache: "no-store" })
         .then(r => r.ok ? r.json() : null)
         .then(d => { if (d && d.version) { manifest = d; renderManifestUI(); } })
         .catch(() => {});
-      fetch("changelog.json?v=2.1.0", { cache: "no-store" })
+      fetch("changelog.json?v=2.2", { cache: "no-store" })
         .then(r => r.ok ? r.json() : null)
         .then(d => {
           if (Array.isArray(d) && d.length) {

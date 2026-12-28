@@ -2,12 +2,12 @@
 
 # LumiNote
 
-**Clean, fast, distraction-free notes for Windows — with 144+ FPS spring physics, Light Paper & Dark Graphite themes.**
+**Clean, fast, distraction-free notes for Windows — with visual mind maps, Light Paper & Dark Graphite themes, and Funnel Warp.**
 
-A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~470 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
+A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero Electron bloat: instant startup, ~510 KB binary, full **RU / EN** bilingual support, a real **AES-256-CBC + HMAC** encrypted Hidden Vault, and seamless `.zip` backup & transfer.
 
 🌐 **Website & Devlog:** https://master202p-dev.github.io/LumiNote/?lang=en  
-⬇️ **Latest Release:** [LumiNoteSetup.exe v2.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Latest Release:** [LumiNoteSetup.exe v2.2](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **Changelog:** [CHANGELOG.en.md](CHANGELOG.en.md)
 
 ![LumiNote Screenshot EN](docs/assets/preview-app-en.png)
@@ -60,7 +60,7 @@ A featherweight native **C# / WPF / .NET Framework 4.x** desktop app with zero E
 No Visual Studio, Node.js, or NuGet required — compiles directly with Windows' built-in .NET Framework 4.x `csc.exe`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "2.1.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test-updater.ps1
 ```
 

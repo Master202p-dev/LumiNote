@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,23 +11,32 @@ using System.Windows.Threading;
 
 namespace LumiNote
 {
-    // ====== 1. Interactive Sketch / Drawing Pad ======
+    // ====== 1. Interactive Sketch / Drawing Pad (Light & Dark theme-aware, Pen / Highlighter / Line / Rect / Eraser + Undo/Redo) ======
     public class SketchDialog : GlassDialogBase
     {
         public string SavedPngPath { get; private set; }
 
+        private enum DrawTool { Pen, Highlighter, Line, Rect, Eraser }
+
         private readonly Canvas _canvas;
-        private readonly List<Polyline> _strokes = new List<Polyline>();
+        private readonly Border _canvasFrame;
+        private readonly List<UIElement> _items = new List<UIElement>();
+        private readonly Stack<UIElement> _redoStack = new Stack<UIElement>();
         private Polyline _currentStroke;
-        private string _colorHex = "#FF9F0A";
+        private Line _currentLine;
+        private Rectangle _currentRect;
+        private Point _shapeStart;
+        private string _colorHex;
         private double _thickness = 4.0;
-        private bool _isHighlighter = false;
-        private bool _isEraser = false;
-        private readonly Color _bgColor = UiTheme.ColorFrom("#141724");
+        private DrawTool _tool = DrawTool.Pen;
+        private bool _lightPaper;
 
         public SketchDialog(Window owner)
-            : base(owner, Loc.T("🎨 Рисунок / Набросок", "🎨 Sketch & Drawing"), 860, 620)
+            : base(owner, Loc.T("Рисунок / Набросок", "Sketch & Drawing"), 880, 640)
         {
+            _lightPaper = UiTheme.IsLight;
+            _colorHex = _lightPaper ? "#1A1A1C" : "#FF9F0A";
+
             Grid layout = new Grid();
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -36,103 +44,144 @@ namespace LumiNote
 
             // Top Toolbar
             WrapPanel tools = new WrapPanel { Margin = new Thickness(0, 0, 0, 12), VerticalAlignment = VerticalAlignment.Center };
-            Button bPen = UiTheme.MakePillButton(Loc.T("✒ Перо", "✒ Pen"), UiTheme.B("#440A84FF"), Brushes.White, UiTheme.B("#AA0A84FF"), new Thickness(12, 6, 12, 6), 12.5);
-            Button bHi = UiTheme.MakePillButton(Loc.T("🖍 Маркер", "🖍 Highlighter"), UiTheme.B("#1AFFFFFF"), Brushes.White, UiTheme.B("#24FFFFFF"), new Thickness(12, 6, 12, 6), 12.5);
-            Button bEr = UiTheme.MakePillButton(Loc.T("⌫ Ластик", "⌫ Eraser"), UiTheme.B("#1AFFFFFF"), Brushes.White, UiTheme.B("#24FFFFFF"), new Thickness(12, 6, 12, 6), 12.5);
-            bPen.Margin = bHi.Margin = bEr.Margin = new Thickness(0, 0, 6, 4);
+            Button bPen = MakeToolChip(Loc.T("Перо", "Pen"), true);
+            Button bHi = MakeToolChip(Loc.T("Маркер", "Marker"), false);
+            Button bLine = MakeToolChip(Loc.T("Линия", "Line"), false);
+            Button bRect = MakeToolChip(Loc.T("Рамка", "Box"), false);
+            Button bEr = MakeToolChip(Loc.T("Ластик", "Eraser"), false);
+            Button[] toolBtns = new Button[] { bPen, bHi, bLine, bRect, bEr };
+            foreach (Button tb in toolBtns) tb.Margin = new Thickness(0, 0, 6, 4);
 
             Action updateToolUi = delegate
             {
-                bPen.Background = UiTheme.B(!_isHighlighter && !_isEraser ? "#500A84FF" : "#1AFFFFFF");
-                bHi.Background = UiTheme.B(_isHighlighter ? "#50FF9F0A" : "#1AFFFFFF");
-                bEr.Background = UiTheme.B(_isEraser ? "#50FF453A" : "#1AFFFFFF");
+                SetChipActive(bPen, _tool == DrawTool.Pen);
+                SetChipActive(bHi, _tool == DrawTool.Highlighter);
+                SetChipActive(bLine, _tool == DrawTool.Line);
+                SetChipActive(bRect, _tool == DrawTool.Rect);
+                SetChipActive(bEr, _tool == DrawTool.Eraser);
             };
-            bPen.Click += delegate { _isHighlighter = false; _isEraser = false; updateToolUi(); };
-            bHi.Click += delegate { _isHighlighter = true; _isEraser = false; updateToolUi(); };
-            bEr.Click += delegate { _isHighlighter = false; _isEraser = true; updateToolUi(); };
-            tools.Children.Add(bPen); tools.Children.Add(bHi); tools.Children.Add(bEr);
+            bPen.Click += delegate { _tool = DrawTool.Pen; updateToolUi(); };
+            bHi.Click += delegate { _tool = DrawTool.Highlighter; updateToolUi(); };
+            bLine.Click += delegate { _tool = DrawTool.Line; updateToolUi(); };
+            bRect.Click += delegate { _tool = DrawTool.Rect; updateToolUi(); };
+            bEr.Click += delegate { _tool = DrawTool.Eraser; updateToolUi(); };
+            foreach (Button tb in toolBtns) tools.Children.Add(tb);
 
-            tools.Children.Add(new Border { Width = 1, Height = 22, Background = UiTheme.B("#24FFFFFF"), Margin = new Thickness(6, 0, 10, 4) });
+            tools.Children.Add(new Border { Width = 1, Height = 22, Background = UiTheme.B(UiTheme.Divider), Margin = new Thickness(4, 0, 8, 4) });
 
-            string[] colors = new string[] { "#FFFFFF", "#FF9F0A", "#0A84FF", "#BF5AF2", "#30D158", "#FF453A", "#64D2FF", "#FFD60A" };
+            string[] colors = new string[] { "#1A1A1C", "#FFFFFF", "#FF9F0A", "#3B82F6", "#A870E8", "#30B87A", "#E53935" };
             List<Border> colorDots = new List<Border>();
             foreach (string col in colors)
             {
                 string cap = col;
                 Border dot = new Border
                 {
-                    Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
-                    Background = UiTheme.B(cap), Margin = new Thickness(0, 0, 6, 4),
+                    Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
+                    Background = UiTheme.B(cap), Margin = new Thickness(0, 0, 5, 4),
                     Cursor = Cursors.Hand,
                     BorderThickness = new Thickness(cap == _colorHex ? 2.5 : 1),
-                    BorderBrush = UiTheme.B(cap == _colorHex ? "#FFFFFFFF" : "#35FFFFFF"),
+                    BorderBrush = UiTheme.B(cap == _colorHex ? UiTheme.AccentAmber : UiTheme.BorderStrong),
                     Tag = cap
                 };
                 dot.MouseLeftButtonDown += delegate
                 {
                     _colorHex = cap;
-                    _isEraser = false;
+                    if (_tool == DrawTool.Eraser) _tool = DrawTool.Pen;
                     updateToolUi();
                     foreach (Border d in colorDots)
                     {
                         bool sel = (string)d.Tag == _colorHex;
                         d.BorderThickness = new Thickness(sel ? 2.5 : 1);
-                        d.BorderBrush = UiTheme.B(sel ? "#FFFFFFFF" : "#35FFFFFF");
+                        d.BorderBrush = UiTheme.B(sel ? UiTheme.AccentAmber : UiTheme.BorderStrong);
                     }
                 };
                 colorDots.Add(dot);
                 tools.Children.Add(dot);
             }
 
-            tools.Children.Add(new Border { Width = 1, Height = 22, Background = UiTheme.B("#24FFFFFF"), Margin = new Thickness(6, 0, 10, 4) });
-            double[] sizes = new double[] { 2.5, 5.0, 10.0, 18.0 };
+            tools.Children.Add(new Border { Width = 1, Height = 22, Background = UiTheme.B(UiTheme.Divider), Margin = new Thickness(5, 0, 8, 4) });
+            double[] sizes = new double[] { 2.5, 4.0, 9.0, 16.0 };
+            List<Button> sizeBtns = new List<Button>();
             foreach (double sz in sizes)
             {
                 double cap = sz;
-                Button sb = UiTheme.MakePillButton(cap == 2.5 ? "S" : cap == 5.0 ? "M" : cap == 10.0 ? "L" : "XL",
-                    UiTheme.B(cap == _thickness ? "#38FFFFFF" : "#16FFFFFF"), Brushes.White, UiTheme.B("#24FFFFFF"), new Thickness(9, 5, 9, 5), 11.5);
-                sb.Margin = new Thickness(0, 0, 5, 4);
-                sb.Click += delegate { _thickness = cap; };
+                Button sb = MakeToolChip(cap == 2.5 ? "S" : cap == 4.0 ? "M" : cap == 9.0 ? "L" : "XL", cap == _thickness);
+                sb.Margin = new Thickness(0, 0, 4, 4);
+                sb.Tag = cap;
+                sb.Click += delegate
+                {
+                    _thickness = cap;
+                    foreach (Button o in sizeBtns) SetChipActive(o, ((double)o.Tag) == _thickness);
+                };
+                sizeBtns.Add(sb);
                 tools.Children.Add(sb);
             }
+
+            tools.Children.Add(new Border { Width = 1, Height = 22, Background = UiTheme.B(UiTheme.Divider), Margin = new Thickness(5, 0, 8, 4) });
+            Button paperToggle = MakeToolChip(_lightPaper ? Loc.T("☀ Бумага", "☀ Paper") : Loc.T("☾ Графит", "☾ Dark"), false);
+            paperToggle.Margin = new Thickness(0, 0, 0, 4);
+            paperToggle.Click += delegate
+            {
+                _lightPaper = !_lightPaper;
+                Color bg = CanvasBgColor();
+                _canvas.Background = UiTheme.B(bg);
+                _canvasFrame.Background = UiTheme.B(bg);
+                paperToggle.Content = _lightPaper ? Loc.T("☀ Бумага", "☀ Paper") : Loc.T("☾ Графит", "☾ Dark");
+            };
+            tools.Children.Add(paperToggle);
+
             Grid.SetRow(tools, 0);
             layout.Children.Add(tools);
 
             // Drawing Canvas
-            Border canvasFrame = new Border
+            Color initBg = CanvasBgColor();
+            _canvasFrame = new Border
             {
                 CornerRadius = new CornerRadius(14),
-                BorderBrush = UiTheme.B("#32FFFFFF"),
+                BorderBrush = UiTheme.B(UiTheme.BorderStrong),
                 BorderThickness = new Thickness(1),
                 ClipToBounds = true,
-                Background = UiTheme.B(_bgColor)
+                Background = UiTheme.B(initBg)
             };
-            _canvas = new Canvas { Background = UiTheme.B(_bgColor), ClipToBounds = true, Cursor = Cursors.Cross };
+            _canvas = new Canvas { Background = UiTheme.B(initBg), ClipToBounds = true, Cursor = Cursors.Cross };
             _canvas.MouseLeftButtonDown += OnDrawStart;
             _canvas.MouseMove += OnDrawMove;
             _canvas.MouseLeftButtonUp += OnDrawEnd;
             _canvas.MouseLeave += OnDrawEnd;
-            canvasFrame.Child = _canvas;
-            Grid.SetRow(canvasFrame, 1);
-            layout.Children.Add(canvasFrame);
+            _canvasFrame.Child = _canvas;
+            Grid.SetRow(_canvasFrame, 1);
+            layout.Children.Add(_canvasFrame);
 
             // Bottom Footer
             DockPanel footer = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
             StackPanel left = new StackPanel { Orientation = Orientation.Horizontal };
-            Button undo = UiTheme.MakeGlassButton(Loc.T("↶ Отменить", "↶ Undo"), 13);
-            undo.Margin = new Thickness(0, 0, 8, 0);
+            Button undo = UiTheme.MakeGlassButton(Loc.T("↶ Отменить", "↶ Undo"), 12.8);
+            undo.Margin = new Thickness(0, 0, 6, 0);
             undo.Click += delegate
             {
-                if (_strokes.Count > 0)
+                if (_items.Count > 0)
                 {
-                    Polyline last = _strokes[_strokes.Count - 1];
-                    _strokes.RemoveAt(_strokes.Count - 1);
+                    UIElement last = _items[_items.Count - 1];
+                    _items.RemoveAt(_items.Count - 1);
                     _canvas.Children.Remove(last);
+                    _redoStack.Push(last);
                 }
             };
-            Button clear = UiTheme.MakeDangerButton(Loc.T("Очистить", "Clear"), 13);
-            clear.Click += delegate { _strokes.Clear(); _canvas.Children.Clear(); };
+            Button redo = UiTheme.MakeGlassButton(Loc.T("↷ Вернуть", "↷ Redo"), 12.8);
+            redo.Margin = new Thickness(0, 0, 8, 0);
+            redo.Click += delegate
+            {
+                if (_redoStack.Count > 0)
+                {
+                    UIElement el = _redoStack.Pop();
+                    _items.Add(el);
+                    _canvas.Children.Add(el);
+                }
+            };
+            Button clear = UiTheme.MakeDangerButton(Loc.T("Очистить", "Clear"), 12.8);
+            clear.Click += delegate { _items.Clear(); _redoStack.Clear(); _canvas.Children.Clear(); };
             left.Children.Add(undo);
+            left.Children.Add(redo);
             left.Children.Add(clear);
             footer.Children.Add(left);
 
@@ -151,39 +200,111 @@ namespace LumiNote
             ContentHost.Children.Add(layout);
         }
 
+        private Color CanvasBgColor()
+        {
+            return _lightPaper ? UiTheme.ColorFrom("#FFFDF8") : UiTheme.ColorFrom("#15161B");
+        }
+
+        private static Button MakeToolChip(string text, bool active)
+        {
+            return UiTheme.MakeInteractiveButton(
+                text,
+                UiTheme.B(active ? UiTheme.AccentSoftBg : UiTheme.SurfaceInput),
+                UiTheme.B(active ? UiTheme.AccentText : UiTheme.TextPrimary),
+                UiTheme.B(active ? UiTheme.AccentBorder : UiTheme.BorderSubtle),
+                new Thickness(10, 5, 10, 5), 12.0, 9.0, false, false, false);
+        }
+
+        private static void SetChipActive(Button btn, bool active)
+        {
+            btn.Background = UiTheme.B(active ? UiTheme.AccentSoftBg : UiTheme.SurfaceInput);
+            btn.Foreground = UiTheme.B(active ? UiTheme.AccentText : UiTheme.TextPrimary);
+            btn.BorderBrush = UiTheme.B(active ? UiTheme.AccentBorder : UiTheme.BorderSubtle);
+        }
+
         private void OnDrawStart(object sender, MouseButtonEventArgs e)
         {
-            Color col = _isEraser ? _bgColor : UiTheme.ColorFrom(_colorHex);
-            if (_isHighlighter) col = Color.FromArgb(95, col.R, col.G, col.B);
+            Point pt = e.GetPosition(_canvas);
+            _shapeStart = pt;
+            _redoStack.Clear();
+
+            Color col = _tool == DrawTool.Eraser ? CanvasBgColor() : UiTheme.ColorFrom(_colorHex);
+            if (_tool == DrawTool.Highlighter) col = Color.FromArgb(95, col.R, col.G, col.B);
             SolidColorBrush brush = new SolidColorBrush(col);
             brush.Freeze();
 
-            _currentStroke = new Polyline
+            if (_tool == DrawTool.Line)
             {
-                Stroke = brush,
-                StrokeThickness = _isEraser ? Math.Max(14, _thickness * 2.2) : (_isHighlighter ? Math.Max(16, _thickness * 2.4) : _thickness),
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                StrokeLineJoin = PenLineJoin.Round
-            };
-            _currentStroke.Points.Add(e.GetPosition(_canvas));
-            _strokes.Add(_currentStroke);
-            _canvas.Children.Add(_currentStroke);
+                _currentLine = new Line
+                {
+                    X1 = pt.X, Y1 = pt.Y, X2 = pt.X, Y2 = pt.Y,
+                    Stroke = brush, StrokeThickness = _thickness,
+                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+                };
+                _items.Add(_currentLine);
+                _canvas.Children.Add(_currentLine);
+            }
+            else if (_tool == DrawTool.Rect)
+            {
+                _currentRect = new Rectangle
+                {
+                    Width = 0, Height = 0, RadiusX = 6, RadiusY = 6,
+                    Stroke = brush, StrokeThickness = _thickness, Fill = Brushes.Transparent
+                };
+                Canvas.SetLeft(_currentRect, pt.X);
+                Canvas.SetTop(_currentRect, pt.Y);
+                _items.Add(_currentRect);
+                _canvas.Children.Add(_currentRect);
+            }
+            else
+            {
+                _currentStroke = new Polyline
+                {
+                    Stroke = brush,
+                    StrokeThickness = _tool == DrawTool.Eraser ? Math.Max(14, _thickness * 2.2) : (_tool == DrawTool.Highlighter ? Math.Max(16, _thickness * 2.4) : _thickness),
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round
+                };
+                _currentStroke.Points.Add(pt);
+                _items.Add(_currentStroke);
+                _canvas.Children.Add(_currentStroke);
+            }
             _canvas.CaptureMouse();
         }
 
         private void OnDrawMove(object sender, MouseEventArgs e)
         {
-            if (_currentStroke == null || e.LeftButton != MouseButtonState.Pressed) return;
-            _currentStroke.Points.Add(e.GetPosition(_canvas));
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            Point pt = e.GetPosition(_canvas);
+            if (_currentStroke != null)
+            {
+                _currentStroke.Points.Add(pt);
+            }
+            else if (_currentLine != null)
+            {
+                _currentLine.X2 = pt.X;
+                _currentLine.Y2 = pt.Y;
+            }
+            else if (_currentRect != null)
+            {
+                double x = Math.Min(_shapeStart.X, pt.X);
+                double y = Math.Min(_shapeStart.Y, pt.Y);
+                Canvas.SetLeft(_currentRect, x);
+                Canvas.SetTop(_currentRect, y);
+                _currentRect.Width = Math.Abs(pt.X - _shapeStart.X);
+                _currentRect.Height = Math.Abs(pt.Y - _shapeStart.Y);
+            }
         }
 
         private void OnDrawEnd(object sender, MouseEventArgs e)
         {
-            if (_currentStroke != null)
+            if (_currentStroke != null || _currentLine != null || _currentRect != null)
             {
                 _currentStroke = null;
-                _canvas.ReleaseMouseCapture();
+                _currentLine = null;
+                _currentRect = null;
+                if (_canvas.IsMouseCaptured) _canvas.ReleaseMouseCapture();
             }
         }
 
@@ -215,7 +336,7 @@ namespace LumiNote
         private int _elapsed = 0;
 
         public VoiceRecorderDialog(Window owner)
-            : base(owner, Loc.T("🎙 Голосовая заметка", "🎙 Voice Memo"), 460, 350)
+            : base(owner, Loc.T("Голосовая заметка", "Voice Memo"), 460, 355)
         {
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
@@ -227,7 +348,9 @@ namespace LumiNote
             Border ring = new Border
             {
                 Width = 76, Height = 76, CornerRadius = new CornerRadius(38),
-                Background = UiTheme.B("#24FF453A"), BorderBrush = UiTheme.B("#66FF453A"), BorderThickness = new Thickness(2),
+                Background = UiTheme.B(UiTheme.IsLight ? "#1AE53935" : "#24FF453A"),
+                BorderBrush = UiTheme.B(UiTheme.IsLight ? "#55E53935" : "#66FF453A"),
+                BorderThickness = new Thickness(2),
                 HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 14),
                 Child = new TextBlock { Text = "🎙", FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
@@ -241,7 +364,7 @@ namespace LumiNote
             TextBlock statusLbl = new TextBlock
             {
                 Text = Loc.T("Нажмите «Начать запись», чтобы записать голосовую заметку.", "Click Start Recording to capture a voice memo."),
-                Foreground = UiTheme.B(UiTheme.TextMuted), FontSize = 12.5,
+                Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.5,
                 HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap,
                 TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 6, 0, 14)
             };
@@ -277,7 +400,7 @@ namespace LumiNote
                 {
                     if (!Win32Helper.StartVoiceRecording())
                     {
-                        statusLbl.Foreground = UiTheme.B("#FF8A80");
+                        statusLbl.Foreground = UiTheme.B(UiTheme.StatusRed);
                         statusLbl.Text = Loc.T("Микрофон недоступен или занят другим приложением.", "Microphone is unavailable or busy.");
                         return;
                     }
@@ -285,8 +408,8 @@ namespace LumiNote
                     _elapsed = 0;
                     timeLbl.Text = "00:00";
                     _timer.Start();
-                    ring.Background = UiTheme.B("#55FF453A");
-                    statusLbl.Foreground = UiTheme.B("#FF8A80");
+                    ring.Background = UiTheme.B(UiTheme.IsLight ? "#36E53935" : "#55FF453A");
+                    statusLbl.Foreground = UiTheme.B(UiTheme.StatusRed);
                     statusLbl.Text = Loc.T("Идёт запись… нажмите «Остановить и сохранить».", "Recording… click Stop & Save when finished.");
                     recBtn.Content = Loc.T("■ Остановить и сохранить", "■ Stop & Save");
                 }
@@ -305,6 +428,7 @@ namespace LumiNote
                     }
                     else
                     {
+                        statusLbl.Foreground = UiTheme.B(UiTheme.StatusRed);
                         statusLbl.Text = Loc.T("Не удалось сохранить запись.", "Failed to save recording.");
                     }
                 }
@@ -346,7 +470,7 @@ namespace LumiNote
         public NoteTemplate SelectedTemplate { get; private set; }
 
         public TemplateDialog(Window owner)
-            : base(owner, Loc.T("📑 Шаблоны заметок", "📑 Note Templates"), 680, 490)
+            : base(owner, Loc.T("Шаблоны заметок", "Note Templates"), 680, 496)
         {
             NoteTemplate[] all = new NoteTemplate[]
             {
@@ -362,8 +486,8 @@ namespace LumiNote
                 new NoteTemplate
                 {
                     Icon = "🛒", NameRu = "Список покупок", NameEn = "Shopping List",
-                    DescRu = "Готовый чек-лист с зелёной темой", DescEn = "Ready checklist with emerald theme",
-                    ThemeId = "emerald", FolderId = "shopping",
+                    DescRu = "Готовый чек-лист с мятной темой", DescEn = "Ready checklist with mint paper theme",
+                    ThemeId = "mint", FolderId = "shopping",
                     BodyRu = "Магазин / бюджет:", BodyEn = "Store / budget:",
                     CheckRu = new string[] { "Овощи и фрукты", "Кофе / чай", "Хлеб и молочное", "Бытовые мелочи" },
                     CheckEn = new string[] { "Fruits & vegetables", "Coffee / tea", "Bread & dairy", "Household essentials" }
@@ -372,7 +496,7 @@ namespace LumiNote
                 {
                     Icon = "💼", NameRu = "Конспект встречи", NameEn = "Meeting Notes",
                     DescRu = "Повестка, решения и следующие шаги", DescEn = "Agenda, decisions & action items",
-                    ThemeId = "sapphire", FolderId = "work",
+                    ThemeId = "sky", FolderId = "work",
                     BodyRu = "Участники:\n\nПовестка:\n• \n\nПринятые решения:\n• ",
                     BodyEn = "Attendees:\n\nAgenda:\n• \n\nDecisions:\n• ",
                     CheckRu = new string[] { "Отправить итоги участникам", "Поставить напоминание на дедлайн" },
@@ -380,17 +504,17 @@ namespace LumiNote
                 },
                 new NoteTemplate
                 {
-                    Icon = "🧠", NameRu = "Карта мыслей (Схема)", NameEn = "Mind Map Outline",
-                    DescRu = "Структурированная схема идей и этапов", DescEn = "Structured outline for ideas and milestones",
-                    ThemeId = "lavender", FolderId = "ideas",
-                    BodyRu = "Ключевая идея проекта:", BodyEn = "Core project idea:",
+                    Icon = "🧠", NameRu = "Древо мыслей", NameEn = "Mind Map Project",
+                    DescRu = "Интерактивная схема идей, этапов и веток", DescEn = "Interactive tree canvas for ideas and milestones",
+                    ThemeId = "cream", FolderId = "ideas",
+                    BodyRu = "Ключевая цель и заметки к схеме:", BodyEn = "Core goal and notes for the diagram:",
                     AddMindMap = true
                 },
                 new NoteTemplate
                 {
                     Icon = "✈️", NameRu = "Чек-лист поездки", NameEn = "Travel Checklist",
                     DescRu = "Документы, вещи и бронирования", DescEn = "Documents, packing & bookings",
-                    ThemeId = "sage", FolderId = "personal",
+                    ThemeId = "mint", FolderId = "personal",
                     BodyRu = "Маршрут и даты:\n\nОтель / билеты:", BodyEn = "Route & dates:\n\nHotel / tickets:",
                     CheckRu = new string[] { "Паспорт и билеты", "Зарядка и пауэрбанк", "Аптечка", "Скачать офлайн-карты" },
                     CheckEn = new string[] { "Passport & tickets", "Charger & powerbank", "First-aid kit", "Download offline maps" }
@@ -398,7 +522,7 @@ namespace LumiNote
                 new NoteTemplate
                 {
                     Icon = "✨", NameRu = "Личный дневник", NameEn = "Journal Entry",
-                    DescRu = "Уютная карточка для записей и мыслей", DescEn = "Cozy rose card for daily reflection",
+                    DescRu = "Уютная карточка для записей и мыслей", DescEn = "Cozy card for daily reflection",
                     ThemeId = "rose", FolderId = "personal",
                     BodyRu = "Как прошёл день?\n\nЗа что я благодарен сегодня:\n• \n\nИдея или план на завтра:",
                     BodyEn = "How was today?\n\nGrateful for today:\n• \n\nPlan for tomorrow:"

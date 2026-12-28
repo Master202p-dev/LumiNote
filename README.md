@@ -2,12 +2,12 @@
 
 # LumiNote
 
-**Быстрые, чистые и удобные заметки для Windows — с пружинной физикой 144+ FPS, светлой («Бумага») и тёмной темами.**
+**Быстрые, чистые и удобные заметки для Windows — с интерактивным древом мыслей, светлой («Бумага») и тёмной темами и GPU-воронкой.**
 
-Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~470 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
+Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~510 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
 
 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/LumiNote/  
-⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.1.0](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.2](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **История изменений:** [CHANGELOG.md](CHANGELOG.md)
 
 ![LumiNote Screenshot RU](docs/assets/preview-app.png)
@@ -60,7 +60,7 @@
 Сборка не требует Visual Studio, Node.js или NuGet — используется встроенный компилятор `csc.exe` из .NET Framework 4.x:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version "2.1.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\test-updater.ps1
 ```
 

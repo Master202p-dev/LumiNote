@@ -1,8 +1,43 @@
 [
   {
+    "version": "2.2",
+    "date": "2026-12-28",
+    "latest": true,
+    "title": "Интерактивное древо мыслей, эффект воронки и крупная полировка багов",
+    "title_en": "Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass",
+    "tag": "release",
+    "categories": ["design", "perf", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.2",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
+    "story": "Полностью переписал древо мыслей в настоящий визуальный холст с точечной сеткой и кривыми Безье, заменил лагавшее перетаскивание на нативное 1:1 с GPU-воронкой Funnel Warp, перевёл версии на единый файл VERSION (X.Y) и устранил больше десятка багов интерфейса.",
+    "story_en": "Rebuilt Mind Maps into a true dot-grid Bezier tree canvas with unlimited diagrams per note, replaced rubber-band dragging with 1:1 DragMove + GPU Funnel Warp, unified versioning in a single VERSION (X.Y) file, and fixed over a dozen UI and data bugs.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Настоящее визуальное древо мыслей: точечный холст, кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки «+ ветка» (Tab) и «+ сосед» (Enter) прямо рядом с выбранным узлом, цвета веток, сворачивание, панорамирование/зум, экспорт PNG и полноэкранный режим.",
+        "text_en": "True visual Mind Map canvas: dot-grid background, smooth Bezier curves with arrowheads, unlimited diagrams & depth per note, floating + child (Tab) & + sibling (Enter) pills right next to the selected node, branch colors, collapse/expand, pan/zoom, PNG export & fullscreen editor."
+      },
+      {
+        "type": "new",
+        "text": "Правый клик на карточках заметок (закрепить, дублировать, перенести в папку, скрыть в сейф, удалить), баннер восстановления и удаления навсегда в Корзине, выбор приоритета и инлайн-редактирование задач, а также фигуры, Redo и светлый/тёмный холст в Рисунке.",
+        "text_en": "Right-click note context menus (pin, duplicate, move to folder, hide in vault, delete), Trash restore/permanent-delete banner, task priority selector & inline editing, plus shapes, Redo & light/dark canvas toggle in Sketch Pad."
+      },
+      {
+        "type": "perf",
+        "text": "Нативное перетаскивание окна 1:1 (DragMove) без отставания и рывков + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + корректный разворот на текущем мониторе (WorkArea) и XAML-ресурсы «Уменьшить движение».",
+        "text_en": "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize & restore + multi-monitor WorkArea maximize and XAML Reduced Motion support."
+      },
+      {
+        "type": "fix",
+        "text": "Исправлены: невидимый RTF-текст после переключения Светлой/Тёмной темы, потеря позиции скролла списка при автосохранении, незакрывающиеся поповеры Aa/Фон, контраст кнопок Рисунка и Записи голоса в светлой теме, пропуск аудио при перешифровании сейфа, двойная подписка Loaded на кнопках, а в установщике перевод RU/EN теперь обновляет текст на месте без сброса пути и прогресса.",
+        "text_en": "Fixed invisible RTF text after switching Light/Dark themes, sidebar scroll jumps on autosave, sticky Aa/Theme popovers, Light-theme contrast in Sketch & Voice dialogs, missing audio re-encryption on vault password change, duplicate Loaded handlers, and in-place RU/EN installer translation without resetting folder path or progress."
+      }
+    ]
+  },
+  {
     "version": "2.1.0",
     "date": "2026-12-27",
-    "latest": true,
+    "latest": false,
     "title": "Физика Spring Follow 144+ FPS, кнопки Glass Circles и редакционный влог",
     "title_en": "144+ FPS Spring Follow Physics, Glass Circles & Editorial Devlog",
     "tag": "release",

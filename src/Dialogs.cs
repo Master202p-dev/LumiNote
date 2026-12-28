@@ -146,6 +146,7 @@ namespace LumiNote
 
         public static void ApplySlimScrollbars(ResourceDictionary resources)
         {
+            FunnelWindowAnimator.ApplyMotionResources(resources);
             string thumbBg = IsLight ? "#36000000" : "#34FFFFFF";
             string xaml =
                 "<Style xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
@@ -183,7 +184,7 @@ namespace LumiNote
                 "<Setter Property='VerticalOffset' Value='6'/>" +
                 "<Setter Property='Template'><Setter.Value><ControlTemplate TargetType='{x:Type ToolTip}'>" +
                 "<Border CornerRadius='8' Background='" + tipBg + "' BorderBrush='" + tipBd + "' BorderThickness='1' Padding='10,5'>" +
-                "<TextBlock Text='{TemplateBinding Content}' Foreground='" + tipFg + "' FontSize='12' FontFamily='SF Pro Text, Segoe UI'/>" +
+                "<TextBlock Text='{TemplateBinding Content}' Foreground='" + tipFg + "' FontSize='12' FontFamily='Segoe UI Variable Text, Segoe UI'/>" +
                 "</Border></ControlTemplate></Setter.Value></Setter></Style>";
             try { resources[typeof(ToolTip)] = (Style)XamlReader.Parse(tipXaml); } catch { }
 
@@ -280,8 +281,11 @@ namespace LumiNote
             else if (isDanger)
                 btn.Effect = new DropShadowEffect { Color = ColorFrom("#FF453A"), BlurRadius = 12, ShadowDepth = 3, Opacity = 0.0 };
 
+            bool wired = false;
             btn.Loaded += delegate
             {
+                if (wired) return;
+                wired = true;
                 Border hoverGlow = btn.Template.FindName("hoverGlow", btn) as Border;
                 Border spotLayer = btn.Template.FindName("spotLayer", btn) as Border;
                 Border pressShade = btn.Template.FindName("pressShade", btn) as Border;
@@ -506,12 +510,13 @@ namespace LumiNote
             tb.TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap;
             if (multiline) tb.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
 
+            string vAlign = multiline ? "Top" : "Center";
             string xaml =
                 "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type TextBox}'>" +
                 "<Border x:Name='bd' CornerRadius='10' Background='{TemplateBinding Background}' " +
                 "BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'>" +
-                "<ScrollViewer x:Name='PART_ContentHost' Margin='0' VerticalAlignment='Center'/>" +
+                "<ScrollViewer x:Name='PART_ContentHost' Margin='0' VerticalAlignment='" + vAlign + "'/>" +
                 "</Border>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsKeyboardFocused' Value='True'>" +
@@ -548,7 +553,7 @@ namespace LumiNote
             return pb;
         }
 
-        public static Border MakeIosToggle(bool initial, Action<bool> onChanged)
+        public static Border MakeSwitchToggle(bool initial, Action<bool> onChanged)
         {
             bool state = initial;
             Color offTrack = ColorFrom(IsLight ? "#D2D2D8" : "#3A3A40");
@@ -821,8 +826,9 @@ namespace LumiNote
     public class GlassDialogBase : Window
     {
         protected Border RootFrame;
+        protected Border HeaderBar;
+        protected TextBlock HeaderTitleLbl;
         public Grid ContentHost;
-        private readonly SmoothWindowPhysics _physics;
         private bool _closingAnimated = false;
 
         public GlassDialogBase(Window owner, string title, double width, double height)
@@ -851,12 +857,13 @@ namespace LumiNote
                 BorderBrush = UiTheme.MakeSpecularBorder(),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
-                ClipToBounds = true
+                ClipToBounds = true,
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new ScaleTransform(1.0, 1.0)
             };
-            SmoothWindowPhysics.EnsureLifecycleTransforms(RootFrame);
 
             DockPanel layout = new DockPanel();
-            Border header = new Border
+            HeaderBar = new Border
             {
                 Height = 48,
                 Padding = new Thickness(20, 0, 12, 0),
@@ -870,17 +877,18 @@ namespace LumiNote
             DockPanel.SetDock(winBtns, Dock.Right);
             headerRow.Children.Add(winBtns);
 
-            headerRow.Children.Add(new TextBlock
+            HeaderTitleLbl = new TextBlock
             {
                 Text = title, Foreground = UiTheme.B(UiTheme.TextPrimary),
                 FontSize = 14.2, FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
-            });
-            header.Child = headerRow;
-            DockPanel.SetDock(header, Dock.Top);
-            layout.Children.Add(header);
+            };
+            headerRow.Children.Add(HeaderTitleLbl);
+            HeaderBar.Child = headerRow;
+            DockPanel.SetDock(HeaderBar, Dock.Top);
+            layout.Children.Add(HeaderBar);
 
-            _physics = new SmoothWindowPhysics(this, header, null);
+            FunnelWindowAnimator.AttachNativeDrag(this, HeaderBar, null);
 
             ContentHost = new Grid { Margin = new Thickness(22, 18, 22, 20) };
             layout.Children.Add(ContentHost);
@@ -890,20 +898,55 @@ namespace LumiNote
             Loaded += delegate
             {
                 Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
-                SmoothWindowPhysics.PlayOpen(RootFrame, false);
+                ScaleTransform sc = RootFrame.RenderTransform as ScaleTransform;
+                if (sc != null && !FunnelWindowAnimator.ReduceMotion)
+                {
+                    RootFrame.Opacity = 0;
+                    RootFrame.BeginAnimation(UIElement.OpacityProperty, UiTheme.MakeEase(0, 1, 180));
+                    sc.BeginAnimation(ScaleTransform.ScaleXProperty, UiTheme.MakeSpring(0.94, 1.0, 260, 0.28));
+                    sc.BeginAnimation(ScaleTransform.ScaleYProperty, UiTheme.MakeSpring(0.94, 1.0, 260, 0.28));
+                }
             };
             PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { e.Handled = true; SmoothCancel(); } };
+        }
+
+        protected void RefreshDialogChromeColors(string titleText)
+        {
+            Background = UiTheme.B(UiTheme.BgBase);
+            RootFrame.Background = UiTheme.B(UiTheme.SurfaceElevated);
+            RootFrame.BorderBrush = UiTheme.MakeSpecularBorder();
+            HeaderBar.Background = UiTheme.B(UiTheme.IsLight ? "#F2F2F5" : "#1A1A1E");
+            HeaderBar.BorderBrush = UiTheme.B(UiTheme.Divider);
+            Title = titleText;
+            HeaderTitleLbl.Text = titleText;
+            HeaderTitleLbl.Foreground = UiTheme.B(UiTheme.TextPrimary);
+            UiTheme.ApplySlimScrollbars(Resources);
+            Win32Helper.ApplyModernChrome(this, !UiTheme.IsLight);
         }
 
         private void SmoothCancel()
         {
             if (_closingAnimated) return;
             _closingAnimated = true;
-            SmoothWindowPhysics.PlayClose(RootFrame, delegate
+            if (FunnelWindowAnimator.ReduceMotion)
             {
                 try { DialogResult = false; } catch { }
                 Close();
-            });
+                return;
+            }
+            DoubleAnimation fade = UiTheme.MakeEaseIn(null, 0.0, 145);
+            fade.Completed += delegate
+            {
+                try { DialogResult = false; } catch { }
+                Close();
+            };
+            ScaleTransform sc = RootFrame.RenderTransform as ScaleTransform;
+            if (sc != null)
+            {
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, UiTheme.MakeEaseIn(null, 0.94, 145));
+                sc.BeginAnimation(ScaleTransform.ScaleYProperty, UiTheme.MakeEaseIn(null, 0.94, 145));
+            }
+            RootFrame.BeginAnimation(UIElement.OpacityProperty, fade);
         }
     }
 
@@ -1320,7 +1363,7 @@ namespace LumiNote
                     pathBox.IsReadOnly = true; pathBox.Margin = new Thickness(0, 10, 0, 10); body.Children.Add(pathBox);
                     DockPanel row = new DockPanel();
                     StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                    left.Children.Add(UiTheme.MakeIosToggle(settings.autoCloudBackup, delegate(bool val) { settings.autoCloudBackup = val; storage.SaveSettings(settings); }));
+                    left.Children.Add(UiTheme.MakeSwitchToggle(settings.autoCloudBackup, delegate(bool val) { settings.autoCloudBackup = val; storage.SaveSettings(settings); }));
                     left.Children.Add(new TextBlock { Text = Loc.T("Автобэкап при сохранении", "Auto-backup on save"), Foreground = UiTheme.B(UiTheme.TextSecondary), FontSize = 12.8, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
                     row.Children.Add(left);
                     StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -1371,10 +1414,29 @@ namespace LumiNote
 
     public class SettingsAboutDialog : GlassDialogBase
     {
+        private readonly StorageService _storage;
+        private readonly AppSettings _settings;
+        private readonly Action _onSettingsChanged;
+        private readonly Action _onChangeVaultPassword;
+        private readonly Action<string> _onToast;
+
         public SettingsAboutDialog(Window owner, StorageService storage, AppSettings settings,
             Action onSettingsChanged, Action onChangeVaultPassword, Action<string> onToast)
-            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 590, 628)
+            : base(owner, Loc.T("Настройки и о приложении", "Settings & About"), 590, 636)
         {
+            _storage = storage;
+            _settings = settings;
+            _onSettingsChanged = onSettingsChanged;
+            _onChangeVaultPassword = onChangeVaultPassword;
+            _onToast = onToast;
+            BuildBody();
+        }
+
+        private void BuildBody()
+        {
+            ContentHost.Children.Clear();
+            RefreshDialogChromeColors(Loc.T("Настройки и о приложении", "Settings & About"));
+
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             StackPanel sp = new StackPanel();
 
@@ -1387,21 +1449,21 @@ namespace LumiNote
             StackPanel pref = new StackPanel();
             pref.Children.Add(new TextBlock { Text = Loc.T("Параметры", "Preferences"), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 14.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Светлая тема (Бумага)", "Light Theme (Paper)"), Loc.T("Переключает между светлой и тёмной темами", "Switch between light paper and dark mode"), settings.theme == "light",
-                delegate(bool v) { settings.theme = v ? "light" : "dark"; UiTheme.IsLight = v; storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); Close(); }));
+            pref.Children.Add(MakeToggleRow(Loc.T("Светлая тема (Бумага)", "Light Theme (Paper)"), Loc.T("Переключает между светлой и тёмной темами", "Switch between light paper and dark mode"), _settings.theme == "light",
+                delegate(bool v) { _settings.theme = v ? "light" : "dark"; UiTheme.IsLight = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); BuildBody(); }));
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Сворачивать в системный трей", "Minimize to system tray"), Loc.T("Сохраняет напоминания активными в фоне", "Keeps reminders active in background"), settings.minimizeToTray,
-                delegate(bool v) { settings.minimizeToTray = v; storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); }));
+            pref.Children.Add(MakeToggleRow(Loc.T("Сворачивать в системный трей", "Minimize to system tray"), Loc.T("Сохраняет напоминания активными в фоне", "Keeps reminders active in background"), _settings.minimizeToTray,
+                delegate(bool v) { _settings.minimizeToTray = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); }));
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Автоблокировка сейфа «Скрытые»", "Auto-lock Hidden Vault"), Loc.T("Блокирует сейф при сворачивании окна", "Locks vault when window minimizes"), settings.autoLockVault,
-                delegate(bool v) { settings.autoLockVault = v; storage.SaveSettings(settings); }));
+            pref.Children.Add(MakeToggleRow(Loc.T("Автоблокировка сейфа «Скрытые»", "Auto-lock Hidden Vault"), Loc.T("Блокирует сейф при сворачивании окна", "Locks vault when window minimizes"), _settings.autoLockVault,
+                delegate(bool v) { _settings.autoLockVault = v; _storage.SaveSettings(_settings); }));
 
-            pref.Children.Add(MakeToggleRow(Loc.T("Закреплять поверх всех окон", "Always on top"), Loc.T("Удобно для быстрых заметок рядом с другими окнами", "Handy for quick notes alongside other apps"), settings.topMost,
-                delegate(bool v) { settings.topMost = v; storage.SaveSettings(settings); if (onSettingsChanged != null) onSettingsChanged(); }));
+            pref.Children.Add(MakeToggleRow(Loc.T("Закреплять поверх всех окон", "Always on top"), Loc.T("Удобно для быстрых заметок рядом с другими окнами", "Handy for quick notes alongside other apps"), _settings.topMost,
+                delegate(bool v) { _settings.topMost = v; _storage.SaveSettings(_settings); if (_onSettingsChanged != null) _onSettingsChanged(); }));
 
             DockPanel pwRow = new DockPanel { Margin = new Thickness(0, 10, 0, 2) };
             Button chPw = UiTheme.MakeGlassButton(Loc.T("Пароль сейфа…", "Vault password…"), 12.2);
-            chPw.Click += delegate { if (onChangeVaultPassword != null) onChangeVaultPassword(); };
+            chPw.Click += delegate { if (_onChangeVaultPassword != null) _onChangeVaultPassword(); };
             DockPanel.SetDock(chPw, Dock.Right); pwRow.Children.Add(chPw);
             pwRow.Children.Add(new TextBlock { Text = Loc.T("Приватное хранилище AES-256", "AES-256 Private Vault"), Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.2, VerticalAlignment = VerticalAlignment.Center });
             pref.Children.Add(pwRow);
@@ -1414,11 +1476,11 @@ namespace LumiNote
                 delegate(int idx)
                 {
                     string nextLang = idx == 1 ? "en" : "ru";
-                    settings.lang = nextLang;
+                    _settings.lang = nextLang;
                     Loc.SetLang(nextLang);
-                    storage.SaveSettings(settings);
-                    if (onSettingsChanged != null) onSettingsChanged();
-                    Close();
+                    _storage.SaveSettings(_settings);
+                    if (_onSettingsChanged != null) _onSettingsChanged();
+                    BuildBody();
                 });
             DockPanel.SetDock(langSeg, Dock.Right);
             langRow.Children.Add(langSeg);
@@ -1481,8 +1543,8 @@ namespace LumiNote
                             JavaScriptSerializer ser = new JavaScriptSerializer();
                             UpdateManifestInfo m = ser.Deserialize<UpdateManifestInfo>(raw);
                             if (m == null || string.IsNullOrEmpty(m.version)) throw new Exception("Empty manifest");
-                            Version curV = new Version(AppMeta.Version);
-                            Version remV = new Version(m.version);
+                            Version curV = ParseVersionSafe(AppMeta.Version);
+                            Version remV = ParseVersionSafe(m.version);
                             Dispatcher.BeginInvoke((Action)delegate
                             {
                                 if (remV <= curV)
@@ -1496,7 +1558,7 @@ namespace LumiNote
                                     updStatus.Foreground = UiTheme.B(UiTheme.AccentText);
                                     updStatus.Text = string.Format(Loc.T("Доступна версия v{0}! Скачиваем установщик…", "Version v{0} is available! Downloading updater…"), m.version);
                                     prog.Visibility = Visibility.Visible;
-                                    DownloadAndLaunchUpdater(m, prog, updStatus, checkUpd, onToast);
+                                    DownloadAndLaunchUpdater(m, prog, updStatus, checkUpd, _onToast);
                                 }
                             });
                         }
@@ -1516,6 +1578,21 @@ namespace LumiNote
             links.Children.Add(checkUpd); links.Children.Add(openSite); links.Children.Add(openGh);
             ab.Children.Add(links); aboutCard.Child = ab; sp.Children.Add(aboutCard);
             sv.Content = sp; ContentHost.Children.Add(sv);
+        }
+
+        public static Version ParseVersionSafe(string raw)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(raw)) return new Version(1, 0, 0, 0);
+                string clean = raw.Trim().TrimStart('v', 'V');
+                string[] p = clean.Split('.');
+                int maj = p.Length > 0 ? int.Parse(p[0]) : 1;
+                int min = p.Length > 1 ? int.Parse(p[1]) : 0;
+                int bld = p.Length > 2 ? int.Parse(p[2]) : 0;
+                return new Version(maj, min, bld, 0);
+            }
+            catch { return new Version(1, 0, 0, 0); }
         }
 
         private void DownloadAndLaunchUpdater(UpdateManifestInfo m, ProgressBar prog, TextBlock status, Button btn, Action<string> onToast)
@@ -1570,7 +1647,7 @@ namespace LumiNote
         private DockPanel MakeToggleRow(string title, string sub, bool val, Action<bool> onChanged)
         {
             DockPanel row = new DockPanel { Margin = new Thickness(0, 6, 0, 8) };
-            Border toggle = UiTheme.MakeIosToggle(val, onChanged); toggle.VerticalAlignment = VerticalAlignment.Center;
+            Border toggle = UiTheme.MakeSwitchToggle(val, onChanged); toggle.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(toggle, Dock.Right); row.Children.Add(toggle);
             StackPanel texts = new StackPanel();
             texts.Children.Add(new TextBlock { Text = title, Foreground = UiTheme.B(UiTheme.TextPrimary), FontSize = 13.2 });

@@ -7,7 +7,7 @@ namespace LumiNote
     public static class AppMeta
     {
         public const string AppName = "LumiNote";
-        public const string Version = "2.1.0";
+        public const string Version = VersionInfo.Current;
         public const string Author = "Master202p";
         public const string RepoUrl = "https://github.com/Master202p-dev/LumiNote";
         public const string SiteUrl = "https://master202p-dev.github.io/LumiNote/";
@@ -159,13 +159,67 @@ namespace LumiNote
         public string ParentId { get; set; }
         public string Text { get; set; }
         public string ColorHex { get; set; }
+        public bool IsCollapsed { get; set; }
 
         public MindMapNode()
         {
             Id = Guid.NewGuid().ToString("N");
             ParentId = "";
             Text = "";
-            ColorHex = "#0A84FF";
+            ColorHex = "#FF9F0A";
+            IsCollapsed = false;
+        }
+    }
+
+    public class MindMapDiagram
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public List<MindMapNode> Nodes { get; set; }
+
+        public MindMapDiagram()
+        {
+            Id = Guid.NewGuid().ToString("N");
+            Title = "";
+            Nodes = new List<MindMapNode>();
+        }
+
+        public static MindMapDiagram CreateStarter(string rootText, bool isEnglish)
+        {
+            MindMapDiagram d = new MindMapDiagram();
+            d.Title = string.IsNullOrEmpty(rootText) ? (isEnglish ? "Mind Map" : "Древо мыслей") : rootText;
+            MindMapNode root = new MindMapNode
+            {
+                ParentId = "",
+                Text = string.IsNullOrEmpty(rootText) ? (isEnglish ? "Main Idea" : "Главная идея") : rootText,
+                ColorHex = "#FF9F0A"
+            };
+            MindMapNode b1 = new MindMapNode { ParentId = root.Id, Text = isEnglish ? "Idea 1" : "Идея 1", ColorHex = "#3B82F6" };
+            MindMapNode b2 = new MindMapNode { ParentId = root.Id, Text = isEnglish ? "Idea 2" : "Идея 2", ColorHex = "#30B87A" };
+            d.Nodes.Add(root);
+            d.Nodes.Add(b1);
+            d.Nodes.Add(b2);
+            return d;
+        }
+
+        public MindMapDiagram Clone()
+        {
+            MindMapDiagram copy = new MindMapDiagram { Id = Id, Title = Title };
+            if (Nodes != null)
+            {
+                foreach (MindMapNode n in Nodes)
+                {
+                    copy.Nodes.Add(new MindMapNode
+                    {
+                        Id = n.Id,
+                        ParentId = n.ParentId,
+                        Text = n.Text,
+                        ColorHex = n.ColorHex,
+                        IsCollapsed = n.IsCollapsed
+                    });
+                }
+            }
+            return copy;
         }
     }
 
@@ -178,6 +232,7 @@ namespace LumiNote
         public List<NoteImage> Images { get; set; }
         public List<NoteAudio> Audios { get; set; }
         public List<MindMapNode> MindMap { get; set; }
+        public List<MindMapDiagram> MindMaps { get; set; }
         public List<string> Tags { get; set; }
 
         public NotePayload()
@@ -189,6 +244,7 @@ namespace LumiNote
             Images = new List<NoteImage>();
             Audios = new List<NoteAudio>();
             MindMap = new List<MindMapNode>();
+            MindMaps = new List<MindMapDiagram>();
             Tags = new List<string>();
         }
     }
@@ -218,6 +274,7 @@ namespace LumiNote
         public List<NoteImage> Images { get; set; }
         public List<NoteAudio> Audios { get; set; }
         public List<MindMapNode> MindMap { get; set; }
+        public List<MindMapDiagram> MindMaps { get; set; }
         public List<string> Tags { get; set; }
 
         // Encrypted JSON blob of NotePayload when IsHidden == true
@@ -238,6 +295,7 @@ namespace LumiNote
             Images = new List<NoteImage>();
             Audios = new List<NoteAudio>();
             MindMap = new List<MindMapNode>();
+            MindMaps = new List<MindMapDiagram>();
             Tags = new List<string>();
             EncryptedPayload = "";
         }

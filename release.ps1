@@ -1,5 +1,4 @@
 ﻿param(
-    [string]$Version = "2.1.0",
     [string]$RepoName = "LumiNote",
     [switch]$SkipBuild,
     [switch]$SkipTests
@@ -7,6 +6,11 @@
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$vFile = Join-Path $root "VERSION"
+if (!(Test-Path $vFile)) { throw "VERSION file missing in repo root." }
+$Version = (Get-Content $vFile -Raw -Encoding UTF8).Trim()
+if ($Version -notmatch '^\d+\.\d$') { throw "VERSION must be in X.Y format (got '$Version')." }
+
 $owner = "Master202p-dev"
 $authorName = "Master202p"
 $authorEmail = "366976373+Master202p-dev@users.noreply.github.com"
@@ -36,7 +40,7 @@ function Invoke-GhJson {
 
 # 1. Build & Tests
 if (!$SkipBuild) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File "$root\build.ps1" -Version $Version
+    & powershell -NoProfile -ExecutionPolicy Bypass -File "$root\build.ps1"
     if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed." }
 }
 if (!$SkipTests) {
@@ -48,6 +52,8 @@ if (!$SkipTests) {
 $whitelist = @(
     ".gitignore",
     "LICENSE",
+    "VERSION",
+    "bump-version.ps1",
     "README.md",
     "README.en.md",
     "CHANGELOG.md",
@@ -60,14 +66,16 @@ $whitelist = @(
     "build/icon.ico",
     "build/setup.ico",
     "src/AssemblyInfo.cs",
+    "src/VersionInfo.g.cs",
     "src/IconGen.cs",
     "src/Lang.cs",
     "src/Models.cs",
     "src/CryptoVault.cs",
     "src/Win32Helper.cs",
-    "src/SmoothWindowPhysics.cs",
+    "src/FunnelWindowAnimator.cs",
     "src/Storage.cs",
     "src/Dialogs.cs",
+    "src/MindMapCanvas.cs",
     "src/RichFeatures.cs",
     "src/MainWindow.cs",
     "src/Program.cs",
@@ -97,7 +105,7 @@ if (!$repoExists) {
     Write-Host "Creating public repository $owner/$RepoName..." -ForegroundColor Cyan
     $null = Invoke-GhJson -Method "POST" -Endpoint "user/repos" -BodyObj ([ordered]@{
         name = $RepoName
-        description = "LumiNote — Clean native glass notes, checklists, reminders & AES-256 private vault for Windows"
+        description = "LumiNote — Clean native glass notes, visual mind maps, checklists, reminders & AES-256 private vault for Windows"
         homepage = "https://master202p-dev.github.io/$RepoName/"
         private = $false
         auto_init = $true
@@ -138,7 +146,7 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
 $parents = New-Object System.Collections.ArrayList
 $null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
-    message = "Release v${Version}: LumiNote (144+ FPS glass notes for Windows, RU+EN)"
+    message = "Release v${Version}: LumiNote (visual mind maps, Funnel Warp & bugfix pass, RU+EN)"
     tree = $treeResp.sha
     parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
@@ -165,33 +173,33 @@ $null = Invoke-GhJson -Method $pagesMethod -Endpoint "repos/$owner/$RepoName/pag
 })
 Write-Host "  -> GitHub Pages configured." -ForegroundColor Green
 
-# 6. Create/Update Bilingual GitHub Release vX.Y.Z
+# 6. Create/Update Bilingual GitHub Release vX.Y
 $notesTmp = [System.IO.Path]::GetTempFileName()
 $bilingualNotes = @'
 ### Русский
 
-**LumiNote v__VER__** — быстрые и чистые заметки для Windows с единым янтарным акцентом, светлой («Бумага») и тёмной темами, физикой Spring Follow 144+ FPS и стеклянными кнопками Glass Circles.
+**LumiNote v__VER__** — быстрые и чистые заметки для Windows с интерактивным древом мыслей, светлой («Бумага») и тёмной темами, нативным перетаскиванием 1:1 и GPU-воронкой Funnel Warp.
 
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
-- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~470 КБ), `LumiNoteSetup.exe` (~725 КБ), без прав администратора (UAC)
-- ✨ **Новое в v__VER__:** снят лимит 60 FPS (≥ 144 Гц), физика перетаскивания Spring Follow (субшаг 1/240 с, 0% CPU в покое), векторные кнопки Glass Circles (28×28 px) справа во всех окнах, концентрический сегмент RU | EN в шапке установщика (перенос выбора языка главного окна в Настройки с автоопределением языка системы), 5-фазный пружинный отклик кнопок с Pointer Spotlight и редакционный влог обновлений на сайте
+- ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~510 КБ), `LumiNoteSetup.exe` (~798 КБ), без прав администратора (UAC)
+- ✨ **Новое в v__VER__:** полноценное визуальное древо мыслей на точечном холсте (кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки `+ ветка`/`+ сосед`, цвета веток, зум/панорамирование, PNG-экспорт, полноэкранный режим), нативное перетаскивание 1:1 + GPU-воронка `Funnel Warp`, правый клик на карточках заметок, баннер Корзины, приоритеты и редактирование задач, фигуры и светлый холст в Рисунке
+- 🛠 **Исправлено:** автоадаптация цвета RTF-текста при смене Светлой/Тёмной темы, сохранение позиции скролла при автосохранении, автозакрытие поповеров `Aa`/`Фон`, светлая тема в Рисунке и Записи голоса, перешифрование голосовых заметок при смене пароля сейфа, перевод установщика `RU | EN` на месте без сброса пути и прогресса
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
-- 📦 **Перенос и бэкап:** полный `.zip`-архив, экспорт в `.txt` / `.md` / `.html` и папка облачной синхронизации
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
 
 ---
 
 ### English
 
-**LumiNote v__VER__** — clean, fast native notes app for Windows with a single amber accent, Light Paper & Dark Graphite themes, 144+ FPS Spring Follow physics, and vector Glass Circles window controls.
+**LumiNote v__VER__** — clean, fast native notes app for Windows featuring an interactive Mind Map canvas, Light Paper & Dark Graphite themes, 1:1 native dragging, and GPU Funnel Warp.
 
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
-- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~470 KB), `LumiNoteSetup.exe` (~725 KB), zero UAC required
-- ✨ **New in v__VER__:** lifted 60 FPS cap (≥ 144 Hz), damped Spring Follow dragging (1/240 s substep, 0% idle CPU), right-aligned vector Glass Circles (28×28 px) across all windows, concentric 28 px glass RU | EN segment in the installer header (language switcher moved into Settings in the main app with OS culture auto-detection), 5-phase spring button feedback with Pointer Spotlight, and a clean editorial devlog on the website
+- ⚡ **Featherweight native WPF:** `LumiNote.exe` (~510 KB), `LumiNoteSetup.exe` (~798 KB), zero UAC required
+- ✨ **New in v__VER__:** full visual Mind Map canvas (dot grid, smooth Bezier curves with arrowheads, unlimited diagrams & depth per note, floating `+ child` / `+ sibling` pills, branch colors, pan/zoom, PNG export & fullscreen mode), zero-lag 1:1 DragMove + GPU `Funnel Warp`, right-click note menus, Trash action banner, task priority selector & inline editing, plus shapes & Light/Dark canvas in Sketch Pad
+- 🛠 **Fixed:** automatic RTF ink color adaptation when switching Light/Dark themes, sidebar scroll preservation on autosave, click-outside/`Esc` dismissal for popovers, Light-theme contrast in Sketch/Voice dialogs, vault voice memo re-encryption on password change, and in-place `RU | EN` installer translation without resetting path or progress
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
-- 📦 **Transfer & backup:** full `.zip` archive, `.txt` / `.md` / `.html` export, and cloud sync folder mirror
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer
 '@.Replace('__VER__', $Version).Replace('__REPO__', $RepoName).Replace('__OWNER__', $owner)
 

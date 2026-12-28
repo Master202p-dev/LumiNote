@@ -1,5 +1,4 @@
 ﻿param(
-    [string]$Version = "2.1.0",
     [switch]$RegenIcons
 )
 
@@ -13,7 +12,33 @@ $buildDir = Join-Path $root "build"
 $docsDir = Join-Path $root "docs"
 $assetsDir = Join-Path $docsDir "assets"
 
+# Read single source of truth VERSION (strictly X.Y)
+$vFile = Join-Path $root "VERSION"
+if (!(Test-Path $vFile)) { throw "VERSION file missing in repo root." }
+$Version = (Get-Content $vFile -Raw -Encoding UTF8).Trim()
+if ($Version -notmatch '^\d+\.\d$') { throw "VERSION must be in X.Y format (got '$Version')." }
+$asmVer = "$Version.0.0"
+
 New-Item -ItemType Directory -Force $dist, $buildDir, $assetsDir | Out-Null
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+# 0. Generate src/VersionInfo.g.cs from VERSION
+$verCs = @"
+using System.Reflection;
+
+[assembly: AssemblyVersion("$asmVer")]
+[assembly: AssemblyFileVersion("$asmVer")]
+
+namespace LumiNote
+{
+    public static class VersionInfo
+    {
+        public const string Current = "$Version";
+    }
+}
+"@
+$verCsPath = Join-Path $root "src\VersionInfo.g.cs"
+[System.IO.File]::WriteAllText($verCsPath, $verCs, $utf8NoBom)
 
 # 1. Generate icons if missing or forced
 if ($RegenIcons -or !(Test-Path "$buildDir\icon.ico") -or !(Test-Path "$buildDir\setup.ico") -or !(Test-Path "$assetsDir\icon.png")) {
@@ -47,13 +72,15 @@ $refs = @(
 )
 $sources = @(
     "$root\src\AssemblyInfo.cs",
+    "$root\src\VersionInfo.g.cs",
     "$root\src\Lang.cs",
     "$root\src\Models.cs",
     "$root\src\CryptoVault.cs",
     "$root\src\Win32Helper.cs",
-    "$root\src\SmoothWindowPhysics.cs",
+    "$root\src\FunnelWindowAnimator.cs",
     "$root\src\Storage.cs",
     "$root\src\Dialogs.cs",
+    "$root\src\MindMapCanvas.cs",
     "$root\src\RichFeatures.cs",
     "$root\src\MainWindow.cs",
     "$root\src\Program.cs"
@@ -84,16 +111,16 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Снят лимит 60 FPS (≥ 144 Гц) и добавлен модуль SmoothWindowPhysics с физикой Spring Follow (субшаг 1/240 с, 0% CPU в покое) и плавным разворотом по WorkArea",
-        "Векторные кнопки управления окном Glass Circles (28×28 px, SVG/Path) справа во всех окнах: главном приложении, диалогах и установщике",
-        "Концентрический стеклянный переключатель RU | EN (28 px, радиус 9/7 px) в шапке установщика с синхронизацией карточек шага 1; в главном окне язык перенесён в Настройки с автоопределением языка системы",
-        "5-фазный пружинный отклик всех кнопок с эффектом Pointer Spotlight и обновлённый сайт с интерактивным демо и редакционным влогом"
+        "Полноценное визуальное древо мыслей: точечный холст, кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки «+ ветка» (Tab) и «+ сосед» (Enter), цвета веток, зум/панорамирование, экспорт PNG и полноэкранный режим",
+        "Нативное перетаскивание 1:1 без задержек (DragMove) + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + корректный разворот на текущем мониторе",
+        "Крупная чистка багов и UX: автоадаптация цвета текста RTF при смене Светлой/Тёмной темы, правый клик на карточках заметок, баннер Корзины, приоритеты и редактирование задач, исправлена светлая тема в Рисунке и Записи голоса, перешифрование аудио в сейфе",
+        "Установщик LumiNoteSetup.exe переводит интерфейс на месте без сброса пути и прогресса, а учёт версий переведён на единый файл VERSION (формат X.Y)"
     )
     notes_en = @(
-        "Lifted the 60 FPS cap (≥ 144 Hz) and added SmoothWindowPhysics with Spring Follow dragging (1/240 s substep, 0% idle CPU) and smooth WorkArea maximize transitions",
-        "Right-aligned vector Glass Circles window controls (28×28 px) across the main app, dialogs, and installer with colored hover glow and inactive dimming",
-        "Concentric 28 px neutral-glass RU | EN segment (9/7 px radii) in the installer header synced with Step 1 cards; main app language selection moved into Settings with OS culture auto-detection",
-        "5-phase spring button feedback with cursor-tracking Pointer Spotlight plus a rebuilt website featuring an interactive demo and editorial devlog"
+        "Full visual Mind Map canvas: dot-grid background, smooth Bezier curves with arrowheads, unlimited diagrams & depth per note, floating + child (Tab) & + sibling (Enter) pills, branch colors, pan/zoom, PNG export & fullscreen canvas",
+        "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize & restore + multi-monitor WorkArea maximize",
+        "Major bugfix & UX pass: automatic RTF text ink adaptation when toggling Light/Dark themes, right-click note context menus, Trash action banner, task priorities & inline editing, Light theme contrast fixes in Sketch/Voice dialogs, and vault audio re-encryption",
+        "LumiNoteSetup.exe now translates in place without resetting folder path or progress, and versioning is driven by a single VERSION file (X.Y format)"
     )
     files = @(
         [ordered]@{
@@ -113,7 +140,6 @@ $manifestObj = [ordered]@{
 }
 
 $manifestPath = Join-Path $docsDir "manifest.json"
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($manifestPath, ($manifestObj | ConvertTo-Json -Depth 6), $utf8NoBom)
 
 # 4. Build LumiNoteSetup.exe embedding LumiNote.exe, icon.ico, manifest.json
@@ -136,7 +162,7 @@ $setupRefs = @(
     "/resource:$appExe,LumiNote.exe" `
     "/resource:$buildDir\icon.ico,icon.ico" `
     "/resource:$manifestPath,manifest.json" `
-    $setupRefs "$root\src\SmoothWindowPhysics.cs" "$root\src\Setup\SetupProgram.cs"
+    $setupRefs "$root\src\VersionInfo.g.cs" "$root\src\FunnelWindowAnimator.cs" "$root\src\Setup\SetupProgram.cs"
 if ($LASTEXITCODE -ne 0) { throw "LumiNoteSetup.exe compilation failed." }
 
 $setupSha = (Get-FileHash -Path $setupExe -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -149,4 +175,4 @@ $manifestObj.installerSize = $setupSize
 $manifestObj.installerSha256 = $setupSha
 [System.IO.File]::WriteAllText($manifestPath, ($manifestObj | ConvertTo-Json -Depth 6), $utf8NoBom)
 
-Write-Host "BUILD COMPLETE! Artifacts in dist\ and manifest in docs\manifest.json." -ForegroundColor Green
+Write-Host "BUILD COMPLETE! Artifacts in dist\ and manifest in docs\manifest.json (v$Version)." -ForegroundColor Green

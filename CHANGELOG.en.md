@@ -2,6 +2,14 @@
 
 # LumiNote Changelog
 
+## [2.2] — 2026-12-28
+
+### Visual Mind Map Canvas, Funnel Warp & Major Bugfix Pass
+- **New:** full interactive **Mind Map canvas** (`MindMapCanvas.cs`) with dot-grid background, curved Bezier arrows, unlimited diagrams & nesting depth per note, floating `+ child` (`Tab`) & `+ sibling` (`Enter`) pills right beside the selected node, inline double-click/`F2` editing, branch collapse/expand, branch colors, pan/zoom/auto-fit, PNG export, and fullscreen canvas mode.
+- **New:** right-click `ContextMenu` on note cards, Trash restore/permanent-delete banner, task priority pills & inline editing, Line/Box/Redo + Light/Dark canvas toggle in Sketch Pad, and crisp vector icons in the floating bottom toolbar.
+- **Improved:** zero-lag 1:1 native window dragging (`DragMove`) + GPU **Funnel Warp** (`FunnelWindowAnimator.cs`) on open, minimize & restore + multi-monitor `WorkArea` maximize + XAML Reduced Motion resources. Unified versioning via single `VERSION` (`X.Y`) file + `bump-version.ps1`.
+- **Fixed:** automatic RTF ink adaptation when toggling Light/Dark themes (no more invisible text), sidebar scroll preservation on autosave, click-outside/`Esc` dismissal for `Aa`/Theme popovers, Light theme contrast in Sketch & Voice dialogs, vault voice memo re-encryption on password change, in-place `RU | EN` installer translation without resetting folder path or progress, and editable install path box.
+
 ## [2.1.0] — 2026-12-27
 
 ### 144+ FPS Spring Follow Physics, Glass Circles & Editorial Devlog

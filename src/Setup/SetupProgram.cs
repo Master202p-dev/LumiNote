@@ -27,8 +27,6 @@ using LumiNote;
 [assembly: AssemblyCompany("Master202p")]
 [assembly: AssemblyProduct("LumiNote")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Master202p")]
-[assembly: AssemblyVersion("2.1.0.0")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace LumiNoteSetup
 {
@@ -217,7 +215,6 @@ namespace LumiNoteSetup
         public static int Main(string[] args)
         {
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
-            SmoothWindowPhysics.UnlockHighRefreshRate();
 
             bool isUpdate = false;
             string langArg = "ru";
@@ -332,7 +329,7 @@ namespace LumiNoteSetup
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream s = asm.GetManifestResourceStream("manifest.json"))
             {
-                if (s == null) return new ManifestDoc { app = "LumiNote", version = "2.1.0", files = new List<ManifestFile>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
+                if (s == null) return new ManifestDoc { app = "LumiNote", version = VersionInfo.Current, files = new List<ManifestFile>(), obsoleteFiles = new List<string>(), obsoletePatterns = new List<string>() };
                 using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
                 {
                     JavaScriptSerializer ser = new JavaScriptSerializer();
@@ -362,7 +359,7 @@ namespace LumiNoteSetup
                 using (WebClient wc = new WebClient())
                 {
                     wc.Encoding = Encoding.UTF8;
-                    wc.Headers.Add("User-Agent", "LumiNoteSetup/2.1.0");
+                    wc.Headers.Add("User-Agent", "LumiNoteSetup/" + VersionInfo.Current);
                     string raw = wc.DownloadString(ManifestUrl + "?t=" + DateTime.UtcNow.Ticks);
                     JavaScriptSerializer ser = new JavaScriptSerializer();
                     ManifestDoc doc = ser.Deserialize<ManifestDoc>(raw);
@@ -394,7 +391,7 @@ namespace LumiNoteSetup
                 {
                     using (WebClient wc = new WebClient())
                     {
-                        wc.Headers.Add("User-Agent", "LumiNoteSetup/2.1.0");
+                        wc.Headers.Add("User-Agent", "LumiNoteSetup/" + VersionInfo.Current);
                         payload = wc.DownloadData(mf.url);
                     }
                 }
@@ -461,7 +458,7 @@ namespace LumiNoteSetup
             }
             if (registerUninstall)
             {
-                RegisterUninstallEntry(installDir, exePath, iconPath, manifest != null ? manifest.version : "2.1.0");
+                RegisterUninstallEntry(installDir, exePath, iconPath, manifest != null ? manifest.version : VersionInfo.Current);
             }
 
             if (progress != null)
@@ -557,12 +554,11 @@ namespace LumiNoteSetup
             private RevisionPlan _plan;
             private readonly Border _root;
             private readonly Grid _bodyHost;
-            private readonly SmoothWindowPhysics _physics;
-            private bool _wasMinimized = false;
-            private bool _closingAnimated = false;
+            private readonly FunnelWindowAnimator _funnel;
             private TranslateTransform _langThumbTt;
             private Button _segRuBtn;
             private Button _segEnBtn;
+            private Action _applyStepLocale;
 
             public SetupWindow(bool isUpdate, string initialLang, int forceStep, bool skipOpenAnim)
             {
@@ -583,6 +579,7 @@ namespace LumiNoteSetup
                 FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, Arial");
                 UseLayoutRounding = true;
                 SnapsToDevicePixels = true;
+                FunnelWindowAnimator.ApplyMotionResources(Resources);
 
                 try
                 {
@@ -616,7 +613,7 @@ namespace LumiNoteSetup
                     ClipToBounds = true,
                     Background = new LinearGradientBrush(C("#17171A"), C("#111113"), 45)
                 };
-                SmoothWindowPhysics.EnsureLifecycleTransforms(_root);
+                _funnel = new FunnelWindowAnimator(this, _root);
 
                 Grid g = new Grid();
                 g.Children.Add(Glow("#FF9F0A", 22, 420, 420, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, -140, -110, 0)));
@@ -634,7 +631,6 @@ namespace LumiNoteSetup
                 };
                 DockPanel hd = new DockPanel();
 
-                // Right cluster: concentric 28px RU|EN glass segment + divider + Glass Circles (Min -> Close)
                 StackPanel rightCluster = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 rightCluster.Children.Add(BuildHeaderLangSegment());
                 rightCluster.Children.Add(new Border
@@ -644,29 +640,28 @@ namespace LumiNoteSetup
                 });
 
                 StackPanel winBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                Button bMin = MakeGlassCircleBtn("M 2.5,6 L 9.5,6", "#FEBC2E", "#FFD56E", "#3D2800", 0.45, delegate { _wasMinimized = true; SmoothWindowPhysics.PlayMinimize(this, _root); });
+                Button bMin = MakeGlassCircleBtn("M 2.5,6 L 9.5,6", "#FEBC2E", "#FFD56E", "#3D2800", 0.45, delegate { _funnel.AnimateMinimize(380); });
                 bMin.Margin = new Thickness(0, 0, 6, 0);
-                Button bCls = MakeGlassCircleBtn("M 3.2,3.2 L 8.8,8.8 M 8.8,3.2 L 3.2,8.8", "#FF5F57", "#FF8780", "#FFFFFF", 0.55, delegate { CloseSmooth(); });
+                Button bCls = MakeGlassCircleBtn("M 3.2,3.2 L 8.8,8.8 M 8.8,3.2 L 3.2,8.8", "#FF5F57", "#FF8780", "#FFFFFF", 0.55, delegate { _funnel.AnimateClose(); });
                 winBtns.Children.Add(bMin);
                 winBtns.Children.Add(bCls);
                 rightCluster.Children.Add(winBtns);
                 DockPanel.SetDock(rightCluster, Dock.Right);
                 hd.Children.Add(rightCluster);
 
-                // Left cluster: mini icon + title
                 StackPanel titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 Image miniIco = MakeIconImage(20);
                 if (miniIco != null) { miniIco.Margin = new Thickness(0, 0, 9, 0); titleRow.Children.Add(miniIco); }
                 titleRow.Children.Add(new TextBlock
                 {
-                    Text = "LumiNote Setup · v" + (_manifest.version ?? "2.1.0"),
+                    Text = "LumiNote Setup · v" + (_manifest.version ?? VersionInfo.Current),
                     Foreground = B("#EAFFFFFF"), FontSize = 13.5, FontWeight = FontWeights.SemiBold,
                     VerticalAlignment = VerticalAlignment.Center
                 });
                 hd.Children.Add(titleRow);
                 header.Child = hd;
 
-                _physics = new SmoothWindowPhysics(this, header, null);
+                FunnelWindowAnimator.AttachNativeDrag(this, header, null);
 
                 DockPanel.SetDock(header, Dock.Top);
                 layout.Children.Add(header);
@@ -679,34 +674,18 @@ namespace LumiNoteSetup
 
                 Activated += delegate { winBtns.BeginAnimation(UIElement.OpacityProperty, Ease(null, 1.0, 150)); };
                 Deactivated += delegate { winBtns.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.45, 150)); };
-                StateChanged += delegate
-                {
-                    if (WindowState == WindowState.Minimized) _wasMinimized = true;
-                    else if (WindowState == WindowState.Normal && _wasMinimized)
-                    {
-                        _wasMinimized = false;
-                        SmoothWindowPhysics.PlayRestoreFromMinimize(_root);
-                    }
-                };
                 Loaded += delegate
                 {
                     ApplyModernDwm(this);
                     SyncHeaderLangSegment(false);
                     RenderStep();
-                    SmoothWindowPhysics.PlayOpen(_root, _skipOpenAnim);
+                    if (!_skipOpenAnim) _funnel.PlayOpen(380);
                 };
-            }
-
-            private void CloseSmooth()
-            {
-                if (_closingAnimated) return;
-                _closingAnimated = true;
-                SmoothWindowPhysics.PlayClose(_root, delegate { Close(); });
             }
 
             private string T(string ru, string en) { return _lang == "en" ? en : ru; }
 
-            // Concentric 28px neutral-glass RU|EN segment (CornerRadius 9 / 7, Padding 2, >=38px per button)
+            // Concentric 28px neutral-glass RU|EN segment (CornerRadius 9 / 7, Padding 2, >=40px per button)
             private Border BuildHeaderLangSegment()
             {
                 Border shell = new Border
@@ -736,12 +715,13 @@ namespace LumiNoteSetup
                 return shell;
             }
 
+            // In-place language update across ALL steps (never resets typed path or install progress!)
             private void SetLanguage(string lang)
             {
                 if (_lang == lang) return;
                 _lang = lang;
                 SyncHeaderLangSegment(true);
-                if (_step != 2) RenderStep();
+                if (_applyStepLocale != null) _applyStepLocale();
             }
 
             private void SyncHeaderLangSegment(bool animate)
@@ -749,7 +729,7 @@ namespace LumiNoteSetup
                 double targetX = _lang == "en" ? 40 : 0;
                 if (_langThumbTt != null)
                 {
-                    if (animate && !SmoothWindowPhysics.ReducedMotion)
+                    if (animate && !FunnelWindowAnimator.ReduceMotion)
                         _langThumbTt.BeginAnimation(TranslateTransform.XProperty, Spring(null, targetX, 300, 0.30));
                     else
                     {
@@ -779,11 +759,35 @@ namespace LumiNoteSetup
 
             private void RenderStep()
             {
+                _applyStepLocale = null;
                 _bodyHost.Children.Clear();
                 if (_step == 0) RenderLangStep();
                 else if (_step == 1) RenderReviewStep();
                 else if (_step == 2) RenderInstallingStep();
                 else RenderDoneStep();
+            }
+
+            private class LangCardView
+            {
+                public Border Card;
+                public Border Check;
+                public Border CodeBadge;
+                public TextBlock CodeText;
+
+                public void SetActive(bool active)
+                {
+                    LinearGradientBrush rim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                    rim.GradientStops.Add(new GradientStop(C(active ? "#AAFF9F0A" : "#38FFFFFF"), 0));
+                    rim.GradientStops.Add(new GradientStop(C(active ? "#66FF9F0A" : "#14FFFFFF"), 1));
+                    rim.Freeze();
+                    Card.BorderThickness = new Thickness(active ? 1.8 : 1);
+                    Card.Background = B(active ? "#21FF9F0A" : "#0EFFFFFF");
+                    Card.BorderBrush = rim;
+                    Check.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+                    CodeBadge.Background = B(active ? "#33FF9F0A" : "#18FFFFFF");
+                    CodeBadge.BorderBrush = B(active ? "#66FF9F0A" : "#26FFFFFF");
+                    CodeText.Foreground = B(active ? "#FFAD1F" : "#E6FFFFFF");
+                }
             }
 
             private void RenderLangStep()
@@ -795,28 +799,22 @@ namespace LumiNoteSetup
                 StackPanel top = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 Image ico = MakeIconImage(72);
                 if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 14); top.Children.Add(ico); }
-                top.Children.Add(new TextBlock
-                {
-                    Text = T("Добро пожаловать в LumiNote", "Welcome to LumiNote"),
-                    Foreground = Brushes.White, FontSize = 23, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center
-                });
-                top.Children.Add(new TextBlock
-                {
-                    Text = T("Выберите язык установки и приложения", "Choose your installer and app language"),
-                    Foreground = B("#A0FFFFFF"), FontSize = 13.5, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center
-                });
+                TextBlock h1 = new TextBlock { Foreground = Brushes.White, FontSize = 23, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center };
+                TextBlock sub = new TextBlock { Foreground = B("#A0FFFFFF"), FontSize = 13.5, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
+                top.Children.Add(h1);
+                top.Children.Add(sub);
 
                 Grid cards = new Grid { Width = 460, HorizontalAlignment = HorizontalAlignment.Center };
                 cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
                 cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-                Border cRu = MakeLangCard("RU", "Русский", "По умолчанию · RU", _lang == "ru", delegate { SetLanguage("ru"); });
-                Border cEn = MakeLangCard("EN", "English", "International · EN", _lang == "en", delegate { SetLanguage("en"); });
-                Grid.SetColumn(cRu, 0);
-                Grid.SetColumn(cEn, 2);
-                cards.Children.Add(cRu);
-                cards.Children.Add(cEn);
+                LangCardView cRu = MakeLangCard("RU", "Русский", "По умолчанию · RU", delegate { SetLanguage("ru"); });
+                LangCardView cEn = MakeLangCard("EN", "English", "International · EN", delegate { SetLanguage("en"); });
+                Grid.SetColumn(cRu.Card, 0);
+                Grid.SetColumn(cEn.Card, 2);
+                cards.Children.Add(cRu.Card);
+                cards.Children.Add(cEn.Card);
                 top.Children.Add(cards);
                 Grid.SetRow(top, 0);
                 root.Children.Add(top);
@@ -826,7 +824,7 @@ namespace LumiNoteSetup
                     Margin = new Thickness(0, 14, 0, 0), Padding = new Thickness(0, 14, 0, 0),
                     BorderBrush = B("#1AFFFFFF"), BorderThickness = new Thickness(0, 1, 0, 0)
                 };
-                Button next = InteractiveAmberBtn(T("Продолжить →", "Continue →"), 13.8);
+                Button next = InteractiveAmberBtn("", 13.8);
                 next.Height = 42;
                 next.Padding = new Thickness(24, 0, 24, 0);
                 next.HorizontalAlignment = HorizontalAlignment.Right;
@@ -835,16 +833,21 @@ namespace LumiNoteSetup
                 Grid.SetRow(footer, 1);
                 root.Children.Add(footer);
 
+                _applyStepLocale = delegate
+                {
+                    h1.Text = T("Добро пожаловать в LumiNote", "Welcome to LumiNote");
+                    sub.Text = T("Выберите язык установки и приложения", "Choose your installer and app language");
+                    next.Content = T("Продолжить →", "Continue →");
+                    cRu.SetActive(_lang == "ru");
+                    cEn.SetActive(_lang == "en");
+                };
+                _applyStepLocale();
+
                 _bodyHost.Children.Add(root);
             }
 
-            private Border MakeLangCard(string badge, string name, string sub, bool active, Action onClick)
+            private LangCardView MakeLangCard(string badge, string name, string sub, Action onClick)
             {
-                LinearGradientBrush rim = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-                rim.GradientStops.Add(new GradientStop(C(active ? "#AAFF9F0A" : "#38FFFFFF"), 0));
-                rim.GradientStops.Add(new GradientStop(C(active ? "#66FF9F0A" : "#14FFFFFF"), 1));
-                rim.Freeze();
-
                 TransformGroup tg = new TransformGroup();
                 ScaleTransform sc = new ScaleTransform(1.0, 1.0);
                 TranslateTransform tr = new TranslateTransform(0.0, 0.0);
@@ -853,14 +856,8 @@ namespace LumiNoteSetup
 
                 Border b = new Border
                 {
-                    CornerRadius = new CornerRadius(16),
-                    Cursor = Cursors.Hand,
-                    BorderThickness = new Thickness(active ? 1.8 : 1),
-                    Background = B(active ? "#21FF9F0A" : "#0EFFFFFF"),
-                    BorderBrush = rim,
-                    ClipToBounds = true,
-                    RenderTransformOrigin = new Point(0.5, 0.5),
-                    RenderTransform = tg
+                    CornerRadius = new CornerRadius(16), Cursor = Cursors.Hand,
+                    ClipToBounds = true, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = tg
                 };
 
                 Grid inner = new Grid();
@@ -868,26 +865,22 @@ namespace LumiNoteSetup
                 AttachPointerSpotlight(spot, b, 0.72);
                 inner.Children.Add(spot);
 
-                if (active)
+                Border check = new Border
                 {
-                    Border check = new Border
-                    {
-                        Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
-                        Background = B("#FF9F0A"), HorizontalAlignment = HorizontalAlignment.Right,
-                        VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 12, 0),
-                        Child = new TextBlock { Text = "✓", Foreground = B("#1C1202"), FontSize = 12, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) }
-                    };
-                    inner.Children.Add(check);
-                }
+                    Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
+                    Background = B("#FF9F0A"), HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 12, 0),
+                    Child = new TextBlock { Text = "✓", Foreground = B("#1C1202"), FontSize = 12, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -1, 0, 0) }
+                };
+                inner.Children.Add(check);
 
                 StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(18, 26, 18, 26) };
+                TextBlock codeText = new TextBlock { Text = badge, FontSize = 15, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 Border codeBadge = new Border
                 {
                     Width = 44, Height = 44, CornerRadius = new CornerRadius(12),
-                    Background = B(active ? "#33FF9F0A" : "#18FFFFFF"),
-                    BorderBrush = B(active ? "#66FF9F0A" : "#26FFFFFF"), BorderThickness = new Thickness(1),
-                    HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12),
-                    Child = new TextBlock { Text = badge, Foreground = B(active ? "#FFAD1F" : "#E6FFFFFF"), FontSize = 15, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                    BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 0, 0, 12), Child = codeText
                 };
                 sp.Children.Add(codeBadge);
                 sp.Children.Add(new TextBlock { Text = name, Foreground = Brushes.White, FontSize = 16, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
@@ -913,7 +906,7 @@ namespace LumiNoteSetup
                     sc.BeginAnimation(ScaleTransform.ScaleYProperty, Spring(null, 1.0, 280, 0.42));
                     onClick();
                 };
-                return b;
+                return new LangCardView { Card = b, Check = check, CodeBadge = codeBadge, CodeText = codeText };
             }
 
             private void RenderReviewStep()
@@ -931,45 +924,33 @@ namespace LumiNoteSetup
                     Padding = new Thickness(0, 0, 4, 8)
                 };
                 StackPanel sp = new StackPanel();
-                sp.Children.Add(new TextBlock
-                {
-                    Text = _isUpdate ? T("Обновление LumiNote", "Update LumiNote") : T("Готово к установке", "Ready to Install"),
-                    Foreground = Brushes.White, FontSize = 23, FontWeight = FontWeights.Bold
-                });
-                sp.Children.Add(new TextBlock
-                {
-                    Text = T("Умный установщик проверяет SHA-256 и никогда не удаляет ваши личные файлы и папки.",
-                             "Smart installer verifies SHA-256 and never deletes your personal files or folders."),
-                    Foreground = B("#AAFFFFFF"), FontSize = 13, Margin = new Thickness(0, 5, 0, 14), TextWrapping = TextWrapping.Wrap
-                });
+                TextBlock titleLbl = new TextBlock { Foreground = Brushes.White, FontSize = 23, FontWeight = FontWeights.Bold };
+                TextBlock descLbl = new TextBlock { Foreground = B("#AAFFFFFF"), FontSize = 13, Margin = new Thickness(0, 5, 0, 14), TextWrapping = TextWrapping.Wrap };
+                sp.Children.Add(titleLbl);
+                sp.Children.Add(descLbl);
 
-                // Folder row
+                // Editable folder row (preserves user-typed path even on RU/EN toggle!)
                 DockPanel pathRow = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-                Button browse = InteractiveGlassBtn(T("Обзор…", "Browse…"), 13);
+                Button browse = InteractiveGlassBtn("", 13);
                 browse.Height = 40;
                 browse.Margin = new Thickness(10, 0, 0, 0);
                 DockPanel.SetDock(browse, Dock.Right);
                 pathRow.Children.Add(browse);
 
-                Border pathBox = new Border
+                TextBox pathBox = new TextBox
                 {
-                    Background = B("#CC11131C"), BorderBrush = B("#2CFFFFFF"), BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(11), Padding = new Thickness(14, 10, 14, 10),
-                    Child = new TextBlock { Text = _installDir, Foreground = Brushes.White, FontSize = 12.8, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }
+                    Text = _installDir, Foreground = Brushes.White, CaretBrush = B("#FF9F0A"),
+                    SelectionBrush = B("#55FF9F0A"), Background = B("#CC11131C"),
+                    BorderBrush = B("#2CFFFFFF"), BorderThickness = new Thickness(1),
+                    Padding = new Thickness(12, 9, 12, 9), FontSize = 12.8, Height = 40,
+                    VerticalContentAlignment = VerticalAlignment.Center
                 };
+                pathBox.Template = (ControlTemplate)XamlReader.Parse(
+                    "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type TextBox}'>" +
+                    "<Border x:Name='bd' CornerRadius='11' Background='{TemplateBinding Background}' BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'>" +
+                    "<ScrollViewer x:Name='PART_ContentHost' VerticalAlignment='Center'/></Border>" +
+                    "<ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='bd' Property='BorderBrush' Value='#AAFF9F0A'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
                 pathRow.Children.Add(pathBox);
-                browse.Click += delegate
-                {
-                    using (System.Windows.Forms.FolderBrowserDialog fbd = new System.Windows.Forms.FolderBrowserDialog())
-                    {
-                        fbd.SelectedPath = _installDir;
-                        if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                        {
-                            _installDir = fbd.SelectedPath;
-                            RenderStep();
-                        }
-                    }
-                };
                 sp.Children.Add(pathRow);
 
                 // Revision preview card
@@ -979,26 +960,73 @@ namespace LumiNoteSetup
                     CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 12, 16, 6), Margin = new Thickness(0, 0, 0, 12)
                 };
                 StackPanel rv = new StackPanel();
-                rv.Children.Add(new TextBlock { Text = T("Предпросмотр ревизии папки", "Folder Revision Preview"), Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
+                TextBlock revHeadLbl = new TextBlock { Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
+                rv.Children.Add(revHeadLbl);
+
+                TextBlock nUpd = new TextBlock { Foreground = B("#FFAD1F"), FontSize = 16, FontWeight = FontWeights.Bold };
+                TextBlock lUpd = new TextBlock { Foreground = B("#B0FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 2, 0, 0) };
+                TextBlock nCur = new TextBlock { Foreground = B("#30D158"), FontSize = 16, FontWeight = FontWeights.Bold };
+                TextBlock lCur = new TextBlock { Foreground = B("#B0FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 2, 0, 0) };
+                TextBlock nObs = new TextBlock { Foreground = B("#A8A8B0"), FontSize = 16, FontWeight = FontWeights.Bold };
+                TextBlock lObs = new TextBlock { Foreground = B("#B0FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 2, 0, 0) };
+                TextBlock nPro = new TextBlock { Foreground = B("#F5F5F7"), FontSize = 16, FontWeight = FontWeights.Bold };
+                TextBlock lPro = new TextBlock { Foreground = B("#B0FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 2, 0, 0) };
+                foreach (TextBlock numTb in new TextBlock[] { nUpd, nCur, nObs, nPro })
+                    System.Windows.Documents.Typography.SetNumeralAlignment(numTb, FontNumeralAlignment.Tabular);
+
+                Action refreshScanStats = delegate
+                {
+                    _plan = SafetyScanner.ScanDirectory(_installDir, _manifest);
+                    nUpd.Text = "↓ " + _plan.ToInstallOrUpdate.Count;
+                    nCur.Text = "✓ " + _plan.UpToDate.Count;
+                    nObs.Text = "🧹 " + _plan.ObsoleteToRemove.Count;
+                    nPro.Text = "🛡 " + (_plan.ProtectedFiles.Count + _plan.ProtectedSubdirs);
+                };
+                refreshScanStats();
+
+                pathBox.LostFocus += delegate
+                {
+                    string v = (pathBox.Text ?? "").Trim();
+                    if (!string.IsNullOrEmpty(v)) { _installDir = v; refreshScanStats(); }
+                };
+                pathBox.KeyDown += delegate(object s, KeyEventArgs e)
+                {
+                    if (e.Key == Key.Enter) { string v = (pathBox.Text ?? "").Trim(); if (!string.IsNullOrEmpty(v)) { _installDir = v; refreshScanStats(); } }
+                };
+                browse.Click += delegate
+                {
+                    using (System.Windows.Forms.FolderBrowserDialog fbd = new System.Windows.Forms.FolderBrowserDialog())
+                    {
+                        fbd.SelectedPath = _installDir;
+                        if (fbd.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                        {
+                            _installDir = fbd.SelectedPath;
+                            pathBox.Text = _installDir;
+                            refreshScanStats();
+                        }
+                    }
+                };
+
                 UniformGridWrap stats = new UniformGridWrap();
-                stats.Add(MakeStatChip("↓ " + _plan.ToInstallOrUpdate.Count, T("Установится / обновится", "Install / update"), "#FFAD1F"));
-                stats.Add(MakeStatChip("✓ " + _plan.UpToDate.Count, T("Уже актуально", "Already current"), "#30D158"));
-                stats.Add(MakeStatChip("🧹 " + _plan.ObsoleteToRemove.Count, T("Устаревших удалится", "Obsolete removed"), "#A8A8B0"));
-                stats.Add(MakeStatChip("🛡 " + (_plan.ProtectedFiles.Count + _plan.ProtectedSubdirs), T("Личных защищено", "Protected items"), "#F5F5F7"));
+                stats.Add(WrapStatChip(nUpd, lUpd));
+                stats.Add(WrapStatChip(nCur, lCur));
+                stats.Add(WrapStatChip(nObs, lObs));
+                stats.Add(WrapStatChip(nPro, lPro));
                 rv.Children.Add(stats.Panel);
                 revCard.Child = rv;
                 sp.Children.Add(revCard);
 
-                // Options card so all 3 toggles look crisp and spacious
+                // Options card
                 Border optCard = new Border
                 {
                     Background = B("#10FFFFFF"), BorderBrush = B("#20FFFFFF"), BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 8, 16, 8)
                 };
                 StackPanel opts = new StackPanel();
-                opts.Children.Add(MakeOptionToggle(T("Создать ярлык на Рабочем столе", "Create Desktop shortcut"), _desktopShortcut, delegate(bool v) { _desktopShortcut = v; }));
-                opts.Children.Add(MakeOptionToggle(T("Добавить в меню «Пуск»", "Add Start Menu shortcut"), _startMenuShortcut, delegate(bool v) { _startMenuShortcut = v; }));
-                opts.Children.Add(MakeOptionToggle(T("Запустить LumiNote после установки", "Launch LumiNote when finished"), _launchAfter, delegate(bool v) { _launchAfter = v; }));
+                TextBlock optDesktopLbl, optStartLbl, optLaunchLbl;
+                opts.Children.Add(MakeOptionToggle(_desktopShortcut, delegate(bool v) { _desktopShortcut = v; }, out optDesktopLbl));
+                opts.Children.Add(MakeOptionToggle(_startMenuShortcut, delegate(bool v) { _startMenuShortcut = v; }, out optStartLbl));
+                opts.Children.Add(MakeOptionToggle(_launchAfter, delegate(bool v) { _launchAfter = v; }, out optLaunchLbl));
                 optCard.Child = opts;
                 sp.Children.Add(optCard);
 
@@ -1015,20 +1043,43 @@ namespace LumiNoteSetup
                     BorderThickness = new Thickness(0, 1, 0, 0)
                 };
                 StackPanel bottom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-                Button back = InteractiveGlassBtn(T("← Назад", "← Back"), 13.5);
+                Button back = InteractiveGlassBtn("", 13.5);
                 back.Height = 42;
                 back.Padding = new Thickness(20, 0, 20, 0);
                 back.Margin = new Thickness(0, 0, 12, 0);
-                back.Click += delegate { _step = 0; RenderStep(); };
-                Button install = InteractiveAmberBtn(_isUpdate ? T("Обновить LumiNote", "Update LumiNote") : T("Установить LumiNote", "Install LumiNote"), 13.5);
+                back.Click += delegate { _installDir = (pathBox.Text ?? _installDir).Trim(); _step = 0; RenderStep(); };
+                Button install = InteractiveAmberBtn("", 13.5);
                 install.Height = 42;
                 install.Padding = new Thickness(24, 0, 24, 0);
-                install.Click += delegate { _step = 2; RenderStep(); };
+                install.Click += delegate
+                {
+                    string v = (pathBox.Text ?? "").Trim();
+                    if (!string.IsNullOrEmpty(v)) _installDir = v;
+                    _step = 2; RenderStep();
+                };
                 bottom.Children.Add(back);
                 bottom.Children.Add(install);
                 footer.Child = bottom;
                 Grid.SetRow(footer, 1);
                 root.Children.Add(footer);
+
+                _applyStepLocale = delegate
+                {
+                    titleLbl.Text = _isUpdate ? T("Обновление LumiNote", "Update LumiNote") : T("Готово к установке", "Ready to Install");
+                    descLbl.Text = T("Умный установщик проверяет SHA-256 и никогда не удаляет ваши личные файлы и папки.", "Smart installer verifies SHA-256 and never deletes your personal files or folders.");
+                    browse.Content = T("Обзор…", "Browse…");
+                    revHeadLbl.Text = T("Предпросмотр ревизии папки", "Folder Revision Preview");
+                    lUpd.Text = T("Установится / обновится", "Install / update");
+                    lCur.Text = T("Уже актуально", "Already current");
+                    lObs.Text = T("Устаревших удалится", "Obsolete removed");
+                    lPro.Text = T("Личных защищено", "Protected items");
+                    optDesktopLbl.Text = T("Создать ярлык на Рабочем столе", "Create Desktop shortcut");
+                    optStartLbl.Text = T("Добавить в меню «Пуск»", "Add Start Menu shortcut");
+                    optLaunchLbl.Text = T("Запустить LumiNote после установки", "Launch LumiNote when finished");
+                    back.Content = T("← Назад", "← Back");
+                    install.Content = _isUpdate ? T("Обновить LumiNote", "Update LumiNote") : T("Установить LumiNote", "Install LumiNote");
+                };
+                _applyStepLocale();
 
                 _bodyHost.Children.Add(root);
             }
@@ -1038,13 +1089,20 @@ namespace LumiNoteSetup
                 StackPanel sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Width = 440 };
                 Image ico = MakeIconImage(58);
                 if (ico != null) { ico.HorizontalAlignment = HorizontalAlignment.Center; ico.Margin = new Thickness(0, 0, 0, 14); sp.Children.Add(ico); }
-                TextBlock title = new TextBlock { Text = T("Установка LumiNote…", "Installing LumiNote…"), Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-                TextBlock status = new TextBlock { Text = T("Проверка файлов и контрольных сумм SHA-256…", "Checking files and SHA-256 checksums…"), Foreground = B("#99FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
+                TextBlock title = new TextBlock { Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+                TextBlock status = new TextBlock { Foreground = B("#99FFFFFF"), FontSize = 12.5, Margin = new Thickness(0, 6, 0, 16), HorizontalAlignment = HorizontalAlignment.Center };
                 ProgressBar bar = new ProgressBar { Height = 7, Minimum = 0, Maximum = 100, Value = 10, Background = B("#24FFFFFF"), Foreground = B("#FF9F0A"), BorderThickness = new Thickness(0) };
                 sp.Children.Add(title);
                 sp.Children.Add(status);
                 sp.Children.Add(bar);
                 _bodyHost.Children.Add(sp);
+
+                _applyStepLocale = delegate
+                {
+                    title.Text = T("Установка LumiNote…", "Installing LumiNote…");
+                    if (bar.Value <= 15) status.Text = T("Проверка файлов и контрольных сумм SHA-256…", "Checking files and SHA-256 checksums…");
+                };
+                _applyStepLocale();
 
                 ThreadPool.QueueUserWorkItem(delegate
                 {
@@ -1086,18 +1144,12 @@ namespace LumiNoteSetup
                     Child = new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 32, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
                 };
                 sp.Children.Add(okCircle);
-                sp.Children.Add(new TextBlock
-                {
-                    Text = T("LumiNote успешно установлен!", "LumiNote is Ready!"),
-                    Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center
-                });
-                sp.Children.Add(new TextBlock
-                {
-                    Text = T("Все файлы проверены по SHA-256 · Настройки языка сохранены.", "All files verified via SHA-256 · Language preference saved."),
-                    Foreground = B("#99FFFFFF"), FontSize = 13, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center
-                });
+                TextBlock doneTitle = new TextBlock { Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center };
+                TextBlock doneSub = new TextBlock { Foreground = B("#99FFFFFF"), FontSize = 13, Margin = new Thickness(0, 6, 0, 26), HorizontalAlignment = HorizontalAlignment.Center };
+                sp.Children.Add(doneTitle);
+                sp.Children.Add(doneSub);
 
-                Button finish = InteractiveAmberBtn(_launchAfter ? T("Запустить LumiNote", "Launch LumiNote") : T("Готово", "Finish"), 14);
+                Button finish = InteractiveAmberBtn("", 14);
                 finish.Height = 42;
                 finish.HorizontalAlignment = HorizontalAlignment.Center;
                 finish.Padding = new Thickness(28, 0, 28, 0);
@@ -1111,9 +1163,18 @@ namespace LumiNoteSetup
                             Process.Start(new ProcessStartInfo(exe, "--lang " + _lang) { WorkingDirectory = _installDir, UseShellExecute = true });
                         }
                     }
-                    CloseSmooth();
+                    _funnel.AnimateClose();
                 };
                 sp.Children.Add(finish);
+
+                _applyStepLocale = delegate
+                {
+                    doneTitle.Text = T("LumiNote успешно установлен!", "LumiNote is Ready!");
+                    doneSub.Text = T("Все файлы проверены по SHA-256 · Настройки языка сохранены.", "All files verified via SHA-256 · Language preference saved.");
+                    finish.Content = _launchAfter ? T("Запустить LumiNote", "Launch LumiNote") : T("Готово", "Finish");
+                };
+                _applyStepLocale();
+
                 _bodyHost.Children.Add(sp);
             }
 
@@ -1123,24 +1184,17 @@ namespace LumiNoteSetup
                 public void Add(FrameworkElement el) { Panel.Children.Add(el); }
             }
 
-            private Border MakeStatChip(string num, string lbl, string hex)
+            private static Border WrapStatChip(TextBlock num, TextBlock lbl)
             {
                 return new Border
                 {
                     Background = B("#14FFFFFF"), CornerRadius = new CornerRadius(10),
                     Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 8, 8),
-                    Child = new StackPanel
-                    {
-                        Children =
-                        {
-                            new TextBlock { Text = num, Foreground = B(hex), FontSize = 16, FontWeight = FontWeights.Bold },
-                            new TextBlock { Text = lbl, Foreground = B("#B0FFFFFF"), FontSize = 11.8, Margin = new Thickness(0, 2, 0, 0) }
-                        }
-                    }
+                    Child = new StackPanel { Children = { num, lbl } }
                 };
             }
 
-            private DockPanel MakeOptionToggle(string label, bool val, Action<bool> onChanged)
+            private DockPanel MakeOptionToggle(bool val, Action<bool> onChanged, out TextBlock labelOut)
             {
                 DockPanel row = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
                 bool state = val;
@@ -1153,12 +1207,13 @@ namespace LumiNoteSetup
                 {
                     state = !state;
                     track.Background = B(state ? "#30D158" : "#38FFFFFF");
-                    tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(state ? 20 : 0, TimeSpan.FromMilliseconds(180)));
+                    tt.BeginAnimation(TranslateTransform.XProperty, Ease(null, state ? 20 : 0, 180));
                     onChanged(state);
                 };
                 DockPanel.SetDock(track, Dock.Right);
                 row.Children.Add(track);
-                row.Children.Add(new TextBlock { Text = label, Foreground = B("#F0FFFFFF"), FontSize = 13.5, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center });
+                labelOut = new TextBlock { Foreground = B("#F0FFFFFF"), FontSize = 13.5, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
+                row.Children.Add(labelOut);
                 return row;
             }
 
@@ -1188,7 +1243,7 @@ namespace LumiNoteSetup
                 DoubleAnimation a = new DoubleAnimation();
                 if (from.HasValue) a.From = from.Value;
                 a.To = to;
-                a.Duration = TimeSpan.FromMilliseconds(SmoothWindowPhysics.ReducedMotion ? 1 : ms);
+                a.Duration = TimeSpan.FromMilliseconds(FunnelWindowAnimator.Dur(ms));
                 a.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
                 return a;
             }
@@ -1198,7 +1253,7 @@ namespace LumiNoteSetup
                 DoubleAnimation a = new DoubleAnimation();
                 if (from.HasValue) a.From = from.Value;
                 a.To = to;
-                a.Duration = TimeSpan.FromMilliseconds(SmoothWindowPhysics.ReducedMotion ? 1 : ms);
+                a.Duration = TimeSpan.FromMilliseconds(FunnelWindowAnimator.Dur(ms));
                 a.EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = amp };
                 return a;
             }
@@ -1210,7 +1265,7 @@ namespace LumiNoteSetup
                 overlayLayer.Background = brush;
                 overlayLayer.Opacity = 0;
                 overlayLayer.IsHitTestVisible = false;
-                host.MouseEnter += delegate { if (!SmoothWindowPhysics.ReducedMotion) overlayLayer.BeginAnimation(UIElement.OpacityProperty, Ease(null, 1.0, 150)); };
+                host.MouseEnter += delegate { if (!FunnelWindowAnimator.ReduceMotion) overlayLayer.BeginAnimation(UIElement.OpacityProperty, Ease(null, 1.0, 150)); };
                 host.MouseLeave += delegate { overlayLayer.BeginAnimation(UIElement.OpacityProperty, Ease(null, 0.0, 240)); };
                 host.MouseMove += delegate(object s, MouseEventArgs e)
                 {
@@ -1299,8 +1354,11 @@ namespace LumiNoteSetup
                     "<ContentPresenter Margin='{TemplateBinding Padding}' HorizontalAlignment='Center' VerticalAlignment='Center'/></Grid></Border></Grid>" +
                     "<ControlTemplate.Triggers><Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='focusRing' Property='Opacity' Value='1'/></Trigger>" +
                     "<Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.40'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
+                bool wired = false;
                 b.Loaded += delegate
                 {
+                    if (wired) return;
+                    wired = true;
                     Border hg = b.Template.FindName("hoverGlow", b) as Border;
                     Border sl = b.Template.FindName("spotLayer", b) as Border;
                     Border ps = b.Template.FindName("pressShade", b) as Border;

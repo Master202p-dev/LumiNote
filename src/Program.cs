@@ -15,7 +15,6 @@ namespace LumiNote
         public static int Main(string[] args)
         {
             Win32Helper.EnableTls12();
-            SmoothWindowPhysics.UnlockHighRefreshRate();
 
             string langArg = null;
             string themeArg = null;
@@ -120,6 +119,7 @@ namespace LumiNote
                             snap.Stop();
                             try
                             {
+                                win.ScrollEditorForShowcase(196);
                                 FrameworkElement target = win.Content as FrameworkElement;
                                 target.UpdateLayout();
                                 int w = (int)Math.Ceiling(target.ActualWidth > 0 ? target.ActualWidth : 1240);
@@ -218,7 +218,71 @@ namespace LumiNote
                 return 9;
             }
 
-            Console.WriteLine("SELFTEST PASS: CryptoVault AES-256+HMAC, tamper rejection, localization, hidden note scrubbing OK.");
+            // 4. Test MindMap legacy migration & multiple diagrams per note
+            NoteItem mmNote = new NoteItem { Title = "Tree Test" };
+            mmNote.MindMap.Add(new MindMapNode { Id = "r1", ParentId = "", Text = "Root" });
+            mmNote.MindMap.Add(new MindMapNode { Id = "c1", ParentId = "r1", Text = "Child" });
+            AppDataStore mmStore = new AppDataStore();
+            mmStore.Notes.Add(mmNote);
+            StorageService.EnsureDefaults(mmStore);
+            if (mmNote.MindMaps == null || mmNote.MindMaps.Count != 1 || mmNote.MindMaps[0].Nodes.Count != 2)
+            {
+                Console.Error.WriteLine("FAIL: Legacy MindMap did not migrate cleanly into MindMaps.");
+                return 10;
+            }
+            mmNote.MindMaps.Add(MindMapDiagram.CreateStarter("Second Map", true));
+            NotePayload mmPayload = mem.ExtractPayload(mmNote);
+            if (mmPayload.MindMaps.Count != 2)
+            {
+                Console.Error.WriteLine("FAIL: Multiple MindMaps per note failed extraction.");
+                return 11;
+            }
+
+            // 5. Test ReencryptVault preserves BOTH images and audio memos
+            string tmpAudio = Path.Combine(Path.GetTempPath(), "luminote_selftest_" + Guid.NewGuid().ToString("N") + ".wav");
+            StorageService diskTest = new StorageService(true);
+            try
+            {
+                Directory.CreateDirectory(diskTest.MediaDir);
+                byte[] sampleWav = new byte[] { 0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00 };
+                File.WriteAllBytes(tmpAudio, sampleWav);
+                byte[] encWav = CryptoVault.EncryptBytes(sampleWav, key);
+                string encFileName = "voice_test.wav.enc";
+                File.WriteAllBytes(Path.Combine(diskTest.MediaDir, encFileName), encWav);
+
+                NoteItem audNote = new NoteItem { Title = "Hidden Audio" };
+                NotePayload audPayload = new NotePayload { Title = "Hidden Audio" };
+                audPayload.Audios.Add(new NoteAudio { FileName = encFileName, Title = "Memo", DurationSeconds = 3, IsEncrypted = true });
+                diskTest.SaveNoteEncrypted(audNote, audPayload, key);
+
+                AppDataStore reStore = new AppDataStore { Vault = cfg };
+                reStore.Notes.Add(audNote);
+                VaultConfig newCfg = CryptoVault.CreateConfig("NewPass#2026");
+                byte[] newKey = CryptoVault.DeriveSessionKey(newCfg, "NewPass#2026");
+                diskTest.ReencryptVault(reStore, key, newKey, "NewPass#2026");
+
+                NotePayload decPayload = diskTest.DecryptNotePayload(audNote, newKey);
+                byte[] decWav = diskTest.LoadAudioBytes(decPayload.Audios[0], newKey);
+                if (decWav == null || decWav.Length != sampleWav.Length || decWav[0] != 0x52)
+                {
+                    Console.Error.WriteLine("FAIL: ReencryptVault failed to preserve encrypted audio.");
+                    return 12;
+                }
+            }
+            finally
+            {
+                try { if (File.Exists(tmpAudio)) File.Delete(tmpAudio); } catch { }
+                try { if (Directory.Exists(diskTest.DataDir)) Directory.Delete(diskTest.DataDir, true); } catch { }
+            }
+
+            // 6. Test X.Y version comparison against legacy X.Y.Z
+            if (!(SettingsAboutDialog.ParseVersionSafe("2.2") > SettingsAboutDialog.ParseVersionSafe("2.1.0")))
+            {
+                Console.Error.WriteLine("FAIL: Version 2.2 should be greater than 2.1.0.");
+                return 13;
+            }
+
+            Console.WriteLine("SELFTEST PASS: CryptoVault AES-256+HMAC, audio re-encryption, MindMaps migration/multi-diagram, X.Y versioning, localization OK.");
             return 0;
         }
     }

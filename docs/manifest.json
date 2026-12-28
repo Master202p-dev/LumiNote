@@ -1,30 +1,30 @@
 {
     "app":  "LumiNote",
-    "version":  "2.1.0",
-    "released":  "2026-12-27",
+    "version":  "2.2",
+    "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNoteSetup.exe",
-    "installerSize":  768000,
-    "installerSha256":  "dbf2a3dcd1b246b54cfa8d73c18d2be6310eb703c622ff25d3903129b2ed196a",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNoteSetup.exe",
+    "installerSize":  816640,
+    "installerSha256":  "4804832288b46373cc4772965c1013153a1f074c7a76f10e36d739f3a28b90a5",
     "notes":  [
-                  "Снят лимит 60 FPS (≥ 144 Гц) и добавлен модуль SmoothWindowPhysics с физикой Spring Follow (субшаг 1/240 с, 0% CPU в покое) и плавным разворотом по WorkArea",
-                  "Векторные кнопки управления окном Glass Circles (28×28 px, SVG/Path) справа во всех окнах: главном приложении, диалогах и установщике",
-                  "Концентрический стеклянный переключатель RU | EN (28 px, радиус 9/7 px) в шапке установщика с синхронизацией карточек шага 1; в главном окне язык перенесён в Настройки с автоопределением языка системы",
-                  "5-фазный пружинный отклик всех кнопок с эффектом Pointer Spotlight и обновлённый сайт с интерактивным демо и редакционным влогом"
+                  "Полноценное визуальное древо мыслей: точечный холст, кривые Безье со стрелками, неограниченное число схем и уровней в заметке, быстрые кнопки «+ ветка» (Tab) и «+ сосед» (Enter), цвета веток, зум/панорамирование, экспорт PNG и полноэкранный режим",
+                  "Нативное перетаскивание 1:1 без задержек (DragMove) + GPU-эффект воронки Funnel Warp на открытие, сворачивание и разворот + корректный разворот на текущем мониторе",
+                  "Крупная чистка багов и UX: автоадаптация цвета текста RTF при смене Светлой/Тёмной темы, правый клик на карточках заметок, баннер Корзины, приоритеты и редактирование задач, исправлена светлая тема в Рисунке и Записи голоса, перешифрование аудио в сейфе",
+                  "Установщик LumiNoteSetup.exe переводит интерфейс на месте без сброса пути и прогресса, а учёт версий переведён на единый файл VERSION (формат X.Y)"
               ],
     "notes_en":  [
-                     "Lifted the 60 FPS cap (≥ 144 Hz) and added SmoothWindowPhysics with Spring Follow dragging (1/240 s substep, 0% idle CPU) and smooth WorkArea maximize transitions",
-                     "Right-aligned vector Glass Circles window controls (28×28 px) across the main app, dialogs, and installer with colored hover glow and inactive dimming",
-                     "Concentric 28 px neutral-glass RU | EN segment (9/7 px radii) in the installer header synced with Step 1 cards; main app language selection moved into Settings with OS culture auto-detection",
-                     "5-phase spring button feedback with cursor-tracking Pointer Spotlight plus a rebuilt website featuring an interactive demo and editorial devlog"
+                     "Full visual Mind Map canvas: dot-grid background, smooth Bezier curves with arrowheads, unlimited diagrams \u0026 depth per note, floating + child (Tab) \u0026 + sibling (Enter) pills, branch colors, pan/zoom, PNG export \u0026 fullscreen canvas",
+                     "Zero-lag 1:1 native window dragging (DragMove) + GPU Funnel Warp on open, minimize \u0026 restore + multi-monitor WorkArea maximize",
+                     "Major bugfix \u0026 UX pass: automatic RTF text ink adaptation when toggling Light/Dark themes, right-click note context menus, Trash action banner, task priorities \u0026 inline editing, Light theme contrast fixes in Sketch/Voice dialogs, and vault audio re-encryption",
+                     "LumiNoteSetup.exe now translates in place without resetting folder path or progress, and versioning is driven by a single VERSION file (X.Y format)"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "12e2282ef92dcd6412e6d14732ff66a3117a174cbf0af0c1860c4c4cad70b0b2",
-                      "size":  479232,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.1.0/LumiNote.exe",
+                      "sha256":  "848e395768be3d5342f8845926653512f077a4792fac8c44f631b6ada29ac6e2",
+                      "size":  522240,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.2/LumiNote.exe",
                       "required":  true
                   }
               ],

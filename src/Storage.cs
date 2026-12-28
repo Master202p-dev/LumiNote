@@ -162,6 +162,17 @@ namespace LumiNote
                 if (n.Images == null) n.Images = new List<NoteImage>();
                 if (n.Audios == null) n.Audios = new List<NoteAudio>();
                 if (n.MindMap == null) n.MindMap = new List<MindMapNode>();
+                if (n.MindMaps == null) n.MindMaps = new List<MindMapDiagram>();
+                if (n.MindMaps.Count == 0 && n.MindMap.Count > 0)
+                {
+                    MindMapDiagram migrated = new MindMapDiagram { Title = string.IsNullOrEmpty(n.Title) ? Loc.T("Древо мыслей", "Mind Map") : n.Title, Nodes = new List<MindMapNode>(n.MindMap) };
+                    n.MindMaps.Add(migrated);
+                    n.MindMap.Clear();
+                }
+                foreach (MindMapDiagram d in n.MindMaps)
+                {
+                    if (d.Nodes == null) d.Nodes = new List<MindMapNode>();
+                }
                 if (n.Tags == null) n.Tags = new List<string>();
                 if (string.IsNullOrEmpty(n.ThemeId)) n.ThemeId = "graphite";
                 if (string.IsNullOrEmpty(n.FolderId)) n.FolderId = "personal";
@@ -226,19 +237,29 @@ namespace LumiNote
                 ReminderRepeat = "daily",
                 Title = english ? "Product Launch Notes" : "План запуска",
                 BodyText = english
-                    ? "Clean, calm, and unmistakably familiar — every folder, checklist, sketch, voice memo, and reminder lives right where you expect it.\n\nPress Ctrl+V anytime to paste screenshots straight into your note without modifying the originals."
-                    : "Спокойный, чистый и максимально знакомый интерфейс — папки, списки дел, рисунки, голосовые заметки и напоминания находятся ровно там, где их ждёшь.\n\nНажмите Ctrl+V, чтобы вставить снимок экрана прямо в заметку без изменения исходного файла.",
+                    ? "Clean workspace with folders, checklists, sketches, voice memos, and interactive mind maps — press Ctrl+V to paste screenshots."
+                    : "Чистое рабочее пространство с папками, чек-листами, рисунками, голосом и интерактивным древом мыслей — Ctrl+V вставляет скриншоты.",
                 Tags = new List<string> { english ? "launch" : "запуск", english ? "notes" : "заметки" },
-                MindMap = new List<MindMapNode>
+                MindMaps = new List<MindMapDiagram>
                 {
-                    new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "LumiNote 2.1" : "LumiNote 2.1", ColorHex = "#FF9F0A" },
-                    new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Light & Dark Themes" : "Светлая и тёмная темы", ColorHex = "#FF9F0A" },
-                    new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Sketch & Voice Notes" : "Рисунки и голос", ColorHex = "#FF9F0A" }
+                    new MindMapDiagram
+                    {
+                        Id = "demo-mm-1",
+                        Title = english ? "Project ideas" : "Идеи проекта",
+                        Nodes = new List<MindMapNode>
+                        {
+                            new MindMapNode { Id = "mm-root", ParentId = "", Text = english ? "Project ideas" : "Идеи проекта", ColorHex = "#FF9F0A" },
+                            new MindMapNode { Id = "mm-1", ParentId = "mm-root", Text = english ? "Research" : "Анализ", ColorHex = "#3B82F6" },
+                            new MindMapNode { Id = "mm-2", ParentId = "mm-root", Text = english ? "Design" : "Дизайн", ColorHex = "#FF9F0A" },
+                            new MindMapNode { Id = "mm-2a", ParentId = "mm-2", Text = english ? "Wireframes" : "Макеты", ColorHex = "#A870E8" },
+                            new MindMapNode { Id = "mm-2b", ParentId = "mm-2", Text = english ? "Colors" : "Палитра", ColorHex = "#FF9F0A" },
+                            new MindMapNode { Id = "mm-3", ParentId = "mm-root", Text = english ? "Launch" : "Релиз", ColorHex = "#30B87A" }
+                        }
+                    }
                 },
                 Checklist = new List<ChecklistItem>
                 {
                     new ChecklistItem { Text = english ? "Organize notes into folders" : "Разложить записи по папкам", IsChecked = true },
-                    new ChecklistItem { Text = english ? "Test AES-256 Hidden Vault" : "Проверить сейф AES-256", IsChecked = true },
                     new ChecklistItem { Text = english ? "Export full .zip backup" : "Сделать полный .zip бэкап", IsChecked = false }
                 }
             };
@@ -362,6 +383,12 @@ namespace LumiNote
             if (p.Images == null) p.Images = new List<NoteImage>();
             if (p.Audios == null) p.Audios = new List<NoteAudio>();
             if (p.MindMap == null) p.MindMap = new List<MindMapNode>();
+            if (p.MindMaps == null) p.MindMaps = new List<MindMapDiagram>();
+            if (p.MindMaps.Count == 0 && p.MindMap.Count > 0)
+            {
+                p.MindMaps.Add(new MindMapDiagram { Title = string.IsNullOrEmpty(p.Title) ? Loc.T("Древо мыслей", "Mind Map") : p.Title, Nodes = new List<MindMapNode>(p.MindMap) });
+                p.MindMap.Clear();
+            }
             if (p.Tags == null) p.Tags = new List<string>();
             return p;
         }
@@ -391,10 +418,18 @@ namespace LumiNote
                     p.Audios.Add(new NoteAudio { Id = a.Id, FileName = a.FileName, Title = a.Title, DurationSeconds = a.DurationSeconds, IsEncrypted = a.IsEncrypted });
             }
             p.MindMap = new List<MindMapNode>();
-            if (note.MindMap != null)
+            p.MindMaps = new List<MindMapDiagram>();
+            if (note.MindMaps != null && note.MindMaps.Count > 0)
             {
+                foreach (MindMapDiagram d in note.MindMaps)
+                    p.MindMaps.Add(d.Clone());
+            }
+            else if (note.MindMap != null && note.MindMap.Count > 0)
+            {
+                MindMapDiagram mig = new MindMapDiagram { Title = string.IsNullOrEmpty(note.Title) ? Loc.T("Древо мыслей", "Mind Map") : note.Title };
                 foreach (MindMapNode mm in note.MindMap)
-                    p.MindMap.Add(new MindMapNode { Id = mm.Id, ParentId = mm.ParentId, Text = mm.Text, ColorHex = mm.ColorHex });
+                    mig.Nodes.Add(new MindMapNode { Id = mm.Id, ParentId = mm.ParentId, Text = mm.Text, ColorHex = mm.ColorHex, IsCollapsed = mm.IsCollapsed });
+                p.MindMaps.Add(mig);
             }
             p.Tags = new List<string>();
             if (note.Tags != null)
@@ -461,6 +496,7 @@ namespace LumiNote
             note.Images = new List<NoteImage>();
             note.Audios = new List<NoteAudio>();
             note.MindMap = new List<MindMapNode>();
+            note.MindMaps = new List<MindMapDiagram>();
             note.Tags = new List<string>();
             note.UpdatedUtcTicks = DateTime.UtcNow.Ticks;
         }
@@ -529,7 +565,8 @@ namespace LumiNote
             note.Checklist = p.Checklist ?? new List<ChecklistItem>();
             note.Images = p.Images ?? new List<NoteImage>();
             note.Audios = p.Audios ?? new List<NoteAudio>();
-            note.MindMap = p.MindMap ?? new List<MindMapNode>();
+            note.MindMap = new List<MindMapNode>();
+            note.MindMaps = p.MindMaps ?? new List<MindMapDiagram>();
             note.Tags = p.Tags ?? new List<string>();
             note.EncryptedPayload = "";
             note.IsHidden = false;
@@ -549,6 +586,23 @@ namespace LumiNote
                         if (img.IsEncrypted && !string.IsNullOrEmpty(img.FileName))
                         {
                             string path = Path.Combine(MediaDir, img.FileName);
+                            if (File.Exists(path))
+                            {
+                                byte[] encOld = File.ReadAllBytes(path);
+                                byte[] raw = CryptoVault.DecryptBytes(encOld, oldKey);
+                                byte[] encNew = CryptoVault.EncryptBytes(raw, newKey);
+                                File.WriteAllBytes(path, encNew);
+                            }
+                        }
+                    }
+                }
+                if (p.Audios != null)
+                {
+                    foreach (NoteAudio aud in p.Audios)
+                    {
+                        if (aud.IsEncrypted && !string.IsNullOrEmpty(aud.FileName))
+                        {
+                            string path = Path.Combine(MediaDir, aud.FileName);
                             if (File.Exists(path))
                             {
                                 byte[] encOld = File.ReadAllBytes(path);
@@ -746,8 +800,32 @@ namespace LumiNote
                 sb.AppendLine(Loc.T("Список дел:", "Checklist:"));
                 foreach (ChecklistItem c in p.Checklist)
                     sb.AppendLine((c.IsChecked ? "[x] " : "[ ] ") + c.Text);
+                sb.AppendLine();
+            }
+            if (p.MindMaps != null && p.MindMaps.Count > 0)
+            {
+                foreach (MindMapDiagram d in p.MindMaps)
+                {
+                    sb.AppendLine("[" + (string.IsNullOrEmpty(d.Title) ? Loc.T("Древо мыслей", "Mind Map") : d.Title) + "]");
+                    AppendMindMapOutline(sb, d.Nodes, "", 0, false);
+                    sb.AppendLine();
+                }
             }
             return sb.ToString();
+        }
+
+        private static void AppendMindMapOutline(StringBuilder sb, List<MindMapNode> nodes, string parentId, int depth, bool markdown)
+        {
+            if (nodes == null || depth > 12) return;
+            foreach (MindMapNode n in nodes)
+            {
+                string pid = n.ParentId ?? "";
+                if (pid != parentId) continue;
+                sb.Append(new string(' ', depth * 2));
+                sb.Append(markdown ? "- " : "• ");
+                sb.AppendLine(n.Text ?? "");
+                AppendMindMapOutline(sb, nodes, n.Id, depth + 1, markdown);
+            }
         }
 
         public static string FormatNoteAsMarkdown(NotePayload p, string folderName, DateTime updatedUtc)
@@ -769,6 +847,15 @@ namespace LumiNote
                 foreach (ChecklistItem c in p.Checklist)
                     sb.AppendLine((c.IsChecked ? "- [x] " : "- [ ] ") + c.Text);
                 sb.AppendLine();
+            }
+            if (p.MindMaps != null && p.MindMaps.Count > 0)
+            {
+                foreach (MindMapDiagram d in p.MindMaps)
+                {
+                    sb.AppendLine("### " + (string.IsNullOrEmpty(d.Title) ? Loc.T("Древо мыслей", "Mind Map") : d.Title));
+                    AppendMindMapOutline(sb, d.Nodes, "", 0, true);
+                    sb.AppendLine();
+                }
             }
             return sb.ToString();
         }
@@ -936,7 +1023,7 @@ namespace LumiNote
             NoteItem note = new NoteItem
             {
                 FolderId = string.IsNullOrEmpty(folderId) || folderId == "all" || folderId == "hidden" || folderId == "trash" ? "personal" : folderId,
-                ThemeId = "sapphire",
+                ThemeId = "default",
                 Title = title,
                 BodyText = content
             };
