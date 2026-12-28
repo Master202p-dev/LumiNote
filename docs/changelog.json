@@ -1,8 +1,33 @@
 [
   {
-    "version": "2.4",
+    "version": "2.5",
     "date": "2026-12-28",
     "latest": true,
+    "title": "Живой контур радиуса ластика и адаптация к теме холста",
+    "title_en": "Live Theme-Adaptive Eraser Radius Outline in Sketch Pad",
+    "tag": "release",
+    "categories": ["design", "fix"],
+    "releaseUrl": "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.5",
+    "downloadUrl": "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
+    "story": "Доработал ластик в окне «Рисунок»: вместо слепого крестика теперь прямо под курсором отображается чёткий двойной контур точного радиуса ластика, который автоматически подстраивается под тёмный графит и светлую бумагу.",
+    "story_en": "Upgraded the Sketch Pad eraser from a plain crosshair to a crisp dual-ring radius outline that matches the exact eraser diameter and automatically adapts its contrast whenever you switch between Dark and Light Paper canvases.",
+    "highlights": [
+      {
+        "type": "new",
+        "text": "Видимые края и точный радиус ластика: двойной контрастный контур с центральной точкой поверх холста (не сохраняется в PNG), 4 чётких размера S / M / L / XL, изменение радиуса колёсиком мыши над холстом и мгновенный предпросмотр круга при смене размера.",
+        "text_en": "Visible eraser edges & exact radius: high-contrast dual-ring outline with a center dot overlaid above the canvas (never saved into PNG), 4 distinct S / M / L / XL diameters, mouse-wheel resizing over the canvas, and instant radius preview on size change."
+      },
+      {
+        "type": "fix",
+        "text": "Адаптация к теме холста («Графит» ↔ «Бумага»): контур ластика мгновенно меняет цвета под выбранный фон (виден даже поверх чёрных и белых линий), а ранее стёртые участки автоматически перекрашиваются в новый фон без следов. Добавлено стирание и рисование точкой по одиночному клику.",
+        "text_en": "Canvas theme adaptation (Dark ↔ Paper): eraser ring contrast updates immediately for the active background (staying visible over both dark and white strokes), and prior eraser strokes re-color automatically without ghost marks. Single-click dabbing also works cleanly."
+      }
+    ]
+  },
+  {
+    "version": "2.4",
+    "date": "2026-12-28",
+    "latest": false,
     "title": "Прокрутка полосы групп колёсиком мыши и полное управление группами",
     "title_en": "Mouse-Wheel Group Bar Scrolling & Full Group Management",
     "tag": "release",

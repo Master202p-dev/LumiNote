@@ -583,7 +583,7 @@
       <a href="#" class="brand">
         <img src="assets/icon.png" alt="LumiNote" />
         <span>LumiNote</span>
-        <span class="ver-pill num-live" id="navVer">v2.4</span>
+        <span class="ver-pill num-live" id="navVer">v2.5</span>
       </a>
       <div class="nav-links">
         <a href="#features" data-i18n="nav_features">Возможности</a>
@@ -598,7 +598,7 @@
           <button id="btnRu" class="active" type="button">RU</button>
           <button id="btnEn" type="button">EN</button>
         </div>
-        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
+        <a id="navDownload" class="ui-btn ui-btn-primary ui-btn-sm" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe" data-i18n="nav_dl">Скачать</a>
       </div>
     </div>
   </nav>
@@ -608,7 +608,7 @@
     <header class="hero">
       <div class="reveal in">
         <div class="hero-pills">
-          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.4 · Windows 10 / 11</span></span>
+          <span class="pill-fact"><span class="dot"></span><span id="heroRelPill" class="num-live">Релиз v2.5 · Windows 10 / 11</span></span>
           <span class="pill-fact">Open Source · MIT</span>
         </div>
         <h1>
@@ -617,7 +617,7 @@
         </h1>
         <p class="hero-lead" data-i18n="hero_lead">Нативное приложение WPF (~510 КБ, без Electron) с единым янтарным акцентом, светлой и тёмной темами, интерактивным древом мыслей, голосовыми заметками, рисунками и шифрованным сейфом AES-256.</p>
         <div class="hero-cta">
-          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe">
+          <a id="heroDownload" class="ui-btn ui-btn-primary" href="https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe">
             <span id="heroDlText">↓ Скачать LumiNoteSetup.exe</span>
           </a>
           <a class="ui-btn" href="https://github.com/Master202p-dev/LumiNote" target="_blank" rel="noopener" data-i18n="hero_src">Открытый код ↗</a>
@@ -636,7 +636,7 @@
       <div class="reveal in">
         <div class="stage-tabs" role="tablist">
           <button type="button" id="tabDemo" class="active" data-i18n="tab_demo">Интерактивное демо</button>
-          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.4</button>
+          <button type="button" id="tabShot" data-i18n="tab_shot">Живой скриншот v2.5</button>
         </div>
 
         <div class="tilt-stage" id="demoWrap">
@@ -769,7 +769,7 @@
         <aside class="devlog-menu" aria-label="Release versions">
           <div class="devlog-menu-head">
             <span data-i18n="vl_head">Обновления</span>
-            <span class="num-live" id="vlCount">7</span>
+            <span class="num-live" id="vlCount">8</span>
           </div>
           <div id="vlMenuList"></div>
         </aside>
@@ -812,16 +812,29 @@
   <script>
     const FALLBACK_MANIFEST = {
       app: "LumiNote",
-      version: "2.4",
+      version: "2.5",
       released: "2026-12-28",
-      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe",
-      installerSize: 868864,
-      installerSha256: "11908ce2bb8cd44a3b7fd9f011594f8a06b144504e523b049a40d9a2aad4ed33"
+      installerUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
+      installerSize: 872448,
+      installerSha256: "2c53f11e310313da91b1daf84a52a0817ca18d7f1a7a7f8e39266a6fd8774a40"
     };
 
     const FALLBACK_VLOG = [
       {
-        version: "2.4", date: "2026-12-28", latest: true,
+        version: "2.5", date: "2026-12-28", latest: true,
+        title: "Живой контур радиуса ластика и адаптация к теме холста",
+        title_en: "Live Theme-Adaptive Eraser Radius Outline in Sketch Pad",
+        releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.5",
+        downloadUrl: "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
+        story: "Доработал ластик в окне «Рисунок»: вместо слепого крестика теперь прямо под курсором отображается чёткий двойной контур точного радиуса ластика, который автоматически подстраивается под тёмный графит и светлую бумагу.",
+        story_en: "Upgraded the Sketch Pad eraser from a plain crosshair to a crisp dual-ring radius outline that matches the exact eraser diameter and automatically adapts its contrast whenever you switch between Dark and Light Paper canvases.",
+        highlights: [
+          { type: "new", text: "Видимые края и точный радиус ластика: двойной контрастный контур с центральной точкой поверх холста (не сохраняется в PNG), 4 размера S/M/L/XL и регулировка колёсиком мыши.", text_en: "Visible eraser edges & exact radius: high-contrast dual-ring outline with center dot above the canvas (never saved into PNG), 4 S/M/L/XL sizes, and mouse-wheel resizing." },
+          { type: "fix", text: "При смене темы холста («Графит» ↔ «Бумага») контур ластика мгновенно меняет контраст, а ранее стёртые участки перекрашиваются без следов. Работает и точечное стирание/рисование по одиночному клику.", text_en: "Switching canvas theme (Dark ↔ Paper) immediately adapts eraser ring contrast and re-colors prior eraser strokes without ghost marks. Single-click dabbing works cleanly too." }
+        ]
+      },
+      {
+        version: "2.4", date: "2026-12-28", latest: false,
         title: "Прокрутка полосы групп колёсиком мыши и полное управление группами",
         title_en: "Mouse-Wheel Group Bar Scrolling & Full Group Management",
         releaseUrl: "https://github.com/Master202p-dev/LumiNote/releases/tag/v2.4",
@@ -1254,7 +1267,7 @@
     }
 
     function renderManifestUI() {
-      const v = manifest.version || "2.4";
+      const v = manifest.version || "2.5";
       const shortV = v.split(".").slice(0, 2).join(".");
       document.getElementById("navVer").textContent = "v" + v;
       document.getElementById("heroRelPill").textContent = lang === "en" ? `Release v${v} · Windows 10 / 11` : `Релиз v${v} · Windows 10 / 11`;

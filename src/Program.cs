@@ -546,7 +546,18 @@ namespace LumiNote
                 return 26;
             }
 
-            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup, group CRUD OK.");
+            // 11. Test SketchDialog eraser radii are strictly distinct & ascending across S/M/L/XL
+            double eS = SketchDialog.GetEraserDiameter(2.5);
+            double eM = SketchDialog.GetEraserDiameter(4.0);
+            double eL = SketchDialog.GetEraserDiameter(9.0);
+            double eXL = SketchDialog.GetEraserDiameter(16.0);
+            if (!(eS < eM && eM < eL && eL < eXL))
+            {
+                Console.Error.WriteLine("FAIL: Eraser diameters S/M/L/XL are not strictly increasing.");
+                return 27;
+            }
+
+            Console.WriteLine("SELFTEST PASS: CryptoVault, audio re-encrypt, MindMaps, version compare, mixed-tag reject, SwapWithRollback, cancel+cleanup, group CRUD, eraser radii OK.");
             return 0;
         }
     }

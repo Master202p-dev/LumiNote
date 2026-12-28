@@ -147,7 +147,7 @@ $treeResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/t
 $parents = New-Object System.Collections.ArrayList
 $null = $parents.Add($parentSha)
 $commitResp = Invoke-GhJson -Method "POST" -Endpoint "repos/$owner/$RepoName/git/commits" -BodyObj ([ordered]@{
-    message = "Release v${Version}: LumiNote (mouse-wheel group strip scrolling & full group management, RU+EN)"
+    message = "Release v${Version}: LumiNote (theme-adaptive eraser radius ring & canvas stroke recolor, RU+EN)"
     tree = $treeResp.sha
     parents = $parents
     author = [ordered]@{ name = $authorName; email = $authorEmail }
@@ -184,8 +184,8 @@ $bilingualNotes = @'
 - 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/__REPO__/
 - 📜 **История изменений:** [CHANGELOG.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.md)
 - ⚡ **Лёгкий нативный WPF:** `LumiNote.exe` (~510 КБ), `LumiNoteSetup.exe` (~798 КБ), без прав администратора (UAC)
-- ✨ **Новое в v__VER__:** плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и закреплённой кнопкой `+` справа, диалог **«Управление группами»** (через меню заголовка `▾` и ПКМ на полосе) и режим «Без группы» для заметок
-- 🛠 **Исправлено:** теперь можно добавлять, переименовывать и удалять любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не воскрешаются при сохранении), а защищёнными от удаления остаются только «Все», «Скрытые» и «Корзина»; заметки удалённой группы безопасно сохраняются в «Все»
+- ✨ **Новое в v__VER__:** живой двойной контрастный контур радиуса ластика в «Рисунке» (точные края + центральная точка, 4 чётких размера `S/M/L/XL` и изменение радиуса колёсиком мыши над холстом, мгновенный предпросмотр при переключении размера/темы, никогда не попадает в сохранённый PNG)
+- 🛠 **Исправлено:** при смене темы холста («Графит» ↔ «Бумага») контур ластика автоматически адаптирует контраст под новый фон, а все ранее стёртые участки перекрашиваются в цвет нового холста без следов; также работает точечное рисование и стирание по одному клику
 - 🔐 **Приватный сейф «Скрытые»:** AES-256-CBC + HMAC-SHA256 и PBKDF2 (50 000 итераций)
 - 🛡 **SHA-256 проверен:** все файлы в релизе сверяются умным установщиком
 
@@ -198,8 +198,8 @@ $bilingualNotes = @'
 - 🌐 **Website & Devlog:** https://master202p-dev.github.io/__REPO__/?lang=en
 - 📜 **Changelog:** [CHANGELOG.en.md](https://github.com/__OWNER__/__REPO__/blob/main/CHANGELOG.en.md)
 - ⚡ **Featherweight native WPF:** `LumiNote.exe` (~510 KB), `LumiNoteSetup.exe` (~798 KB), zero UAC required
-- ✨ **New in v__VER__:** smooth horizontal mouse-wheel scrolling on the group pill bar with soft edge fade indicators and a pinned `+` button on the right, a dedicated **Manage Groups** dialog (from the heading dropdown `▾` and right-click menu), and a clean "No group" state for unassigned notes
-- 🛠 **Fixed:** every user group (including starter Personal, Work, Shopping, and Ideas) can now be renamed and deleted without respawning on save — only All, Hidden, and Trash are protected, and notes from deleted groups stay safely under All
+- ✨ **New in v__VER__:** live dual-ring high-contrast eraser radius preview in Sketch Pad (exact edge outline + center dot, 4 distinct `S/M/L/XL` diameters + mouse-wheel resizing over canvas, instant preview on size/theme change, never baked into exported PNGs)
+- 🛠 **Fixed:** switching canvas theme (Dark ↔ Paper) now immediately adapts the eraser ring contrast and re-colors all previous eraser strokes to match the new background without leaving ghost marks; single-click dabbing works for pen, marker, and eraser
 - 🔐 **Private Hidden Vault:** AES-256-CBC + HMAC-SHA256 with PBKDF2 (50,000 iterations)
 - 🛡 **SHA-256 verified:** every release binary is verified by the smart installer
 '@.Replace('__VER__', $Version).Replace('__REPO__', $RepoName).Replace('__OWNER__', $owner)

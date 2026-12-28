@@ -2,6 +2,13 @@
 
 # LumiNote Changelog
 
+## [2.5] — 2026-12-28
+
+### Live Theme-Adaptive Eraser Radius Outline in Sketch Pad
+- **New:** selecting **Eraser** in Sketch Pad (`SketchDialog`) now displays a crisp dual-ring radius outline + center dot on a dedicated non-exported overlay above the canvas, showing the exact eraser edges without ever baking into the saved PNG.
+- **New:** 4 clearly distinct eraser diameters for `S / M / L / XL` (`14 / 24 / 38 / 56 px`), mouse-wheel radius adjustment over the canvas, and instant live preview when changing size or canvas theme.
+- **Fixed:** toggling canvas theme (`☾ Dark` ↔ `☀ Paper`) immediately adapts the eraser ring contrast and re-colors all prior eraser strokes (including Redo stack) to match the new background without ghost marks. Single-click dabbing now renders cleanly for pen, marker, and eraser.
+
 ## [2.4] — 2026-12-28
 
 ### Mouse-Wheel Group Bar Scrolling & Full Group Management

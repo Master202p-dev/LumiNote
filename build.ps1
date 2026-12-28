@@ -112,14 +112,14 @@ $manifestObj = [ordered]@{
     installerSize = 0
     installerSha256 = ""
     notes = @(
-        "Плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и всегда доступной закреплённой кнопкой «+» справа",
-        "Полное управление группами: теперь можно добавлять, переименовывать и удалять абсолютно любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не возвращаются после сохранения), защищены только «Все», «Скрытые» и «Корзина»",
-        "Новое окно «Управление группами» в меню заголовка и по ПКМ на полосе групп + безопасное сохранение заметок удалённой группы в разделе «Все» (Без группы)"
+        "Живой контрастный контур радиуса ластика в окне «Рисунок»: видны точные края круга и центр, 4 чётких размера (S/M/L/XL + прокрутка колёсиком) без попадания контура в итоговый PNG",
+        "При смене темы холста («Графит» ↔ «Бумага») контур ластика мгновенно меняет контраст под новый фон, а ранее стёртые штрихи автоматически перекрашиваются без тёмных/светлых следов",
+        "Точечное стирание и рисование по одиночному клику, плюс все улучшения полосы групп и атомарного апдейтера из предыдущих обновлений"
     )
     notes_en = @(
-        "Smooth horizontal mouse-wheel scrolling on the group pill strip with soft edge fade indicators and a permanently pinned '+' button on the right",
-        "Full group management: add, rename, and delete any user group (including starter Personal, Work, Shopping, and Ideas groups without respawning on save); only All, Hidden, and Trash remain protected",
-        "New Manage Groups dialog reachable from the folder heading menu and strip right-click menu, keeping notes from deleted groups safely under All (No group)"
+        "Live high-contrast eraser radius outline in Sketch Pad: crisp dual-ring edge + center dot matching the exact diameter across S/M/L/XL (plus mouse-wheel resize) without ever baking into the saved PNG",
+        "Switching canvas theme (Dark ↔ Paper) immediately adapts the eraser ring contrast and re-colors existing eraser strokes so no ghost marks appear",
+        "Single-click dabbing for pen, marker, and eraser alongside wheel-scrollable groups and atomic updater"
     )
     files = @(
         [ordered]@{

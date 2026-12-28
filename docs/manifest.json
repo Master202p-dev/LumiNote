@@ -1,28 +1,28 @@
 {
     "app":  "LumiNote",
-    "version":  "2.4",
+    "version":  "2.5",
     "released":  "2026-12-28",
     "siteUrl":  "https://Master202p-dev.github.io/LumiNote/",
     "repoUrl":  "https://github.com/Master202p-dev/LumiNote",
-    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNoteSetup.exe",
-    "installerSize":  868864,
-    "installerSha256":  "11908ce2bb8cd44a3b7fd9f011594f8a06b144504e523b049a40d9a2aad4ed33",
+    "installerUrl":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNoteSetup.exe",
+    "installerSize":  872448,
+    "installerSha256":  "2c53f11e310313da91b1daf84a52a0817ca18d7f1a7a7f8e39266a6fd8774a40",
     "notes":  [
-                  "Плавная горизонтальная прокрутка полосы групп колёсиком мыши с мягкими градиентными краями и всегда доступной закреплённой кнопкой «+» справа",
-                  "Полное управление группами: теперь можно добавлять, переименовывать и удалять абсолютно любые группы (включая стартовые «Личное», «Работа», «Покупки», «Идеи» — они больше не возвращаются после сохранения), защищены только «Все», «Скрытые» и «Корзина»",
-                  "Новое окно «Управление группами» в меню заголовка и по ПКМ на полосе групп + безопасное сохранение заметок удалённой группы в разделе «Все» (Без группы)"
+                  "Живой контрастный контур радиуса ластика в окне «Рисунок»: видны точные края круга и центр, 4 чётких размера (S/M/L/XL + прокрутка колёсиком) без попадания контура в итоговый PNG",
+                  "При смене темы холста («Графит» ↔ «Бумага») контур ластика мгновенно меняет контраст под новый фон, а ранее стёртые штрихи автоматически перекрашиваются без тёмных/светлых следов",
+                  "Точечное стирание и рисование по одиночному клику, плюс все улучшения полосы групп и атомарного апдейтера из предыдущих обновлений"
               ],
     "notes_en":  [
-                     "Smooth horizontal mouse-wheel scrolling on the group pill strip with soft edge fade indicators and a permanently pinned \u0027+\u0027 button on the right",
-                     "Full group management: add, rename, and delete any user group (including starter Personal, Work, Shopping, and Ideas groups without respawning on save); only All, Hidden, and Trash remain protected",
-                     "New Manage Groups dialog reachable from the folder heading menu and strip right-click menu, keeping notes from deleted groups safely under All (No group)"
+                     "Live high-contrast eraser radius outline in Sketch Pad: crisp dual-ring edge + center dot matching the exact diameter across S/M/L/XL (plus mouse-wheel resize) without ever baking into the saved PNG",
+                     "Switching canvas theme (Dark ↔ Paper) immediately adapts the eraser ring contrast and re-colors existing eraser strokes so no ghost marks appear",
+                     "Single-click dabbing for pen, marker, and eraser alongside wheel-scrollable groups and atomic updater"
                  ],
     "files":  [
                   {
                       "name":  "LumiNote.exe",
-                      "sha256":  "9a0d9e4f6beb42ef8f5c5978cdd3a2ce730c4f00def6f257e391231dcf440699",
-                      "size":  560128,
-                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.4/LumiNote.exe",
+                      "sha256":  "0f05603f7cd1ca7a32fea67336aedce24c27b9171a2587c2bd66fa5051000cf1",
+                      "size":  563712,
+                      "url":  "https://github.com/Master202p-dev/LumiNote/releases/download/v2.5/LumiNote.exe",
                       "required":  true
                   }
               ],

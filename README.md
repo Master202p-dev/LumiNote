@@ -7,7 +7,7 @@
 Лёгкое нативное приложение на **C# / WPF / .NET Framework 4.x** без раздутого Electron: мгновенный запуск, ~510 КБ исполняемый файл, полная двуязычность **RU / EN**, приватный сейф с шифрованием **AES-256-CBC + HMAC** и удобный перенос заметок через `.zip`-архивы.
 
 🌐 **Сайт и влог обновлений:** https://master202p-dev.github.io/LumiNote/  
-⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.4](https://github.com/Master202p-dev/LumiNote/releases/latest)  
+⬇️ **Последний релиз:** [LumiNoteSetup.exe v2.5](https://github.com/Master202p-dev/LumiNote/releases/latest)  
 📜 **История изменений:** [CHANGELOG.md](CHANGELOG.md)
 
 ![LumiNote Screenshot RU](docs/assets/preview-app.png)
